@@ -45,7 +45,7 @@
           ${k("תוצר", t.perm_flow_m3h, "קוב/שעה")}
           ${k("לחץ הזנה", t.feed_pressure_bar, "בר")}
           ${k("ΔP מאז ניקוי", (t.dp_change_pct > 0 ? "+" : "") + t.dp_change_pct, "%", dpCls)}
-          ${k("ספיקה מנורמלת", t.npf_change_pct, "%", npfCls)}
+          ${k("ספיקה מתוקנת", t.npf_change_pct, "%", npfCls)}
           ${k("מאז ניקוי", t.hours_since_cip != null ? Math.round(t.hours_since_cip / 24) : "-", "ימים")}
         </div>`;
     return `<div class="head"><h2>קו ${t.train}</h2><span class="pill ${cip ? "cip" : "run"}">${cip ? "ניקוי CIP" : "פעיל"}</span></div>${body}`;

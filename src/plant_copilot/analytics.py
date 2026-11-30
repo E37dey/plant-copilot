@@ -230,9 +230,9 @@ def fouling_forecast(con, train: str = "A") -> dict:
     recent = rs[-24 * FIT_DAYS:]
     xs = [(datetime.fromisoformat(r["ts"]) - t0).total_seconds() / 86400 for r in recent]
     series = {
-        "npf": ([100 * (_npf(r) / base["npf"] - 1) for r in recent], NPF_DROP_LIMIT, True, "ירידת ספיקה מנורמלת"),
+        "npf": ([100 * (_npf(r) / base["npf"] - 1) for r in recent], NPF_DROP_LIMIT, True, "ירידת ספיקה מתוקנת"),
         "dp": ([100 * (r["dp"] / base["dp"] - 1) for r in recent], NDP_RISE_LIMIT, False, "עליית הפרש לחצים"),
-        "nsp": ([100 * (_nsp(r) / base["nsp"] - 1) for r in recent], NSP_RISE_LIMIT, False, "עליית מעבר מלחים מנורמל"),
+        "nsp": ([100 * (_nsp(r) / base["nsp"] - 1) for r in recent], NSP_RISE_LIMIT, False, "עליית מעבר מלחים מתוקן"),
     }
     fits, cands = {}, []
     for k, (ys, limit, falling, label) in series.items():
