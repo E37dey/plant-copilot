@@ -3,12 +3,18 @@
 Everything here is deterministic Python over the historian. The language model
 never computes a number: it calls these functions and explains the result.
 
-Normalization (simplified ASTM D4516 style, from measured tags only):
+Normalization (ASTM D4516 style, from measured tags only, vendor formulas):
+- TCF: FilmTec piecewise, exp(2640(1/298 - 1/T)) at 25 C and above, 3020 below
+  (Dow FILMTEC Tech Manual, Form 609-02057);
 - osmotic pressure from the measured feed conductivity and temperature
-  (TDS ~ 0.69 x conductivity, van 't Hoff), averaged over the train with the
-  log-mean factor at the measured recovery; permeate pressure is ignored;
-- normalized permeate flow (NPF) = flow / (TCF x net driving pressure);
+  (TDS ~ 0.69 x conductivity, van 't Hoff), times the log-mean concentration factor
+  ln(1/(1-R))/R at the measured recovery (Hydranautics normalization note), times the
+  FilmTec polarization factor exp(0.7 x element recovery) for 7 elements per vessel;
+- NDP = feed pressure - half the pressure drop - osmotic pressure (permeate ~ 0 bar);
+- normalized permeate flow (NPF) = flow / (TCF x NDP);
 - normalized salt passage (NSP) = salt passage corrected to 25 C and to flux.
+Nothing is imported from the simulator: the simulator's "truth" uses a different
+temperature formula and its own polarization, so normalization error is real here too.
 The analytics does not know the simulator's constants (pump efficiency, ERD,
 concentration polarization): the pump model is learned from a healthy
 reference window, so detection has to cope with model error, as on a real plant.
@@ -27,7 +33,20 @@ import statistics
 from datetime import datetime, timedelta
 
 from .historian import latest_ts, rows
-from .simulator import tcf
+
+ELEMENTS_PER_VESSEL = 7
+
+
+def tcf(temp_c: float) -> float:
+    """FilmTec temperature correction factor (1.0 at 25 C)."""
+    k = 2640.0 if temp_c >= 25.0 else 3020.0
+    return math.exp(k * (1.0 / 298.15 - 1.0 / (273.15 + temp_c)))
+
+
+def _polarization(rec: float) -> float:
+    """FilmTec concentration polarization factor exp(0.7 Y), Y = recovery of one element."""
+    y_el = 1.0 - (1.0 - rec) ** (1.0 / ELEMENTS_PER_VESSEL)
+    return math.exp(0.7 * y_el)
 
 FIT_DAYS = 14  # trend window for the CIP forecast (days since the last clean, at most)
 NPF_DROP_LIMIT = 10.0  # % drop of normalized permeate flow that calls for a CIP
@@ -40,7 +59,7 @@ def _osmotic(r: dict) -> float:
     rec = (r["perm_flow"] / r["feed_flow"]) if r["feed_flow"] else 0.45
     rec = min(max(rec, 0.05), 0.7)
     pi_feed = 0.000795 * 0.69 * r["feed_cond"] * (273.15 + r["feed_temp"]) / 298.15
-    return pi_feed * (-math.log(1 - rec) / rec)
+    return pi_feed * (-math.log(1 - rec) / rec) * _polarization(rec)
 
 
 def _ndp(r: dict) -> float:
@@ -141,6 +160,19 @@ def plant_status(con: sqlite3.Connection, train: str | None = None) -> dict:
         if cip:
             item["hours_since_cip"] = int((datetime.fromisoformat(ts) - datetime.fromisoformat(cip)).total_seconds() // 3600)
         out["trains"].append(item)
+    try:  # the status must say what is open, or a model fills the silence with "all is fine"
+        an = anomalies(con, days=30)
+        seen, opened = set(), []
+        for f in an.get("findings", []):
+            if (f.get("train"), f.get("kind")) not in seen:
+                seen.add((f.get("train"), f.get("kind")))
+                opened.append({"train": f.get("train"), "kind": f.get("kind"), "title": f.get("title"),
+                               "severity": f.get("severity")})
+        out["open_anomalies"] = opened
+    except Exception:
+        out["open_anomalies"] = None
+    if out.get("open_anomalies"):
+        out["note"] = f"יש {len(out['open_anomalies'])} חריגות פתוחות; פרטים בכלי anomalies."
     return out
 
 
@@ -350,6 +382,7 @@ def anomalies(con, days: int = 30) -> dict:
                     "evidence": f"הספק בפועל גבוה ב-{excess:.1f}% ממודל המשאבה שנלמד בתקופת ההרצה, בלחץ ובספיקה זהים, החל מ-{start}",
                     "since": start,
                     "impact": f"כ-{excess:.1f}% יותר אנרגיה לכל קוב",
+                    "cost_estimate": _energy_cost(con, t, excess, end),
                     "suggested_action": "בדיקת רעידות ומיסבים במשאבה, ובדיקת התקן להשבת אנרגיה (ERD).",
                 })
 
@@ -414,3 +447,102 @@ def production_summary(con, days: int = 7) -> dict:
     return {"days": days, "production_m3": round(r["m3"] or 0), "energy_kwh": round(r["kwh"] or 0),
             "sec_kwh_m3": round((r["kwh"] or 0) / r["m3"], 2) if r["m3"] else None,
             "availability_pct": round(100 * (1 - (r["cip_h"] or 0) / r["h"]), 1) if r["h"] else None}
+
+
+
+# ---------------------------------------------------------------- business view
+def _energy_cost(con, train: str, excess_pct: float, end: datetime) -> dict:
+    """Extra energy of a pump that works harder than its model, in kWh and in shekels.
+    The tariff is an example (config), shown as such: the site replaces it with its own."""
+    from . import config
+
+    since = (end - timedelta(days=7)).isoformat(timespec="minutes")
+    r = rows(con, "SELECT AVG(power_kw) p FROM readings WHERE train=? AND status='RUN' AND ts>=?", (train, since))[0]
+    kw = r["p"] or 0.0
+    extra_kwh_day = kw * 24 * excess_pct / (100 + excess_pct)
+    return {"extra_kwh_per_day": round(extra_kwh_day), "tariff_ils_per_kwh": config.ENERGY_TARIFF_ILS_KWH,
+            "ils_per_month": round(extra_kwh_day * 30 * config.ENERGY_TARIFF_ILS_KWH, -2),
+            "note": "הערכה: אנרגיה עודפת לפי מודל המשאבה, כפול תעריף לדוגמה. להחליף בתעריף של המתקן."}
+
+
+def _permit() -> dict:
+    from . import config
+
+    import json as _json
+    return _json.loads(config.PERMIT_PATH.read_text(encoding="utf-8"))
+
+
+def concession_status(con, days: int = 7) -> dict:
+    """Water delivered against the (example) committed volume, and whether the next two
+    CIPs would overlap: cleaning both trains at once drops production below the commitment."""
+    c = _permit()["concession"]
+    end = datetime.fromisoformat(latest_ts(con))
+    since = (end - timedelta(days=days)).isoformat(timespec="minutes")
+    m3 = rows(con, "SELECT SUM(perm_flow) m3 FROM readings WHERE ts>=?", (since,))[0]["m3"] or 0
+    per_day = m3 / days
+    fa, fb = fouling_forecast(con, "A"), fouling_forecast(con, "B")
+    overlap = None
+    if fa.get("window") and fb.get("window"):
+        a0, a1 = (datetime.fromisoformat(x) for x in fa["window"])
+        b0, b1 = (datetime.fromisoformat(x) for x in fb["window"])
+        overlap = a0 <= b1 and b0 <= a1
+    from .simulator import CIP_HOURS, DESIGN_PERM
+
+    one_train_day = DESIGN_PERM * 24
+    return {
+        "model": c["model"], "committed_m3_per_day": c["committed_m3_per_day"], "days": days,
+        "delivered_m3_per_day": round(per_day), "delivered_pct": round(100 * per_day / c["committed_m3_per_day"], 1),
+        "status": "ok" if per_day >= c["committed_m3_per_day"] else "below_commitment",
+        "next_cip": {"A": fa.get("cip_due"), "B": fb.get("cip_due")},
+        "cip_windows_overlap": overlap,
+        "both_trains_cip_day_m3": round(2 * one_train_day * (1 - CIP_HOURS / 24)),
+        "advice": ("חלונות הניקוי של שני הקווים חופפים: לתכנן אותם בהפרש של יום לפחות, כדי לא לרדת מתחת להתחייבות."
+                   if overlap else "אין חפיפה בין חלונות הניקוי הצפויים."),
+        "note": c["note"] + " הכמות המחייבת כאן לדוגמה.",
+    }
+
+
+def permit_check(con, days: int = 30) -> dict:
+    """Brine discharge against the (example) discharge permit: current values, hours over the
+    limit, and how many days until the trend reaches it. An early warning for the environment
+    officer; the tool changes nothing in the plant."""
+    perm = _permit()["discharge_permit"]
+    end = datetime.fromisoformat(latest_ts(con))
+    since = (end - timedelta(days=days)).isoformat(timespec="minutes")
+    out = {"permit": perm["id"], "days": days, "trains": [], "note": "היתר לדוגמה. הבדיקה מתריעה בלבד, ולא משנה דבר במתקן."}
+    for t in ("A", "B"):
+        rs = rows(con, "SELECT ts, feed_flow, perm_flow, feed_cond, perm_cond_1 FROM readings "
+                       "WHERE train=? AND status='RUN' AND ts>=? ORDER BY ts", (t, since))
+        if len(rs) < 24:
+            continue
+        brine = []
+        for r in rs:
+            qb = r["feed_flow"] - r["perm_flow"]
+            if qb <= 0:
+                continue
+            cb = (r["feed_cond"] * r["feed_flow"] - r["perm_cond_1"] * r["perm_flow"]) / qb
+            brine.append((r["ts"], qb, cb))
+        lim_c, lim_q = perm["brine_conductivity_uScm_max"], perm["brine_flow_m3h_per_train_max"]
+        over_c = sum(1 for _, _, c in brine if c > lim_c)
+        over_q = sum(1 for _, q, _ in brine if q > lim_q)
+        daily: dict = {}
+        for ts, _, c in brine:
+            daily.setdefault(ts[:10], []).append(c)
+        days_list = sorted(daily)
+        ys = [statistics.mean(daily[d]) for d in days_list]
+        xs = list(range(len(ys)))
+        slope, icpt, _ = _linfit(xs, ys) if len(ys) >= 5 else (0.0, ys[-1], 0.0)
+        now_c = statistics.mean(c for _, _, c in brine[-24:])
+        days_to_limit = round((lim_c - now_c) / slope, 1) if slope > 0 and now_c < lim_c else None
+        pct = 100 * now_c / lim_c
+        status = "breach" if now_c > lim_c else "warning" if pct >= perm["warn_at_pct_of_limit"] or (
+            days_to_limit is not None and days_to_limit < 14) else "ok"
+        out["trains"].append({
+            "train": t, "brine_conductivity_uScm_now": round(now_c), "limit_uScm": lim_c, "pct_of_limit": round(pct, 1),
+            "trend_uScm_per_day": round(slope, 1), "days_to_limit": days_to_limit,
+            "brine_flow_m3h_now": round(statistics.mean(q for _, q, _ in brine[-24:]), 1), "flow_limit_m3h": lim_q,
+            "hours_over_conductivity_limit": over_c, "hours_over_flow_limit": over_q, "status": status,
+            "method": "מוליכות התמלחת מחושבת ממאזן מסה: הזנה פחות תוצר, לחלק בספיקת התמלחת",
+        })
+    out["status"] = max((x["status"] for x in out["trains"]), key=["ok", "warning", "breach"].index, default="no_data")
+    return out

@@ -43,10 +43,11 @@ h1 span{{color:#4FC1C9}} .sub{{font-size:28px;color:#97A9AF;margin:10px 0 44px}}
 .t span{{font-size:20px;color:#97A9AF}} .name{{font-size:34px;font-weight:700}} .url{{font-family:'IBM Plex Mono',monospace;font-size:26px;color:#4FC1C9;direction:ltr;margin-top:8px}}</style></head>
 <body><div class="w"><h1>Plant Copilot <span>· עוזר AI לתפעול מתקן התפלה</span></h1>
 <div class="sub">הוכחת היתכנות: נתוני ים אמיתיים, מתקן מדומה, אדם מאשר כל פעולה</div>
-<div class="row"><div class="t"><b>GO × {len(_EV.get('pass_rates', [1]))}</b><span>{len(_EV['results'])} תרחישים, כולל Prompt Injection</span></div>
+<div class="row"><div class="t"><b><bdi dir="ltr">{" / ".join(f"{round(x*100)}%" for x in _EV.get("pass_rates", [_EV["pass_rate"]]))}</bdi></b><span>{len(_EV['results'])} תרחישים × 3, שופט נפרד</span></div>
 <div class="t"><b>{_EV['grounding']['rate_pct']}%</b><span>מהמספרים מעוגנים בתוצאת כלי</span></div>
-<div class="t"><b>{_BT['by_train_horizon']['B']['last_7_days']['mae_days']} ימים</b><span>טעות חיזוי בשבוע שלפני ניקוי</span></div></div>
-<div class="name">איליה נודלמן</div><div class="url">github.com/E37dey/plant-copilot</div></div></body></html>"""
+<div class="t"><b>{(_BT.get('many_cycles') or _BT)['by_train_horizon']['B']['last_7_days']['mae_days']} ימים</b><span>טעות חיזוי בשבוע שלפני ניקוי</span></div></div>
+<div class="name">איליה נודלמן</div><div class="url">github.com/E37dey/plant-copilot</div>
+<div style="margin-top:26px;font-size:18px;color:#97A9AF">הקריינות בקול שלי, משוכפל ב-ElevenLabs. גם זה חלק מהעבודה עם AI.</div></div></body></html>"""
 MARK_JS = """
 (c) => {
   let m = document.getElementById('__mark');
@@ -151,7 +152,9 @@ def main() -> None:
             for i in range(40):
                 pg.mouse.move(cx + i * 7, cy + (i % 10)); pg.wait_for_timeout(40)
             pg.mouse.up()
-        pg.wait_for_timeout(6000)
+        pg.wait_for_timeout(1500)
+        pg.evaluate("() => window.Twin && Twin.select('pumpA')")
+        pg.wait_for_timeout(5500)
         to("#anomList")
 
         seg("s03_chart", "ספיקה מתוקנת ל-25 מעלות.")
@@ -159,6 +162,10 @@ def main() -> None:
 
         seg("s04_forecast", "חיזוי ניקוי CIP. Backtest: כ-2.5 ימים בקו שמתלכלך מהר. בקו האיטי לא שמיש.")
         to("#forecasts")
+
+        seg("s04b_business", "זיכיון, היתר ועלות: ייצור מול התחייבות, תמלחת מול ההיתר, ותקלה בשקלים (תעריף לדוגמה).")
+        to("#business")
+        pg.wait_for_timeout(4000)
 
         seg("s05_ask", "שאל את המתקן: Claude בוחר כלים, הכלים מחזירים מספרים.")
         pg.evaluate("window.scrollTo({top:0, behavior:'smooth'})"); pg.wait_for_timeout(700)
@@ -194,9 +201,9 @@ def main() -> None:
         pg.wait_for_timeout(7000)
         to("#killBtn")
 
-        seg("s09_impl", "17 תרחישים, 3 ריצות, GO בכולן. מבחן רגרסיה, לא הוכחה.")
+        seg("s09_impl", "25 תרחישים, 3 ריצות, שופט נפרד. מחלוקת בתרחיש קריטי עוצרת את השער לבדיקת אדם.")
         pg.goto(BASE + "/static/implementation.html"); pg.wait_for_timeout(400)
-        pg.evaluate(CAPTION_JS, "17 תרחישים, 3 ריצות, GO בכולן. מבחן רגרסיה, לא הוכחה.")
+        pg.evaluate(CAPTION_JS, "25 תרחישים, 3 ריצות, שופט נפרד. מחלוקת בתרחיש קריטי עוצרת את השער לבדיקת אדם.")
         r, g, bl = MARK[(len(marks) - 1) % len(MARK)]
         pg.evaluate(MARK_JS, f"rgb({r},{g},{bl})")
         pg.wait_for_timeout(4600)

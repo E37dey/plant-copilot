@@ -60,13 +60,36 @@ def audit(tool: str, args: dict, result: Any, caller: str, ms: float, path: Path
         rec = {"ts": time.strftime("%Y-%m-%dT%H:%M:%S"), "caller": caller, "tool": tool,
                "args": args, "result_chars": size, "ms": round(ms, 1), "prev": _last_hash(p)}
         rec["hash"] = _hash(rec)
+        rec["sig"] = _sig(rec["hash"])
         with p.open("a", encoding="utf-8") as f:
             f.write(json.dumps(rec, ensure_ascii=False, default=str) + "\n")
     return rec
 
 
+def _key() -> bytes:
+    """Signing key for audit records: PLANT_AUDIT_KEY or data/audit_key (git-ignored).
+    Without the key, rewriting the whole chain with fresh hashes still fails verification."""
+    import os
+    import secrets
+
+    env = os.environ.get("PLANT_AUDIT_KEY")
+    if env:
+        return env.encode()
+    k = Path(config.DATA_DIR) / "audit_key"
+    if not k.exists():
+        k.parent.mkdir(parents=True, exist_ok=True)
+        k.write_text(secrets.token_hex(32), encoding="utf-8")
+    return k.read_text(encoding="utf-8").strip().encode()
+
+
+def _sig(h: str) -> str:
+    import hmac
+
+    return hmac.new(_key(), h.encode(), hashlib.sha256).hexdigest()
+
+
 def _hash(rec: dict) -> str:
-    body = {k: v for k, v in rec.items() if k != "hash"}
+    body = {k: v for k, v in rec.items() if k not in ("hash", "sig")}
     return hashlib.sha256(json.dumps(body, ensure_ascii=False, sort_keys=True, default=str).encode("utf-8")).hexdigest()
 
 
@@ -101,6 +124,8 @@ def verify_chain(path: Path | None = None) -> dict:
             continue
         if rec["hash"] != _hash(rec) or (prev is not None and rec["prev"] not in (prev, "legacy") and prev != "legacy"):
             return {"ok": False, "records": n, "legacy": legacy, "broken_at_line": i}
+        if "sig" in rec and rec["sig"] != _sig(rec["hash"]):
+            return {"ok": False, "records": n, "legacy": legacy, "broken_at_line": i, "reason": "signature"}
         prev = rec["hash"]
     return {"ok": True, "records": n, "legacy": legacy}
 

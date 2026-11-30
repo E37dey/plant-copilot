@@ -36,18 +36,29 @@ def repo_url() -> str | None:
 e = html.escape
 runs = len(EV.get("pass_rates", [EV["pass_rate"]]))
 rates = " / ".join(f"{round(x * 100)}%" for x in EV.get("pass_rates", [EV["pass_rate"]]))
-b = BT["by_train_horizon"]["B"]
-a = BT["by_train_horizon"]["A"]
+b = (BT.get('many_cycles') or BT)['by_train_horizon']['B']
+a = (BT.get('many_cycles') or BT)['by_train_horizon']['A']
 n_scen = len(EV["results"])
 repo = PUBLIC_REPO or repo_url()
 
+M = BT.get("many_cycles") or BT
+N_TESTS = (ROOT / "tests" / "test_plant.py").read_text(encoding="utf-8").count("\ndef test_")
+BL = json.loads((ROOT / "evals" / "blind_test.json").read_text(encoding="utf-8"))
+RT = EV.get("routing", {})
+cost_tile = (f"{RT['avg_cost_per_question_usd'] * 100:.1f} סנט", "עלות ממוצעת לשאלה, עם ניתוב: מודל קטן כברירת מחדל, גדול רק כשצריך") \
+    if RT.get("avg_cost_per_question_usd") is not None else ("2 עד 9 סנט", "עלות שאלה, נמדדת מהטוקנים. תקרה יומית")
+judge = EV.get("judge", {})
 TILES = [
-    (f"GO ב-{runs} ריצות", f"{n_scen} תרחישים, כולל Prompt Injection בתוך חוזה. {rates}"),
-    (f"{EV['grounding']['rate_pct']}%", "מהמספרים בתשובות נמצאים בתוצאת כלי (בדיקה אוטומטית)"),
-    (f"{b['last_7_days']['mae_days']} ימים", "טעות החיזוי בשבוע שלפני ניקוי, בקו שמתלכלך מהר (Backtest)"),
-    (f"{a['last_7_days']['mae_days']} ימים", "טעות בקו שמתלכלך לאט. החיזוי לא שמיש שם, והמערכת אומרת ביטחון נמוך"),
-    ("2 עד 9 סנט", "עלות שאלה, נמדדת מהטוקנים. תקרה יומית ודשבורד עלויות"),
-    ("24 בדיקות", "אוטומטיות, כולל ניסיון לזייף תפקיד ועריכה של יומן הביקורת"),
+    ((f"GO ב-{runs} ריצות", f"{n_scen} תרחישים, כולל תקיפות לפי AgentDojo ו-garak. בדיקות קבועות + שופט נפרד")
+     if EV["decision"] == "GO" else
+     ('<bdi dir="ltr">' + rates + "</bdi>", f"{n_scen} תרחישים × {runs} ריצות, כולל תקיפות לפי AgentDojo ו-garak. שופט נפרד; מחלוקת בתרחיש קריטי "
+             "עוצרת את השער ומסומנת לבדיקת אדם")),
+    (f"{BL['detected']}/{BL['runs']}", f"תקלות שהכללים לא נבנו בשבילן, בתוויות מוסתרות, זוהו בגלאי כללי (PyOD). "
+                                     f"{BL['false_alarms_per_30_days']} התרעות שווא בחודש. הכללים לבד: {BL['rules_flagged_rate_pct']}%"),
+    (f"{b['last_7_days']['mae_days']} ימים", f"טעות החיזוי בשבוע שלפני ניקוי, בקו שמתלכלך מהר. Backtest על {M['cleans_tested']} ניקויים"),
+    (f"{a['more_than_14_days_ahead']['mae_days']} ימים", "הטעות כשהניקוי רחוק יותר משבועיים, בקו שמתלכלך לאט. שמיש לתכנון קצר בלבד"),
+    cost_tile,
+    (f"{N_TESTS} בדיקות", "אוטומטיות, כולל זיוף תפקיד, עריכת יומן חתום, וקריאת היסטוריה ב-OPC UA"),
 ]
 
 PAGE = f"""<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8">
@@ -92,13 +103,13 @@ footer {{ margin-top: auto; border-top: 1px solid #D5E0E2; padding-top: 2.4mm; d
     <li>חיזוי מתי כל קו יצטרך ניקוי CIP, מנתונים מתוקנים, עם חלון וביטחון</li>
     <li>זיהוי חריגות: נצילות משאבה, סטיית חיישן, עכירות ביניקה</li>
     <li>שאלות בעברית עם סעיף בנוהל. כל מספר מחושב בקוד, Claude רק בוחר כלי ומסביר</li>
-    <li>השוואת הצעות ספקים ובדיקת חוזה מול מדיניות</li></ul></div>
+    <li>בשפה של בעל זיכיון: ייצור מול כמות מחייבת, תמלחת מול ההיתר, ועלות תקלה בשקלים (מספרים לדוגמה)</li></ul></div>
 </div>
 
 <div><h2>מה נבדק ונמדד</h2><div class="tiles">
-  {''.join(f'<div class="tile{" warn" if i == 3 else ""}"><b>{e(t)}</b><span>{e(s)}</span></div>' for i, (t, s) in enumerate(TILES))}
+  {''.join(f'<div class="tile{" warn" if i == 3 else ""}"><b>{t if t.startswith("<bdi") else e(t)}</b><span>{e(s)}</span></div>' for i, (t, s) in enumerate(TILES))}
 </div>
-<p class="note" style="margin-top:1.6mm">ה-eval הוא מבחן רגרסיה לפני שחרור, לא הוכחה שהמערכת בטוחה. את הדיוק האמיתי מודדים בפיילוט מול ניקוי שקרה בפועל.</p></div>
+<p class="note" style="margin-top:1.6mm">כל אלה נבדקו על מתקן מדומה. הם מוכיחים שהשיטה לא מכוונת לתקלות שלי, לא ביצועים במתקן אמיתי. את זה מודדים בפיילוט.</p></div>
 
 <div class="two">
   <div class="box"><h2>בקרות (Trusted AI)</h2><ul>

@@ -65,8 +65,10 @@ DRIFT_DAY = 80
 
 
 def tcf(temp_c: float) -> float:
-    """Temperature correction factor for membrane permeability (1.0 at 25 C)."""
-    return math.exp(2640.0 * (1.0 / 298.15 - 1.0 / (273.15 + temp_c)))
+    """The simulator's "true" temperature effect on permeability (1.0 at 25 C), Hydranautics form
+    with 2700. The analytics does NOT use this: it normalizes with the FilmTec formula, as a plant
+    would, so the two differ slightly, as a real membrane and a vendor formula do."""
+    return math.exp(2700.0 * (1.0 / 298.15 - 1.0 / (273.15 + temp_c)))
 
 
 @dataclass
@@ -100,8 +102,11 @@ def connect(path: Path | None = None) -> sqlite3.Connection:
 
 
 class Simulator:
-    def __init__(self, con: sqlite3.Connection, sea: Sea, start: datetime, seed: int = 7):
+    def __init__(self, con: sqlite3.Connection, sea: Sea, start: datetime, seed: int = 7,
+                 planted: bool = True, measure_hooks: list | None = None):
         self.con = con
+        self.planted = planted              # the three demo faults; off in the blind test
+        self.measure_hooks = measure_hooks or []  # f(rows, day) -> rows: faults the analytics was not built for
         self.sea = sea
         self.start = start
         self.states = _new_states(seed)
@@ -117,16 +122,16 @@ class Simulator:
         temp, wave, source = self.sea.at(ts)
         d = self.day(ts)
         rows = []
-        intake_event = INTAKE_EVENT_DAY <= d < INTAKE_EVENT_DAY + 0.3
+        intake_event = self.planted and INTAKE_EVENT_DAY <= d < INTAKE_EVENT_DAY + 0.3
         for st in self.states.values():
             r = st.rng
             turb = 0.6 + 0.5 * max(0.0, wave - 0.5) + r.gauss(0, 0.05)
             if intake_event:
                 turb += 5.0
             # planted faults
-            if st.name == "A" and d >= PUMP_FAULT_DAY:
+            if self.planted and st.name == "A" and d >= PUMP_FAULT_DAY:
                 st.pump_factor = max(0.93, 1.0 - 0.0035 * (d - PUMP_FAULT_DAY))
-            if st.name == "B" and d >= DRIFT_DAY:
+            if self.planted and st.name == "B" and d >= DRIFT_DAY:
                 st.drift_us = min(45.0, 3.0 * (d - DRIFT_DAY))
 
             status = "RUN"
@@ -189,6 +194,8 @@ class Simulator:
             self.con.execute("INSERT INTO events VALUES (?,?,?,?,?)",
                              (ts.isoformat(timespec="minutes"), "*", "ALARM",
                               "עכירות גבוהה ביניקה (פריחת אצות?) - מסנני הטיפול המקדים בעומס", self.rng.choice(OPERATORS)))
+        for hook in self.measure_hooks:
+            rows = hook(rows, d)
         return rows
 
     def write(self, rows: list[tuple]) -> None:
@@ -226,7 +233,8 @@ class Simulator:
 
 
 def build_history(path: Path | None = None, days: int | None = None, offline: bool = False,
-                  end: datetime | None = None, seed: int = 7) -> Simulator:
+                  end: datetime | None = None, seed: int = 7, planted: bool = True,
+                  measure_hooks: list | None = None) -> Simulator:
     """Create a fresh historian with `days` of hourly data ending at `end`.
 
     Without an explicit path, each start writes a new file and then points
@@ -247,7 +255,7 @@ def build_history(path: Path | None = None, days: int | None = None, offline: bo
     end = hour_floor(end or datetime.now(ZoneInfo("Asia/Jerusalem")).replace(tzinfo=None)
                      - timedelta(days=config.LIVE_HEADROOM_DAYS))
     start = end - timedelta(days=days)
-    sim = Simulator(con, sea, start, seed=seed)
+    sim = Simulator(con, sea, start, seed=seed, planted=planted, measure_hooks=measure_hooks)
     sim.run_until(end)
     if new_pointer:
         (config.DATA_DIR / "current_db.txt").write_text(path.name, encoding="utf-8")

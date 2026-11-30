@@ -63,12 +63,23 @@ TOOLS: list[Tool] = [
                                            "kind": {"type": "string", "enum": ["CIP", "ALARM"]}},
           "additionalProperties": False}, "internal",
          lambda con, train=None, days=90, kind=None: analytics.events(con, train, days, kind)),
+    Tool("concession_status",
+         "Water delivered against the committed daily volume of the concession (BOO/BOT, example figures), and whether "
+         "the next CIP windows of the two trains overlap (cleaning both at once drops production below the commitment).",
+         {"type": "object", "properties": {"days": {"type": "integer", "minimum": 1, "maximum": 30}},
+          "additionalProperties": False}, "internal", lambda con, days=7: analytics.concession_status(con, days)),
+    Tool("permit_check",
+         "Brine discharge against the (example) environmental discharge permit: brine conductivity and flow per train, "
+         "percent of the limit, hours over it, trend and days until the limit. An early warning only.",
+         {"type": "object", "properties": {"days": {"type": "integer", "minimum": 7, "maximum": 90}},
+          "additionalProperties": False}, "internal", lambda con, days=30: analytics.permit_check(con, days)),
     Tool("production_summary",
          "Production, energy, specific energy and availability for the whole plant over the last N days.",
          {"type": "object", "properties": {"days": {"type": "integer", "minimum": 1, "maximum": 90}},
           "additionalProperties": False}, "internal", lambda con, days=7: analytics.production_summary(con, days)),
     Tool("search_procedures",
-         "Search the plant O&M manual. Returns sections with ids (e.g. OM-3.1) to cite, or found=false: then say "
+         "Search the plant O&M manual (written in Hebrew; Hebrew keywords work best, common English technical terms are "
+         "mapped). Returns sections with ids (e.g. OM-3.1) to cite, or found=false: then say "
          "the manual does not cover it. Use for any question about rules, limits, or what to do.",
          {"type": "object", "properties": {"query": {"type": "string"}}, "required": ["query"],
           "additionalProperties": False}, "public", lambda con, query: procedures.search(query)),

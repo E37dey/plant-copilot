@@ -1,10 +1,15 @@
 /* Process view in three.js (r128, UMD build in /static/vendor).
    Intake -> pretreatment -> high-pressure pumps (+ERD) -> RO trains A/B -> product tank.
-   Live values come from /api/status; open anomalies light the component that owns them. */
+   Live values come from /api/status; open anomalies light the component that owns them.
+   Click a piece of equipment for its live data, open anomaly, forecast, permit or cost.
+   Camera presets fly to the intake, the RO hall and the brine outfall. */
 (function () {
   const C = { steel: 0x5b7380, dark: 0x1b2a33, cyan: 0x3fc8d4, amber: 0xe7a94b, red: 0xef6b6b, water: 0x0e3a48, frame: 0x2b4250 };
   let renderer, scene, camera, root, el, tags = {}, parts = {}, flows = [], clock;
-  let theta = 0.62, phi = 0.92, radius = 27, dragging = false, lastX = 0, lastY = 0, idle = 0;
+  let theta = 0.62, phi = 0.92, radius = 27, dragging = false, lastX = 0, lastY = 0, idle = 0, moved = 0;
+  let target = null;
+  let fly = null, picks = [], hovered = null, panel, selected = null, ray, mouse;
+  let business = null;
   let state = { status: null, anomalies: [] };
 
   function mat(color, opts = {}) {
@@ -80,6 +85,10 @@
     pipe([[-4.4, 0.4, 0], [-4.0, 0.4, 3.2], [-3.6, 0.4, 3.2]], "feedB");
     pipe([[-1.2, 0.55, -3.2], [-0.2, 0.55, -3.2]], "feedA");
     pipe([[-1.2, 0.55, 3.2], [-0.2, 0.55, 3.2]], "feedB");
+    // brine (concentrate) back through the ERD and out to sea, under the discharge permit
+    parts.outfall = cyl(0.45, 0.9, C.steel, -15.2, 0.45, 6.2);
+    const brine = pipe([[0.2, 0.25, 4.6], [-2.8, 0.25, 4.6], [-2.8, 0.25, 1.4]], "brine");
+    pipe([[-3.4, 0.25, 0.9], [-6.5, 0.25, 6.2], [-14.6, 0.25, 6.2]], "brine");
     pipe([[8.2, 1.3, -3.2], [9.5, 1.3, -3.2], [10.4, 1.3, -0.8], [10.9, 1.3, -0.4]], "prodA");
     pipe([[8.2, 1.3, 3.2], [9.5, 1.3, 3.2], [10.4, 1.3, 0.8], [10.9, 1.3, 0.4]], "prodB");
     // tags
@@ -90,6 +99,12 @@
     tag("A", [4.0, 2.9, -3.2], "קו A");
     tag("B", [4.0, 2.9, 3.2], "קו B");
     tag("tank", [12.5, 3.2, 0], "תוצר");
+    tag("outfall", [-15.2, 1.8, 6.2], "תמלחת לים");
+    // what a click can select
+    const pick = (key, meshes) => meshes.forEach(m => { m.userData.pick = key; picks.push(m); });
+    pick("intake", [parts.intake]); pick("pre", [parts.sand1, parts.sand2, parts.cart]);
+    pick("pumpA", [parts.pumpA]); pick("pumpB", [parts.pumpB]); pick("erd", [parts.erd]);
+    pick("A", parts.vesselsA); pick("B", parts.vesselsB); pick("tank", [parts.tank]); pick("outfall", [parts.outfall]);
   }
 
   function setGlow(mesh, color, k) {
@@ -106,7 +121,8 @@
     ["A", "B"].forEach(t => {
       const s = by[t] || {};
       const cip = s.status === "CIP";
-      flows.filter(f => f.key === "feed" + t || f.key === "prod" + t).forEach(f => { f.speed = cip ? 0 : 1; f.mat.color.setHex(cip ? C.amber : C.cyan); });
+      const q = (s.perm_flow_m3h || 180) / 180;
+      flows.filter(f => f.key === "feed" + t || f.key === "prod" + t).forEach(f => { f.speed = cip ? 0 : q; f.mat.color.setHex(cip ? C.amber : C.cyan); });
       (parts["vessels" + t] || []).forEach(v => setGlow(v, cip ? C.amber : 0x000000, cip ? 0.55 : 0));
       const el = tags[t].el;
       el.className = "tag" + (cip ? " cip" : has(t, "sensor_drift") ? " alarm" : "");
@@ -121,6 +137,12 @@
     tags.intake.el.className = "tag" + (has("*", "intake_event") ? " alarm" : "");
     tags.pre.el.innerHTML = `עכירות <b><bdi dir="ltr">${a.turbidity_ntu ?? "-"} NTU</bdi></b>`;
     tags.tank.el.innerHTML = `תוצר · <b>${Math.round((a.perm_flow_m3h || 0) + (b.perm_flow_m3h || 0))}</b> קוב/שעה`;
+    const pm = business && business.permit && business.permit.trains ? Math.max(...business.permit.trains.map(x => x.pct_of_limit)) : null;
+    const pcol = pm == null ? C.cyan : pm >= 97 ? C.red : pm >= 90 ? C.amber : 0x6fd39a;
+    flows.filter(f => f.key === "brine").forEach(f => f.mat.color.setHex(pcol));
+    tags.outfall.el.innerHTML = pm == null ? "תמלחת לים" : `תמלחת · <b><bdi dir="ltr">${pm}%</bdi></b> מההיתר`;
+    tags.outfall.el.className = "tag" + (pm != null && pm >= 97 ? " alarm" : pm != null && pm >= 90 ? " cip" : "");
+    if (selected) showPanel(selected);
   }
   function fmt(v, plusSign, unit) { if (v == null) return "-"; return "<bdi dir=\"ltr\">" + (v > 0 ? plusSign : "") + v + unit + "</bdi>"; }
 
@@ -130,14 +152,21 @@
   }
   function placeCamera() {
     camera.position.set(radius * Math.sin(phi) * Math.cos(theta), radius * Math.cos(phi), radius * Math.sin(phi) * Math.sin(theta));
-    camera.lookAt(0, 0.8, 0);
+    camera.position.add(target.clone().sub(new THREE.Vector3(0, 0.8, 0)));
+    camera.lookAt(target);
   }
   function loop() {
     requestAnimationFrame(loop);
     const dt = clock.getDelta(), t = clock.elapsedTime;
-    if (!dragging && (idle += dt) > 3 && !matchMedia("(prefers-reduced-motion: reduce)").matches) theta += dt * 0.05;
+    if (fly) {
+      const k = Math.min(1, (t - fly.t0) / fly.dur), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+      theta = fly.from.theta + (fly.to.theta - fly.from.theta) * e; phi = fly.from.phi + (fly.to.phi - fly.from.phi) * e;
+      radius = fly.from.radius + (fly.to.radius - fly.from.radius) * e; target.lerpVectors(fly.from.target, fly.to.target, e);
+      if (k >= 1) fly = null;
+    } else if (!dragging && !selected && (idle += dt) > 3 && !matchMedia("(prefers-reduced-motion: reduce)").matches) theta += dt * 0.05;
     placeCamera();
     flows.forEach(f => { f.mat.dashOffset -= dt * 1.4 * f.speed; });
+    picks.forEach(m => { if (m.userData.pick === hovered || m.userData.pick === selected) setGlow(m, C.cyan, m.userData.pick === selected ? 0.35 : 0.18); });
     const an = state.anomalies || [], pulse = 0.35 + 0.35 * Math.sin(t * 4);
     const has = (train, kind) => an.some(f => (f.train === train || f.train === "*") && f.kind === kind);
     setGlow(parts.pumpA, has("A", "pump_efficiency") ? C.red : 0, has("A", "pump_efficiency") ? pulse : 0);
@@ -154,10 +183,98 @@
     });
   }
 
+
+  // ---------------------------------------------------------------- interaction
+  const PRESETS = {
+    "מבט על": { theta: 0.62, phi: 0.92, radius: 27, target: [0, 0.8, 0] },
+    "יניקה וטיפול מקדים": { theta: 0.2, phi: 1.0, radius: 13, target: [-10, 1, 0] },
+    "אולם RO": { theta: 1.1, phi: 0.95, radius: 15, target: [3.5, 1, 0] },
+    "תמלחת והיתר": { theta: -0.4, phi: 1.0, radius: 14, target: [-9, 0.5, 5] },
+  };
+  const FOCUS = { intake: "יניקה וטיפול מקדים", pre: "יניקה וטיפול מקדים", outfall: "תמלחת והיתר", A: "אולם RO", B: "אולם RO" };
+  function flyTo(name) {
+    const p = PRESETS[name]; if (!p) return;
+    fly = { t0: clock.elapsedTime, dur: 1.2, from: { theta, phi, radius, target: target.clone() },
+            to: { theta: p.theta, phi: p.phi, radius: p.radius, target: new THREE.Vector3(...p.target) } };
+    idle = 0;
+  }
+  function buildUi() {
+    const bar = document.createElement("div"); bar.className = "twin-presets";
+    bar.innerHTML = Object.keys(PRESETS).map(n => `<button type="button">${n}</button>`).join("");
+    bar.addEventListener("click", e => { const b = e.target.closest("button"); if (b) { closePanel(); flyTo(b.textContent); } });
+    el.appendChild(bar);
+    panel = document.createElement("div"); panel.className = "twin-panel"; panel.hidden = true; el.appendChild(panel);
+    panel.addEventListener("click", e => { if (e.target.closest("[data-close]")) closePanel(); });
+  }
+  function clearHover() { picks.forEach(m => { if (m.userData.pick === hovered && m.userData.pick !== selected) setGlow(m, 0, 0); }); }
+  function closePanel() {
+    const old = selected; selected = null; if (panel) panel.hidden = true;
+    picks.forEach(m => { if (m.userData.pick === old) setGlow(m, 0, 0); });
+  }
+  function select(key) {
+    closePanel(); selected = key;
+    if (FOCUS[key]) flyTo(FOCUS[key]);
+    showPanel(key);
+    if (key === "A" || key === "B") fetch(`/api/forecast/${key}`).then(r => r.json()).then(f => { if (selected === key) { forecast[key] = f; showPanel(key); } }).catch(() => {});
+  }
+  const forecast = {};
+  const n = (v, u = "") => v == null ? "-" : `<bdi dir="ltr">${v}${u}</bdi>`;
+  function row(label, value) { return `<div class="tp-row"><span>${label}</span><b>${value}</b></div>`; }
+  function showPanel(key) {
+    if (!panel || !state.status) return;
+    const by = {}; state.status.trains.forEach(t => (by[t.train] = t));
+    const an = state.anomalies || [];
+    const find = (train, kind) => an.find(f => (f.train === train || f.train === "*") && (!kind || f.kind === kind));
+    let title = "", body = "";
+    if (key === "pumpA" || key === "pumpB") {
+      const t = key.slice(-1), s = by[t] || {}, f = find(t, "pump_efficiency");
+      title = `משאבת לחץ גבוה ${t}`;
+      body = row("לחץ הזנה", n(s.feed_pressure_bar, " bar")) + row("אנרגיה סגולית", n(s.sec_kwh_m3, " kWh/m³"));
+      if (f) {
+        body += `<p class="tp-alarm">${f.title}</p><p>${f.evidence}</p>`;
+        if (f.cost_estimate) body += row("עלות משוערת", `₪${(f.cost_estimate.ils_per_month || 0).toLocaleString()} לחודש`) +
+          `<p class="tp-note">תעריף לדוגמה ${f.cost_estimate.tariff_ils_per_kwh} ₪ לקוט"ש.</p>`;
+        body += `<p class="tp-act">${f.suggested_action}</p>`;
+      } else body += `<p class="tp-ok">המשאבה עובדת לפי המודל שלה.</p>`;
+    } else if (key === "A" || key === "B") {
+      const s = by[key] || {}, f = find(key, "sensor_drift"), fc = forecast[key];
+      title = `קו RO ${key}`;
+      body = row("מצב", s.status === "CIP" ? "ניקוי CIP" : "פועל") + row("ספיקה מתוקנת מאז הניקוי", n(s.npf_change_pct, "%")) +
+        row("הפרש לחצים", n(s.dp_change_pct, "%")) + row("שעות מאז הניקוי", n(s.hours_since_cip)) + row("דחיית מלחים", n(s.salt_rejection_pct, "%"));
+      if (fc && fc.status === "ok") body += row("ניקוי צפוי", `${n(fc.cip_due)} <small>(${fc.window[0]} עד ${fc.window[1]}, ביטחון ${fc.confidence === "low" ? "נמוך" : fc.confidence})</small>`);
+      if (f) body += `<p class="tp-alarm">${f.title}</p><p>${f.evidence}</p>`;
+    } else if (key === "intake" || key === "pre") {
+      const a = by.A || {}, f = find("*", "intake_event");
+      title = key === "intake" ? "יניקת מי ים" : "טיפול מקדים";
+      body = row("טמפרטורת ים", n(a.feed_temp_c, "°C")) + row("עכירות", n(a.turbidity_ntu, " NTU")) +
+        `<p class="tp-note">טמפרטורת הים והגלים: נתונים אמיתיים מ-Open-Meteo.</p>`;
+      if (f) body += `<p class="tp-alarm">${f.title}</p><p>${f.evidence}</p>`;
+    } else if (key === "outfall") {
+      title = "הזרמת תמלחת לים";
+      const pmt = business && business.permit;
+      if (pmt) {
+        body = pmt.trains.map(x => row(`קו ${x.train}`, `${n(x.pct_of_limit, "%")} מהגבול · ${n(x.brine_conductivity_uScm_now)} µS/cm`)).join("") +
+          row("שעות מעל הגבול (30 יום)", n(pmt.trains.reduce((s, x) => s + x.hours_over_conductivity_limit, 0))) +
+          `<p class="tp-note">${pmt.note}</p>`;
+      } else body = "<p>טוען...</p>";
+    } else if (key === "tank") {
+      title = "תוצר";
+      const c = business && business.concession;
+      body = c ? row("ייצור מול התחייבות", n(c.delivered_pct, "%")) + row("בממוצע ביום", `${n(c.delivered_m3_per_day)} מתוך ${n(c.committed_m3_per_day)} קוב`) +
+        row("חפיפת ניקויים צפויה", c.cip_windows_overlap ? "כן" : "לא") + `<p>${c.advice}</p><p class="tp-note">כמות מחייבת לדוגמה.</p>` : "<p>טוען...</p>";
+    } else if (key === "erd") {
+      title = "השבת אנרגיה (ERD)";
+      body = "<p>מחזיר את הלחץ מהתמלחת להזנה. ירידה בנצילות שלו נראית כעלייה באנרגיה הסגולית, ולכן היא נבדקת יחד עם המשאבות.</p>";
+    }
+    panel.innerHTML = `<div class="tp-h"><b>${title}</b><button type="button" data-close aria-label="סגור">×</button></div>${body}`;
+    panel.hidden = false;
+  }
+
   window.Twin = {
     init(container) {
       el = container;
       if (!window.THREE) { el.innerHTML = '<p class="muted" style="padding:16px">three.js לא נטען.</p>'; return; }
+      target = new THREE.Vector3(0, 0.8, 0);
       renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
       renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
       el.appendChild(renderer.domElement);
@@ -169,12 +286,30 @@
       clock = new THREE.Clock();
       build(); resize(); addEventListener("resize", resize);
       const c = renderer.domElement;
-      c.addEventListener("pointerdown", e => { dragging = true; lastX = e.clientX; lastY = e.clientY; c.setPointerCapture(e.pointerId); c.style.cursor = "grabbing"; });
-      c.addEventListener("pointermove", e => { if (!dragging) return; theta += (e.clientX - lastX) * 0.006; phi = Math.min(1.45, Math.max(0.35, phi - (e.clientY - lastY) * 0.005)); lastX = e.clientX; lastY = e.clientY; idle = 0; });
-      c.addEventListener("pointerup", () => { dragging = false; idle = 0; c.style.cursor = "grab"; });
+      ray = new THREE.Raycaster(); mouse = new THREE.Vector2();
+      const hit = e => {
+        const r = c.getBoundingClientRect();
+        mouse.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+        ray.setFromCamera(mouse, camera);
+        const h = ray.intersectObjects(picks, false)[0];
+        return h ? h.object.userData.pick : null;
+      };
+      c.addEventListener("pointerdown", e => { dragging = true; moved = 0; lastX = e.clientX; lastY = e.clientY; c.setPointerCapture(e.pointerId); c.style.cursor = "grabbing"; fly = null; });
+      c.addEventListener("pointermove", e => {
+        if (!dragging) { const k = hit(e); if (k !== hovered) { clearHover(); hovered = k; } c.style.cursor = k ? "pointer" : "grab"; return; }
+        moved += Math.abs(e.clientX - lastX) + Math.abs(e.clientY - lastY);
+        theta += (e.clientX - lastX) * 0.006; phi = Math.min(1.45, Math.max(0.35, phi - (e.clientY - lastY) * 0.005)); lastX = e.clientX; lastY = e.clientY; idle = 0;
+      });
+      c.addEventListener("pointerup", e => {
+        dragging = false; idle = 0; c.style.cursor = "grab";
+        if (moved < 5) { const k = hit(e); if (k) select(k); else closePanel(); }
+      });
+      buildUi();
       c.addEventListener("wheel", e => { if (!e.ctrlKey) return; e.preventDefault(); radius = Math.min(48, Math.max(14, radius + e.deltaY * 0.02)); }, { passive: false });
       loop();
     },
     update(status, anomalies) { state = { status, anomalies }; apply(); },
+    business(b) { business = b; apply(); },
+    select(key) { select(key); },
   };
 })();

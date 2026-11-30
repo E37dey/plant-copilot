@@ -8,6 +8,12 @@ module, and the server marks every tag read-only (AccessLevel = CurrentRead).
   opc.tcp://127.0.0.1:4840/plant   namespace "urn:plant-copilot:demo"
   Plant/TrainA/FeedPressure_bar, .../DifferentialPressure_bar, .../PermeateFlow_m3h,
   .../PermeateConductivity_uScm, .../Power_kW, .../Status ; Plant/Sea/Temperature_C
+
+History: every numeric tag is historized on the server (OPC UA Historical Access).
+Each value carries the simulated hour as its SourceTimestamp, and the gateway is
+backfilled from the plant history at start, so a client can ask "give me the last
+7 days of FeedPressure on train B" with HistoryRead, the standard way plant
+historians expose data. read_history() is that client call.
 """
 
 from __future__ import annotations
@@ -15,6 +21,8 @@ from __future__ import annotations
 import asyncio
 import logging
 import threading
+from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
 
 logging.getLogger("asyncua").setLevel(logging.ERROR)
 
@@ -28,6 +36,17 @@ TAGS = {
     "Power_kW": "power_kw",
     "Status": "status",
 }
+ROW_IDX = {"status": 2, "perm_flow": 4, "feed_pressure": 5, "dp": 6, "perm_cond_1": 8, "power_kw": 12}
+PLANT_TZ = ZoneInfo("Asia/Jerusalem")
+
+
+def to_utc(ts: str) -> datetime:
+    """Historian hour (plant local time, naive ISO) -> UTC, as OPC UA timestamps are.
+    Anything that is not a timestamp gets the current time instead of failing the update."""
+    try:
+        return datetime.fromisoformat(ts).replace(tzinfo=PLANT_TZ).astimezone(timezone.utc)
+    except (TypeError, ValueError):
+        return datetime.now(timezone.utc)
 
 
 class OpcServer:
@@ -72,7 +91,11 @@ class OpcServer:
         sea = await plant.add_object(idx, "Sea")
         self.nodes["Sea.Temperature_C"] = await sea.add_variable(idx, "Temperature_C", 0.0)
         self.ua = ua
+        self.srv = srv
         async with srv:
+            for key, node in self.nodes.items():
+                if not key.endswith(".Status"):
+                    await srv.historize_node_data_change(node, period=None, count=0)
             self.ready.set()
             while True:
                 await asyncio.sleep(3600)
@@ -82,18 +105,44 @@ class OpcServer:
         perm_cond_1, perm_cond_2, feed_temp, turbidity, power_kw, wave_m, sea_source)"""
         if not self.nodes or self.error:
             return
-        idx = {"status": 2, "perm_flow": 4, "feed_pressure": 5, "dp": 6, "perm_cond_1": 8, "power_kw": 12}
+        ua = self.ua
+
+        def dv(val, ts):
+            return ua.DataValue(ua.Variant(val), SourceTimestamp=ts, ServerTimestamp=ts)
 
         async def push():
             for r in rows:
+                ts = to_utc(r[0])
                 for tag, col in TAGS.items():
                     node = self.nodes.get(f"Train{r[1]}.{tag}")
                     if node is not None:
-                        val = r[idx[col]]
-                        await node.write_value(str(val) if tag == "Status" else float(val))
-                await self.nodes["Sea.Temperature_C"].write_value(float(r[10]))
+                        val = r[ROW_IDX[col]]
+                        await node.write_value(dv(str(val) if tag == "Status" else float(val), ts))
+                await self.nodes["Sea.Temperature_C"].write_value(dv(float(r[10]), ts))
 
         asyncio.run_coroutine_threadsafe(push(), self.loop)
+
+    def backfill(self, rows: list[tuple]) -> int:
+        """Load past hours into the server's history store (what a historian would already hold)."""
+        if not self.nodes or self.error:
+            return 0
+        ua, store = self.ua, self.srv.iserver.history_manager.storage
+
+        async def load():
+            n = 0
+            for r in rows:
+                ts = to_utc(r[0])
+                for tag, col in TAGS.items():
+                    if tag == "Status":
+                        continue
+                    node = self.nodes.get(f"Train{r[1]}.{tag}")
+                    if node is not None and r[ROW_IDX[col]] is not None:
+                        await store.save_node_value(node.nodeid, ua.DataValue(
+                            ua.Variant(float(r[ROW_IDX[col]])), SourceTimestamp=ts, ServerTimestamp=ts))
+                        n += 1
+            return n
+
+        return asyncio.run_coroutine_threadsafe(load(), self.loop).result(60)
 
 
 async def _read_async(endpoint: str = ENDPOINT, timeout: float = 4.0) -> dict:
@@ -135,3 +184,32 @@ def read_snapshot(endpoint: str = ENDPOINT) -> dict:
     t.start()
     t.join(10)
     return box.get("r", {"endpoint": endpoint, "error": "OPC UA timeout"})
+
+
+async def _history_async(train: str, tag: str, start: datetime, end: datetime, endpoint: str) -> list[tuple[str, float]]:
+    from asyncua import Client
+
+    async with Client(url=endpoint, timeout=6) as client:
+        idx = await client.get_namespace_index(NS_URI)
+        node = await client.nodes.objects.get_child([f"{idx}:Plant", f"{idx}:Train{train}", f"{idx}:{tag}"])
+        dvs = await node.read_raw_history(start, end)
+        return [(d.SourceTimestamp.astimezone(PLANT_TZ).replace(tzinfo=None).isoformat(timespec="minutes"),
+                 float(d.Value.Value)) for d in dvs]
+
+
+def read_history(train: str, tag: str, start: datetime, end: datetime, endpoint: str = ENDPOINT) -> list[tuple[str, float]]:
+    """OPC UA HistoryRead (raw) for one tag, as a read-only client. Times are timezone-aware."""
+    box: dict = {}
+
+    def run():
+        try:
+            box["r"] = asyncio.run(_history_async(train, tag, start, end, endpoint))
+        except Exception as e:
+            box["e"] = f"{type(e).__name__}: {e}"
+
+    t = threading.Thread(target=run, daemon=True)
+    t.start()
+    t.join(20)
+    if "e" in box or "r" not in box:
+        raise ConnectionError(box.get("e", "OPC UA history timeout"))
+    return box["r"]

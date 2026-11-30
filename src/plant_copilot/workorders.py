@@ -75,7 +75,10 @@ def decide(order_id: int, approve: bool, who: str, path: Path | None = None) -> 
                     (status, who[:80], time.strftime("%Y-%m-%dT%H:%M"), order_id))
         con.commit()
         if approve:
-            at_id, err = push_airtable(dict(r), who)
+            from .cmms import SapPmCMMS
+
+            sap = SapPmCMMS()
+            at_id, err = sap.push(dict(r), who) if sap.enabled() else push_airtable(dict(r), who)
             con.execute("UPDATE work_orders SET airtable_id=?, airtable_error=? WHERE id=?", (at_id, err, order_id))
             con.commit()
         return dict(con.execute("SELECT * FROM work_orders WHERE id=?", (order_id,)).fetchone())

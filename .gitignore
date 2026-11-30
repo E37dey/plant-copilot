@@ -12,3 +12,5 @@ data/historian-*.db*
 data/current_db.txt
 data/kill.json
 data/backtest_history.db*
+data/session_secret
+data/audit_key

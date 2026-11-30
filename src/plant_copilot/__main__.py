@@ -4,6 +4,7 @@
   python -m plant_copilot mcp       run the read-only MCP server (stdio)
   python -m plant_copilot web       dashboard + live simulator on :8600
   python -m plant_copilot ask "..." one question to the assistant
+  python -m plant_copilot blind     faults the rules were not built for, generic detector, hidden labels
   python -m plant_copilot backtest  measure the CIP forecast against cleans that really happened
   python -m plant_copilot eval      run the 17-scenario eval (--repeat 3), write Go/No-Go
 """
@@ -43,6 +44,10 @@ def main(argv: list[str] | None = None) -> None:
         r = ask(" ".join(argv[1:]))
         print(r["answer"])
         print(json.dumps({k: r[k] for k in ("trace", "usage", "cost_usd", "seconds")}, ensure_ascii=False, indent=1))
+    elif cmd == "blind":
+        from .blind_test import main as blind
+
+        blind()
     elif cmd == "backtest":
         from .backtest import main as bt
 

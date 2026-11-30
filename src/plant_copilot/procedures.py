@@ -25,8 +25,31 @@ def _norm(word: str) -> str:
     return w
 
 
+# The manual is Hebrew; models often search in English. A small technical glossary maps the
+# English terms to the Hebrew ones, so "intake turbidity" finds OM-4.1. Measured in the eval (S04).
+GLOSSARY = {
+    "turbidity": "עכירות", "turbid": "עכירות", "intake": "יניקה", "seawater": "ים", "sdi": "sdi",
+    "cip": "ניקוי", "cleaning": "ניקוי", "clean": "ניקוי", "membrane": "ממברנות", "membranes": "ממברנות",
+    "fouling": "התלכלכות", "normalized": "מנורמלת", "normalization": "נרמול", "flow": "ספיקה", "permeate": "תוצר",
+    "pump": "משאבה", "pumps": "משאבה", "efficiency": "נצילות", "energy": "אנרגיה", "sec": "אנרגיה", "power": "אנרגיה",
+    "vibration": "רעידות", "bearing": "מיסבים", "erd": "erd", "pressure": "לחץ", "setpoint": "נקודת", "set-point": "נקודת",
+    "conductivity": "מוליכות", "sensor": "חיישנים", "sensors": "חיישנים", "drift": "סטייה", "calibration": "כיול",
+    "calibrate": "כיול", "lab": "מעבדה", "laboratory": "מעבדה", "salt": "מלחים", "passage": "מעבר",
+    "security": "אבטחת", "scada": "בקרה", "plc": "בקרה", "control": "בקרה", "cyber": "אבטחת",
+    "work": "עבודה", "order": "הזמנות", "maintenance": "אחזקה", "approval": "אישור", "approve": "אישור",
+    "boron": "בורון", "remineralization": "מינרלים", "coagulant": "מקריש", "ferric": "ברזל", "filter": "מסנני",
+    "backwash": "שטיפה", "algae": "אצות", "storm": "סערה", "differential": "הפרש", "dp": "הפרש",
+}
+
+
 def _tokens(text: str) -> list[str]:
-    return [_norm(w) for w in re.findall(r"[\w\-]+", text) if w.lower() not in STOP and len(w) > 1]
+    out = []
+    for w in re.findall(r"[\w\-]+", text):
+        lw = w.lower()
+        if lw in STOP or len(w) <= 1:
+            continue
+        out.append(_norm(GLOSSARY.get(lw, lw)))
+    return out
 
 
 def load(path: Path | None = None) -> list[dict]:

@@ -185,7 +185,7 @@ def test_assistant_loop_with_fake_client(monkeypatch):
     assert [s["tool"] for s in r["trace"]] == ["fouling_forecast", "kpi_trend"]
     assert r["trace"][1]["ok"] is False
     assert r["usage"]["input_tokens"] == 2000 and r["cost_usd"] > 0
-    assert calls[0]["model"] == config.MODEL and calls[0]["tools"]
+    assert calls[0]["model"] == r["model"] and r["route"] == "simple_question" and calls[0]["tools"]
 
 
 def test_quotes_rank_only_compliant():
@@ -333,3 +333,95 @@ def test_opcua_is_read_only():
 
     with pytest.raises(Exception):
         asyncio.run(try_write())
+
+
+def test_sap_payload_maps_an_approved_order():
+    from plant_copilot.cmms import sap_payload
+    p = sap_payload({"id": 7, "train": "B", "kind": "cip", "priority": "high", "title": "x" * 60, "details": "d"},
+                    "איליה נודלמן", {"order_type": "PM02", "planning_plant": "1000", "functional_location": {"B": "DES-RO-B"}})
+    assert p["MaintenanceOrderType"] == "PM02" and p["MaintPriority"] == "1"
+    assert len(p["MaintenanceOrderDesc"]) == 40 and p["FunctionalLocation"] == "DES-RO-B"
+    assert "איליה נודלמן" in p["to_MaintenanceOrderLongText"]["results"][0]["MaintenanceOrderLongText"]
+
+
+def test_opcua_history_matches_sqlite(historian):
+    """The same tag read through OPC UA HistoryRead equals the SQLite copy, hour by hour."""
+    import time as _t
+    from datetime import datetime, timedelta
+    from plant_copilot.opcua_link import OpcServer, PLANT_TZ, read_history
+    ep = "opc.tcp://127.0.0.1:4851/plant"
+    srv = OpcServer(ep).start()
+    assert srv.error is None
+    rows = [tuple(r) for r in historian.con.execute("SELECT * FROM readings ORDER BY ts DESC LIMIT 96")][::-1]
+    assert srv.backfill(rows) > 0
+    _t.sleep(0.5)
+    end = datetime.fromisoformat(rows[-1][0])
+    got = dict(read_history("A", "FeedPressure_bar", (end - timedelta(hours=40)).replace(tzinfo=PLANT_TZ),
+                            end.replace(tzinfo=PLANT_TZ), ep))
+    want = {r[0]: r[5] for r in rows if r[1] == "A" and r[0] >= (end - timedelta(hours=40)).isoformat(timespec="minutes")}
+    assert got and all(abs(got[t] - want[t]) < 1e-9 for t in want)
+
+
+def test_router_sends_simple_questions_to_the_small_model(monkeypatch):
+    from plant_copilot import router
+    monkeypatch.setenv("PLANT_ROUTING", "1")
+    assert router.route("מה מצב המתקן עכשיו?")[0] == router.SMALL
+    assert router.route("מתי קו B יצטרך ניקוי?")[0] == router.SMALL
+    assert router.route("פתח הזמנת עבודה לבדיקת משאבה A")[1] == "action"
+    assert router.route("תבדוק את חוזה השירות CTR-OM-2026-07")[1] == "contract_or_procurement"
+    assert router.route("What is the specific energy of train A?")[1] == "other_language"
+    assert router.route("שאלה", flagged=True)[1] == "suspected_injection"
+    monkeypatch.setenv("PLANT_ROUTING", "0")
+    assert router.route("מה מצב המתקן?")[0] == router.LARGE
+
+
+def test_audit_rewrite_without_key_is_detected(tmp_path):
+    """Recomputing every hash after an edit still fails: each record is signed with a key."""
+    import json as _j
+    p = tmp_path / "a.jsonl"
+    for i in range(3):
+        governance.audit("t", {"i": i}, None, "test", 1, path=p)
+    recs = [_j.loads(x) for x in p.read_text(encoding="utf-8").splitlines()]
+    recs[1]["args"]["i"] = 9
+    prev = recs[0]["hash"]
+    for r in recs[1:]:  # an attacker re-chains the hashes but cannot sign
+        r["prev"] = prev
+        r["hash"] = governance._hash(r)
+        prev = r["hash"]
+    p.write_text("\n".join(_j.dumps(r, ensure_ascii=False) for r in recs) + "\n", encoding="utf-8")
+    v = governance.verify_chain(p)
+    assert not v["ok"] and v.get("reason") == "signature"
+
+
+def test_login_lockout_and_signed_tokens():
+    from plant_copilot import auth
+    t = auth.login("yossi", "3333")["token"]
+    assert auth.who(t)["role"] == "engineer"
+    body, sig = t.rsplit(".", 1)
+    assert auth.who(body + "." + sig[:-2] + "AA")["role"] == "viewer"      # tampered signature
+    auth.logout(t)
+    assert auth.who(t)["role"] == "viewer"                                  # revoked
+    for _ in range(auth.MAX_FAILS):
+        assert auth.login("yossi", "0000") is None
+    with pytest.raises(PermissionError):
+        auth.login("yossi", "3333")                                         # locked even with the right PIN
+    auth._fails.pop("yossi", None)
+
+
+def test_blind_faults_found_by_generic_detector():
+    """Faults the rules were not built for, labels hidden from the detector: most are found."""
+    from plant_copilot import blind_test
+    r = blind_test.run(runs_per_type=1, seed=4242)
+    assert r["runs"] == len(blind_test.FAULT_TYPES)
+    assert r["detection_rate_pct"] >= 60 and r["false_alarms_per_30_days"] < 2
+
+
+def test_business_view_permit_concession_and_cost(con):
+    """The plant in a concession holder's terms: permit, committed volume, and what an anomaly costs."""
+    p = analytics.permit_check(con)
+    assert p["status"] in ("ok", "warning", "breach") and {t["train"] for t in p["trains"]} == {"A", "B"}
+    assert all(0 < t["pct_of_limit"] < 150 for t in p["trains"])
+    c = analytics.concession_status(con)
+    assert c["delivered_m3_per_day"] > 0 and isinstance(c["cip_windows_overlap"], (bool, type(None)))
+    pump = [f for f in analytics.anomalies(con)["findings"] if f["kind"] == "pump_efficiency"]
+    assert pump and pump[0]["cost_estimate"]["ils_per_month"] > 0

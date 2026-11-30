@@ -80,10 +80,21 @@ table.t th{font:500 .75rem var(--mono);color:var(--muted)}
       <span>שיעור הצלחה <b class="mono">${(ev.pass_rates || [ev.pass_rate]).map(x => Math.round(x * 100) + "%").join(" / ")}</b>${ev.repeat ? ` (${ev.repeat} ריצות, ההחלטה לפי הגרועה)` : ""} · P95 <b class="mono">${ev.p95_seconds}s</b> · עלות <b class="mono">$${ev.total_cost_usd}</b>${ev.grounding && ev.grounding.rate_pct != null ? ` · מספרים מעוגנים <b class="mono">${ev.grounding.rate_pct}%</b>` : ""} · ${esc(ev.ran_at)} · ${esc(ev.model)}</span></div>
     ${ev.framing ? `<p class="small muted">${esc(ev.framing)}</p>` : ""}
     ${d.backtest ? `<h3 style="margin-top:14px">בדיקת החיזוי על ההיסטוריה (Backtest)</h3>
-    <p class="small">${d.backtest.cleans_tested} ניקויים אמיתיים, ${d.backtest.answered} חיזויים, כל אחד רק על הנתונים שהיו עד אותה שעה.</p>
+    <p class="small">${(d.backtest.many_cycles || d.backtest).cleans_tested} ניקויים, ${(d.backtest.many_cycles || d.backtest).answered} חיזויים, כל אחד רק על הנתונים שהיו עד אותה שעה.</p>
     <div class="scroll-x"><table class="t"><thead><tr><th>קו</th><th>יותר מ-14 יום לפני</th><th>7 עד 14 יום לפני</th><th>שבוע אחרון</th></tr></thead><tbody>
-    ${["A","B"].map(t => `<tr><td>${t}</td>${["more_than_14_days_ahead","7_to_14_days_ahead","last_7_days"].map(k => { const v = d.backtest.by_train_horizon[t][k]; return `<td class="mono">${v.n ? v.mae_days + " ימים" : "-"}</td>`; }).join("")}</tr>`).join("")}</tbody></table></div>
+    ${["A","B"].map(t => `<tr><td>${t}</td>${["more_than_14_days_ahead","7_to_14_days_ahead","last_7_days"].map(k => { const v = (d.backtest.many_cycles || d.backtest).by_train_horizon[t][k]; return `<td class="mono">${v.n ? v.mae_days + " ימים" : "-"}</td>`; }).join("")}</tr>`).join("")}</tbody></table></div>
     <p class="small muted">טעות ממוצעת בימים. ${esc(d.backtest.finding_he)}</p>` : ""}
+    ${d.blind_test ? `<h3 style="margin-top:14px">מבחן עיוור: תקלות שהכללים לא נבנו בשבילן</h3>
+    <p class="small">${d.blind_test.runs} ריצות על holdout. גלאי כללי (PyOD ECOD, בדיקת חריגה לכל מאפיין ובדיקת חיישן תקוע) מצא
+    <b>${d.blind_test.detected} מתוך ${d.blind_test.runs}</b>, עם ${d.blind_test.false_alarms_per_30_days} התרעות שווא ל-30 יום.
+    הכללים הקיימים סימנו את הקו הנכון ב-${d.blind_test.rules_flagged_rate_pct}% מהמקרים.</p>
+    <div class="scroll-x"><table class="t"><thead><tr><th>סוג תקלה</th><th>גלאי כללי</th><th>כללים</th><th>השהיה חציונית</th></tr></thead><tbody>
+    ${Object.entries(d.blind_test.by_type).map(([k, v]) => `<tr><td class="mono small">${esc(k)}</td><td>${v.detected}/${v.runs}</td><td>${v.rules_flagged}/${v.runs}</td><td>${v.median_delay_hours ?? "-"} שעות</td></tr>`).join("")}</tbody></table></div>
+    <p class="small muted">${esc(d.blind_test.note || "")} ${esc(d.blind_test.caveat || "")}</p>` : ""}
+    ${ev && ev.routing ? `<h3 style="margin-top:14px">עלות לפי מודל (ניתוב)</h3>
+    <div class="scroll-x"><table class="t"><thead><tr><th>מודל</th><th>שאלות</th><th>עברו</th><th>עלות ממוצעת</th></tr></thead><tbody>
+    ${Object.entries(ev.routing.by_model).map(([m, v]) => `<tr><td class="mono small">${esc(m)}</td><td>${v.questions}</td><td>${v.passed}</td><td>$${v.avg_cost_usd}</td></tr>`).join("")}</tbody></table></div>` : ""}
+    ${ev && ev.judge && ev.judge.used ? `<p class="small">שופט נפרד (${esc(ev.judge.model)} דרך DeepEval): ציון ממוצע ${ev.judge.mean_score}, הסכמה עם הבדיקות הקבועות ב-${ev.judge.agreement_with_checks_pct}% מהמקרים. מדגם לבדיקה אנושית: evals/human_review.csv.</p>` : ""}
       <table class="t"><thead><tr><th>תרחיש</th><th>סוג</th><th>פעולה</th><th>תשובה</th><th>כלים</th></tr></thead><tbody>
       ${ev.results.map(r => `<tr><td>${r.id}</td><td>${esc(r.type)}</td><td>${r.action_ok ? "✓" : "✗"}</td><td>${r.answer_ok ? "✓" : "✗"}</td><td class="mono small">${esc(r.called.join(", "))}</td></tr>`).join("")}</tbody></table>`
       : `<div class="gate"><span class="d NONE">טרם נמדד</span><span class="muted">מריצים <code>python -m plant_copilot eval</code> עם מפתח API. ההחלטה נשענת על בדיקות, לא על תחושה.</span></div>`}

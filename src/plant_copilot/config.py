@@ -29,6 +29,9 @@ PROCUREMENT_PATH = Path(os.environ.get("PLANT_PROCUREMENT", ROOT / "data" / "pro
 EVAL_PATH = ROOT / "evals" / "scenarios.json"
 IMPLEMENTATION_PATH = ROOT / "data" / "implementation.json"
 DAILY_BUDGET_USD = float(os.environ.get("PLANT_DAILY_BUDGET_USD", "5"))
+# Example business figures, shown on screen as examples, to be replaced with the site's own:
+ENERGY_TARIFF_ILS_KWH = float(os.environ.get("PLANT_TARIFF_ILS_KWH", "0.45"))
+PERMIT_PATH = ROOT / "data" / "permit.json"
 
 # Fictional plant, located off the Palmachim coast so the real sea data matches.
 PLANT_NAME = "מתקן התפלה חוף-דמה (בדיוני)"

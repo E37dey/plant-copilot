@@ -265,22 +265,39 @@
     const u = lastCost.usage;
     $("costBox").innerHTML = `<div class="n">$${lastCost.cost_usd.toFixed(4)}</div>
       <p>עלות השאלה האחרונה · ${lastCost.seconds} שניות · ${lastCost.trace.length} קריאות לכלים</p>
-      <p class="mono small muted">קלט ${u.input_tokens.toLocaleString()} · פלט ${u.output_tokens.toLocaleString()} · מטמון ${u.cache_read_input_tokens.toLocaleString()} · ${esc(lastCost.model)}</p>`;
+      <p class="mono small muted">קלט ${u.input_tokens.toLocaleString()} · פלט ${u.output_tokens.toLocaleString()} · מטמון ${u.cache_read_input_tokens.toLocaleString()} · ${esc(lastCost.model)}</p>
+      <p class="small muted">ניתוב: ${esc(({simple_question:"שאלה פשוטה, מודל קטן",action:"בקשת פעולה, מודל גדול",contract_or_procurement:"חוזה או רכש, מודל גדול",several_questions:"כמה שאלות יחד, מודל גדול",other_language:"שפה אחרת, מודל גדול",suspected_injection:"חשד לעקיפה, מודל גדול",long_question:"שאלה ארוכה, מודל גדול"})[lastCost.route] || lastCost.route || "")}</p>`;
     const month = lastCost.cost_usd * qpd * 22;
     $("costProj").innerHTML = `<b>${qpd}</b> שאלות ביום · כ-<b>$${month.toFixed(0)}</b> בחודש עבודה (22 ימים)<br>
       <span class="muted small">לחישוב ROI: אם כל שאלה חוסכת 10 דקות של מהנדס, זה ${Math.round(qpd * 22 * 10 / 60)} שעות בחודש.</span>`;
   }
   $("qpd").addEventListener("input", renderCost);
 
+  async function refreshBusiness() {
+    const b = await api("/api/business");
+    const c = b.concession, p = b.permit;
+    const cost = b.costs.reduce((s, x) => s + (x.ils_per_month || 0), 0);
+    const pt = (p.trains || []).map(t => `קו ${t.train}: ${t.pct_of_limit}%${t.days_to_limit != null ? `, ${t.days_to_limit} ימים לגבול` : ""}`).join(" · ");
+    const stat = { ok: "תקין", warning: "התרעה מוקדמת", breach: "חריגה", below_commitment: "מתחת להתחייבות" };
+    $("business").innerHTML =
+      k("ייצור מול התחייבות", c.delivered_pct, "%", c.status === "ok" ? "" : "bad") +
+      k("חפיפת ניקויים צפויה", c.cip_windows_overlap == null ? "-" : (c.cip_windows_overlap ? "כן" : "לא"), "", c.cip_windows_overlap ? "bad" : "") +
+      k("היתר הזרמה", stat[p.status] || p.status, "", p.status === "ok" ? "" : "bad") +
+      k("עלות חריגות אנרגיה", cost ? "₪" + cost.toLocaleString() : "0", "לחודש", cost ? "bad" : "");
+    window.Twin && Twin.business && Twin.business(b);
+    $("businessNote").textContent = `${c.advice} מוליכות תמלחת מול ההיתר: ${pt}. תעריף לדוגמה ${b.costs[0]?.tariff_ils_per_kwh ?? ""} ₪ לקוט"ש.`;
+  }
+
   // boot
   Twin.init($("twin"));
   const safe = f => () => f().catch(err => console.warn(err));
   (async () => {
-    await safe(refreshAnomalies)(); await safe(refreshStatus)(); await safe(refreshCharts)(); await safe(refreshOps)(); await safe(refreshProcurement)(); await safe(refreshOpsPanel)(); renderCost();
+    await safe(refreshAnomalies)(); await safe(refreshStatus)(); await safe(refreshCharts)(); await safe(refreshOps)(); await safe(refreshProcurement)(); await safe(refreshBusiness)(); await safe(refreshOpsPanel)(); renderCost();
     setInterval(safe(refreshOpsPanel), 5000);
     setInterval(safe(refreshStatus), 3000);
     setInterval(safe(refreshAnomalies), 15000);
     setInterval(safe(refreshCharts), 15000);
+    setInterval(safe(refreshBusiness), 30000);
     setInterval(safe(refreshOps), 5000);
   })();
 })();

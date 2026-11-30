@@ -61,6 +61,16 @@ def production_summary(days: int = 7) -> str:
     return _j("production_summary", days=days)
 
 
+@mcp.tool(annotations={**RO, "title": "Concession status"}, description=tools.BY_NAME["concession_status"].description)
+def concession_status(days: int = 7) -> str:
+    return _j("concession_status", days=days)
+
+
+@mcp.tool(annotations={**RO, "title": "Discharge permit check"}, description=tools.BY_NAME["permit_check"].description)
+def permit_check(days: int = 30) -> str:
+    return _j("permit_check", days=days)
+
+
 @mcp.tool(annotations={**RO, "title": "Search O&M manual"}, description=tools.BY_NAME["search_procedures"].description)
 def search_procedures(query: str) -> str:
     return _j("search_procedures", query=query)

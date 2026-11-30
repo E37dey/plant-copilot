@@ -122,6 +122,45 @@ def run(con: sqlite3.Connection, step_hours: int = 24) -> dict:
     }
 
 
+def run_many(seeds: tuple[int, ...] = (7, 11, 23, 31, 47), days: int = 365, step_hours: int = 24) -> dict:
+    """Many cleaning cycles instead of three: several seeds, a year each.
+
+    Hours beyond the cached real sea data use the seasonal sea curve, so this checks
+    the method over many cycles and seasons; it is not a claim about real-sea accuracy."""
+    import tempfile
+
+    from .simulator import build_history
+
+    pts: list[dict] = []
+    cleans = 0
+    with tempfile.TemporaryDirectory() as d:
+        for seed in seeds:
+            sim = build_history(path=Path(d) / f"bt_{seed}.db", offline=True, days=days, seed=seed)
+            try:
+                r = run(sim.con, step_hours)
+            finally:
+                sim.con.close()
+            cleans += r["cleans_tested"]
+            pts += [p | {"seed": seed} for p in r["points"]]
+    ok = [p for p in pts if "error_days" in p]
+
+    def summ(sel):
+        if not sel:
+            return {"n": 0}
+        e = [abs(p["error_days"]) for p in sel]
+        return {"n": len(sel), "mae_days": round(statistics.mean(e), 1), "median_abs_error_days": round(statistics.median(e), 1),
+                "bias_days": round(statistics.mean(p["error_days"] for p in sel), 1),
+                "in_window_pct": round(100 * sum(p["in_window"] for p in sel) / len(sel))}
+
+    H = {"more_than_14_days_ahead": lambda p: p["true_days_left"] > 14,
+         "7_to_14_days_ahead": lambda p: 7 < p["true_days_left"] <= 14,
+         "last_7_days": lambda p: p["true_days_left"] <= 7}
+    return {"seeds": list(seeds), "days_per_seed": days, "cleans_tested": cleans, "forecasts": len(pts), "answered": len(ok),
+            "by_train_horizon": {t: {k: summ([p for p in ok if p["train"] == t and f(p)]) for k, f in H.items()}
+                                 for t in ("A", "B")},
+            "overall": summ(ok)}
+
+
 def main() -> dict:
     from .simulator import build_history
 
@@ -131,6 +170,17 @@ def main() -> dict:
         out = run(sim.con)
     finally:
         sim.con.close()
+    many = run_many()
+    out["many_cycles"] = many
+    bm, am = many["by_train_horizon"]["B"], many["by_train_horizon"]["A"]
+    out["finding_he"] = (
+        f"נבדק על {many['cleans_tested']} ניקויים ו-{many['answered']} חיזויים ({len(many['seeds'])} הרצות של שנה). "
+        f"קו B, שמתלכלך מהר: טעות ממוצעת של {bm['last_7_days']['mae_days']} ימים בשבוע שלפני הניקוי, "
+        f"{bm['7_to_14_days_ahead']['mae_days']} ימים שבוע עד שבועיים לפני, ו-{bm['more_than_14_days_ahead']['mae_days']} ימים מוקדם יותר. "
+        f"קו A, שמתלכלך לאט: {am['last_7_days']['mae_days']} ימים בשבוע האחרון, אבל {am['more_than_14_days_ahead']['mae_days']} ימים "
+        "כשהניקוי רחוק, כי שינוי איטי נבלע ברעש ובשגיאת הנרמול. המועד האמיתי נפל בתוך החלון שהמערכת הציגה ב-"
+        f"{many['overall']['in_window_pct']}% מהחיזויים. מסקנה: שמיש לתכנון שבועיים קדימה, לא לחודשים. הנרמול לפי נוסחאות "
+        "היצרן (FilmTec ו-Hydranautics), והסימולטור משתמש בנוסחה אחרת, כך ששגיאת הנרמול אמיתית גם כאן.")
     dest = config.ROOT / "evals" / "backtest.json"
     dest.write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
     o, h = out["overall"], out["by_horizon"]

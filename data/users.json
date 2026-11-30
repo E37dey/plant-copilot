@@ -1,20 +1,20 @@
 {
- "_note": "Demo users for the Plant Copilot demo only. PINs are stored hashed: sha256(\"plant|\"+pin). Demo PINs are listed in README (operator 1111, engineer 2222, second engineer 3333).",
+ "_note": "Demo users for the Plant Copilot demo only. PINs are PBKDF2-SHA256 with a per-user salt. Demo PINs are in the README (operator 1111, engineers 2222 and 3333). Production replaces this file with the company SSO.",
  "users": {
   "dana": {
    "name": "דנה לוי",
    "role": "operator",
-   "pin_sha256": "04855978192d14783e986edf8845f0af187a46f6883cedf99ea041f05ebd3ab8"
+   "pin_hash": "pbkdf2_sha256$200000$9f4e408a8a860a81e46c7656ae7ac810$6497fcc3f3a19fe60d587080a2fc2fe6a83c324339e0b1ad8ec7dc5665821ce4"
   },
   "eiliya": {
    "name": "איליה נודלמן",
    "role": "engineer",
-   "pin_sha256": "80d0a0b73f69fa8084ea2daac68108c1962fbbad97624f9d18cbcce9967dc204"
+   "pin_hash": "pbkdf2_sha256$200000$f5821649b87b2d0d660fe3371fddc588$3b90e682abb7cad23631dcfcc427d11e5896bfeaf9cf945a8621d09229a1a1d5"
   },
   "yossi": {
    "name": "יוסי כהן",
    "role": "engineer",
-   "pin_sha256": "94ab2aef288abe7940a98bf764bec58e40bab140fcd2e02c1cad0176921cb58a"
+   "pin_hash": "pbkdf2_sha256$200000$4f97d7d0767a3f0c4dd2a12864c4a0e5$3141d3a93ce43e2ed32ae2587dd1bf43110a26a7b5a8fa351fdef677f9e94017"
   }
  }
 }
