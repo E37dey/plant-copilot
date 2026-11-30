@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "plant-copilot": {
+      "command": "python",
+      "args": [
+        "-m",
+        "plant_copilot",
+        "mcp"
+      ],
+      "env": {
+        "PYTHONPATH": "src"
+      }
+    }
+  }
+}

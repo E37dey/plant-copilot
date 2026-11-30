@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Plant Copilot · חוף-דמה</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="bar">
+  <div class="brand">
+    <span class="logo" aria-hidden="true"></span>
+    <div>
+      <h1>Plant Copilot</h1>
+      <p id="plantName" class="sub">מתקן התפלה חוף-דמה (בדיוני)</p>
+    </div>
+  </div>
+  <div class="badges">
+    <span class="badge ro" title="כל הכלים פותחים את מאגר הנתונים לקריאה בלבד">קריאה בלבד מההיסטוריה</span>
+    <span class="badge real" id="seaBadge" title="טמפרטורת ים וגלים: Open-Meteo">ים: Open-Meteo, נתון אמיתי</span>
+    <span class="badge sim">המתקן מדומה</span>
+  </div>
+  <div class="ctl">
+    <form id="loginForm" class="login" autocomplete="off">
+      <label for="loginUser" class="small muted">משתמש</label>
+      <select id="loginUser"></select>
+      <label for="loginPin" class="small muted">קוד</label>
+      <input id="loginPin" type="password" inputmode="numeric" maxlength="8" size="5" placeholder="PIN">
+      <button type="submit">כניסה</button>
+    </form>
+    <span id="meBox" class="me" hidden><span id="meName"></span> · <span id="meRole" class="muted"></span>
+      <button id="logoutBtn" class="ghost" type="button">יציאה</button></span>
+    <a class="ghost-link" href="/static/implementation.html">תוכנית הטמעה</a>
+    <button id="killBtn" class="danger" type="button">עצירת חירום</button>
+  </div>
+  <div class="clock">
+    <span class="live" id="liveDot" aria-hidden="true"></span>
+    <span class="mono" id="clock">--</span>
+    <button id="pauseBtn" class="ghost" type="button">השהה</button>
+  </div>
+</header>
+
+<main>
+  <section class="row kpis" aria-label="מצב הקווים">
+    <article class="card train" id="trainA"></article>
+    <article class="card train" id="trainB"></article>
+    <article class="card sea" id="seaCard"></article>
+  </section>
+
+  <section class="row twin-row">
+    <article class="card twin">
+      <div class="card-h"><h2>תצוגת תהליך</h2><span class="hint">גרור לסיבוב · Ctrl+גלגלת לזום</span></div>
+      <div id="twin" class="twin-canvas" role="img" aria-label="תצוגה תלת-ממדית של המתקן: יניקה, טיפול מקדים, משאבות, שני קווי RO ותוצר"></div>
+      <div class="legend"><span><i class="lg run"></i>פעיל</span><span><i class="lg cip"></i>ניקוי CIP</span><span><i class="lg alarm"></i>חריגה פתוחה</span></div>
+    </article>
+    <article class="card alerts">
+      <div class="card-h"><h2>חריגות</h2><span class="hint" id="anomCount"></span></div>
+      <ul id="anomList" class="anom-list"></ul>
+    </article>
+  </section>
+
+  <section class="row charts">
+    <article class="card">
+      <div class="card-h"><h2>ספיקה מנורמלת מאז הניקוי</h2><span class="hint">% מערך הבסיס · קו אדום = סף CIP</span></div>
+      <div class="chart-box"><canvas id="npfChart"></canvas></div>
+      <div class="forecasts" id="forecasts"></div>
+    </article>
+    <article class="card">
+      <div class="card-h"><h2>אנרגיה סגולית (אגף RO)</h2><span class="hint">קוט"ש לקוב, ממוצע יומי, 45 יום</span></div>
+      <div class="chart-box"><canvas id="secChart"></canvas></div>
+      <div class="prod" id="prod"></div>
+    </article>
+  </section>
+
+  <section class="row ask-row">
+    <article class="card ask">
+      <div class="card-h"><h2>שאל את המתקן</h2><span class="hint" id="modelHint"></span></div>
+      <div class="chips" id="chips"></div>
+      <form id="askForm" class="ask-form">
+        <label for="q" class="sr">שאלה</label>
+        <input id="q" autocomplete="off" placeholder="למשל: מתי קו B יצטרך ניקוי, ולמה?">
+        <button type="submit" id="askBtn">שאל</button>
+      </form>
+      <div id="answer" class="answer" aria-live="polite"></div>
+    </article>
+    <article class="card cost">
+      <div class="card-h"><h2>עלות מול ערך</h2></div>
+      <div id="costBox" class="cost-box"><p class="muted">אחרי שאלה תופיע כאן העלות שלה, מחושבת מהטוקנים בפועל.</p></div>
+      <label class="mono small" for="qpd">שאלות ביום בארגון</label>
+      <input id="qpd" type="range" min="10" max="500" step="10" value="80">
+      <div id="costProj" class="cost-proj"></div>
+    </article>
+  </section>
+
+  <section class="row ops">
+    <article class="card">
+      <div class="card-h"><h2>רכש: השוואת הצעות</h2><span class="hint" id="rfqHint"></span></div>
+      <div id="quotes" class="tbl-wrap"></div>
+    </article>
+    <article class="card">
+      <div class="card-h"><h2>משפטי: בדיקת חוזה מול מדיניות</h2><span class="hint" id="ctrHint"></span></div>
+      <ul id="contract" class="anom-list"></ul>
+    </article>
+  </section>
+
+  <section class="row ops">
+    <article class="card">
+      <div class="card-h"><h2>תפעול המערכת</h2><span class="hint">Ops · לפי Trusted AI</span></div>
+      <div id="opsBox" class="kgrid"></div>
+      <div class="card-h" style="margin-top:12px"><h2>OPC UA</h2><span class="hint" id="opcHint">קריאה בלבד מהשער התעשייתי</span></div>
+      <div id="opcBox" class="tbl-wrap small"></div>
+    </article>
+    <article class="card" id="killCard" hidden>
+      <div class="card-h"><h2>עצירת חירום פעילה</h2></div>
+      <p>העוזר וההצעות מושבתים. הדשבורד ממשיך להציג נתונים.</p>
+      <button id="unkillBtn" type="button">הפעל מחדש (מהנדס)</button>
+    </article>
+  </section>
+
+  <section class="row ops">
+    <article class="card wo">
+      <div class="card-h"><h2>הזמנות עבודה</h2><span class="hint" id="atHint"></span></div>
+      <p class="muted small">ה-AI רק מציע. ההזמנה עוברת ל-Airtable רק אחרי אישור של אדם.</p>
+      <p class="small muted">המאשר נלקח מהמשתמש המחובר. מי שהציע לא יכול לאשר את אותה הזמנה.</p>
+      <ul id="woList" class="wo-list"></ul>
+    </article>
+    <article class="card audit">
+      <div class="card-h"><h2>יומן ביקורת</h2><span class="hint">כל קריאה לכלי נרשמת</span></div>
+      <div class="audit-wrap"><table id="auditTbl"><thead><tr><th>זמן</th><th>מי</th><th>כלי</th><th>ms</th></tr></thead><tbody></tbody></table></div>
+    </article>
+  </section>
+
+  <footer class="foot">
+    טמפרטורת מי הים וגובה הגלים מול חוף פלמחים מגיעים מ-Open-Meteo (נתון אמיתי). כל השאר, כולל תקלות מתוכננות, הוא סימולציה להדגמה.
+    הכלים קוראים בלבד, ואין להם דרך לשלוח פקודה למערכת הבקרה. נבנה על ידי איליה נודלמן.
+  </footer>
+</main>
+
+<script src="/static/vendor/chart.umd.min.js"></script>
+<script src="/static/vendor/three.min.js"></script>
+<script src="/static/twin.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>

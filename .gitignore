@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+*.pyc
+data/historian.db*
+data/workorders.db*
+data/audit.jsonl
+data/sea_cache.json
+.env
+data/ask_log.jsonl
+keys-setup.txt
+data/historian-*.db*
+data/current_db.txt
+data/kill.json
+data/backtest_history.db*

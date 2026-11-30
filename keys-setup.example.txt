@@ -1,0 +1,6 @@
+# Copy to keys-setup.txt (git-ignored) and fill in. Everything except the assistant works without keys.
+# Anthropic API key: https://console.anthropic.com/settings/keys
+ANTHROPIC_API_KEY=
+# Optional: Airtable personal access token (scopes data.records:read/write on one base) and the base id
+AIRTABLE_TOKEN=
+AIRTABLE_BASE_ID=

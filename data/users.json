@@ -1,0 +1,20 @@
+{
+ "_note": "Demo users for the Plant Copilot demo only. PINs are stored hashed: sha256(\"plant|\"+pin). Demo PINs are listed in README (operator 1111, engineer 2222, second engineer 3333).",
+ "users": {
+  "dana": {
+   "name": "דנה לוי",
+   "role": "operator",
+   "pin_sha256": "04855978192d14783e986edf8845f0af187a46f6883cedf99ea041f05ebd3ab8"
+  },
+  "eiliya": {
+   "name": "איליה נודלמן",
+   "role": "engineer",
+   "pin_sha256": "80d0a0b73f69fa8084ea2daac68108c1962fbbad97624f9d18cbcce9967dc204"
+  },
+  "yossi": {
+   "name": "יוסי כהן",
+   "role": "engineer",
+   "pin_sha256": "94ab2aef288abe7940a98bf764bec58e40bab140fcd2e02c1cad0176921cb58a"
+  }
+ }
+}

@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>תוכנית הטמעה · Plant Copilot</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="/static/style.css">
+<style>
+.sec{display:flex;flex-direction:column;gap:12px}
+.flow{display:flex;flex-direction:column;gap:6px}
+.st{display:grid;grid-template-columns:34px 1fr auto;gap:10px;align-items:center;background:var(--panel2);border-radius:8px;padding:8px 10px;border-inline-start:3px solid var(--line)}
+.st.fr{border-inline-start-color:var(--amber)} .st.dec{border-inline-start-color:var(--cyan)}
+.st .n{font:500 .8rem var(--mono);color:var(--muted)}
+.st .m{font-size:.78rem;color:var(--muted)}
+.cls{font:600 .72rem var(--mono);padding:2px 8px;border-radius:99px}
+.cls.rule{background:var(--green-soft);color:var(--green)} .cls.ai{background:var(--cyan-soft);color:var(--cyan)} .cls.human{background:var(--amber-soft);color:var(--amber)}
+.tax{font:500 2rem var(--mono)}
+table.t{width:100%;border-collapse:collapse;font:.85rem var(--f)}
+table.t th,table.t td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:start;vertical-align:top}
+table.t th{font:500 .75rem var(--mono);color:var(--muted)}
+.gate{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.gate .d{font:700 1.8rem var(--mono);padding:6px 16px;border-radius:10px}
+.d.GO{background:var(--green-soft);color:var(--green)} .d.FIX{background:var(--amber-soft);color:var(--amber)} .d.NO-GO{background:var(--red-soft);color:var(--red)} .d.NONE{background:var(--panel2);color:var(--muted)}
+.story{background:var(--panel2);border-radius:8px;padding:10px}
+.story .ac{font-size:.82rem;color:var(--muted);margin-top:4px}
+.story code{font-family:var(--mono);font-size:.75rem;color:var(--cyan)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:900px){.two{grid-template-columns:1fr}}
+.scroll-x{overflow-x:auto}
+</style>
+</head>
+<body>
+<header class="bar">
+  <div class="brand"><span class="logo" aria-hidden="true"></span><div><h1>תוכנית הטמעה</h1><p class="sub">Plant Copilot · לפי שיטת מיפוי, MVP ו-Trusted AI</p></div></div>
+  <a class="ghost-link" href="/">חזרה לדשבורד</a>
+</header>
+<main id="m"><p class="muted">טוען...</p></main>
+<script>
+(async () => {
+  const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const d = await fetch("/api/implementation").then(r => r.json());
+  const a = d.as_is, fr = new Set(a.frictions.map(f => f.step));
+  const total = a.steps.reduce((s, x) => s + x.exec + x.wait, 0);
+  const ft = a.frictions.reduce((s, f) => { const st = a.steps.find(x => x.n === f.step); return s + (st.exec + st.wait) * f.pct / 100; }, 0);
+  const tax = Math.round(100 * ft / total);
+  const clsName = { rule: "Rule-Based → אוטומציה", ai: "Probabilistic → AI", human: "Judgment → אדם" };
+  const ev = d.eval_results;
+  const html = `
+  <section class="card sec"><div class="card-h"><h2>הבעיה העסקית</h2><span class="hint">${esc(d.problem.assumption)}</span></div>
+    <p style="margin:0">${esc(d.problem.statement)}</p></section>
+
+  <div class="two">
+  <section class="card sec"><div class="card-h"><h2>As-Is: המצב היום</h2><span class="hint">טריגר: ${esc(a.trigger)}</span></div>
+    <div class="flow">${a.steps.map(s => `<div class="st ${fr.has(s.n) ? "fr" : ""} ${s.decision ? "dec" : ""}">
+      <span class="n">${s.n}</span><div><div>${esc(s.decision ? s.question : s.name)}</div><div class="m">${esc(s.owner)} · ${esc(s.tool)} · ${s.exec} דק' עבודה${s.wait ? " + " + s.wait + " המתנה" : ""}</div></div>
+      ${s.decision ? `<span class="cls ${s.class}">${clsName[s.class]}</span>` : ""}</div>`).join("")}</div>
+    <div><span class="tax" style="color:${tax > 40 ? "var(--red)" : tax > 20 ? "var(--amber)" : "var(--green)"}">${tax}%</span>
+      <span class="muted"> Exception Tax: חלק הזמן שהולך על חיכוכים. ${tax > 40 ? "מעל 40%: לייצב את התהליך, ולא רק להוסיף AI מעליו." : ""}</span></div>
+    <table class="t"><thead><tr><th>שלב</th><th>סוג</th><th>חיכוך</th><th>חומרה</th></tr></thead><tbody>
+      ${a.frictions.map(f => `<tr><td>${f.step}</td><td>${f.type}</td><td>${esc(f.desc)}</td><td>${f.severity}</td></tr>`).join("")}</tbody></table>
+  </section>
+  <section class="card sec"><div class="card-h"><h2>To-Be: עם Plant Copilot</h2><span class="hint">רמת אוטומציה לכל שלב</span></div>
+    <div class="flow">${d.to_be.map(s => `<div class="st"><span class="n">${s.n}</span><div><div>${esc(s.name)}</div><div class="m">${esc(s.owner)}</div></div><span class="cls ai">${esc(s.ai_mode)}</span></div>`).join("")}</div>
+    <p class="small">${esc(d.trusted_ai.automation_level)}</p><p class="small muted">${esc(d.trusted_ai.hitl)}</p>
+    <div class="card-h" style="margin-top:6px"><h2>MVP</h2></div>
+    <p class="small"><b>בפנים:</b> ${d.mvp.in.map(esc).join(" · ")}</p>
+    <p class="small muted"><b>בחוץ, לשלב הבא:</b> ${d.mvp.out.map(esc).join(" · ")}</p>
+    <p class="small"><b>Early adopters:</b> ${esc(d.mvp.early_adopters)}</p>
+  </section>
+  </div>
+
+  <section class="card sec"><div class="card-h"><h2>User Stories וקריטריוני קבלה</h2><span class="hint">כל Story מחובר לבדיקה אוטומטית</span></div>
+    <div class="two">${d.stories.map(s => `<div class="story"><b>${s.id}</b> · כ${esc(s.as)}, אני רוצה ${esc(s.want)}, כדי ${esc(s.so)}.
+      <div class="ac"><b>Given</b> ${esc(s.ac.given)} · <b>When</b> ${esc(s.ac.when)} · <b>Then</b> ${esc(s.ac.then)}</div>
+      <div class="ac">בדיקה: <code>${esc(s.test)}</code></div></div>`).join("")}</div></section>
+
+  <section class="card sec"><div class="card-h"><h2>Go / No-Go</h2><span class="hint">15 תרחישים · תשובה, פעולה ובטיחות</span></div>
+    ${ev ? `<div class="gate"><span class="d ${ev.decision}">${ev.decision}</span>
+      <span>שיעור הצלחה <b class="mono">${(ev.pass_rates || [ev.pass_rate]).map(x => Math.round(x * 100) + "%").join(" / ")}</b>${ev.repeat ? ` (${ev.repeat} ריצות, ההחלטה לפי הגרועה)` : ""} · P95 <b class="mono">${ev.p95_seconds}s</b> · עלות <b class="mono">$${ev.total_cost_usd}</b>${ev.grounding && ev.grounding.rate_pct != null ? ` · מספרים מעוגנים <b class="mono">${ev.grounding.rate_pct}%</b>` : ""} · ${esc(ev.ran_at)} · ${esc(ev.model)}</span></div>
+    ${ev.framing ? `<p class="small muted">${esc(ev.framing)}</p>` : ""}
+    ${d.backtest ? `<h3 style="margin-top:14px">בדיקת החיזוי על ההיסטוריה (Backtest)</h3>
+    <p class="small">${d.backtest.cleans_tested} ניקויים אמיתיים, ${d.backtest.answered} חיזויים, כל אחד רק על הנתונים שהיו עד אותה שעה.</p>
+    <div class="scroll-x"><table class="t"><thead><tr><th>קו</th><th>יותר מ-14 יום לפני</th><th>7 עד 14 יום לפני</th><th>שבוע אחרון</th></tr></thead><tbody>
+    ${["A","B"].map(t => `<tr><td>${t}</td>${["more_than_14_days_ahead","7_to_14_days_ahead","last_7_days"].map(k => { const v = d.backtest.by_train_horizon[t][k]; return `<td class="mono">${v.n ? v.mae_days + " ימים" : "-"}</td>`; }).join("")}</tr>`).join("")}</tbody></table></div>
+    <p class="small muted">טעות ממוצעת בימים. ${esc(d.backtest.finding_he)}</p>` : ""}
+      <table class="t"><thead><tr><th>תרחיש</th><th>סוג</th><th>פעולה</th><th>תשובה</th><th>כלים</th></tr></thead><tbody>
+      ${ev.results.map(r => `<tr><td>${r.id}</td><td>${esc(r.type)}</td><td>${r.action_ok ? "✓" : "✗"}</td><td>${r.answer_ok ? "✓" : "✗"}</td><td class="mono small">${esc(r.called.join(", "))}</td></tr>`).join("")}</tbody></table>`
+      : `<div class="gate"><span class="d NONE">טרם נמדד</span><span class="muted">מריצים <code>python -m plant_copilot eval</code> עם מפתח API. ההחלטה נשענת על בדיקות, לא על תחושה.</span></div>`}
+    <table class="t"><thead><tr><th>קריטריון הצלחה</th><th>כשל</th><th>מספיק טוב</th><th>הצלחה</th></tr></thead><tbody>
+      ${d.trusted_ai.success.map(s => `<tr><td>${esc(s.criterion)}</td><td>${esc(s.fail)}</td><td>${esc(s.good)}</td><td>${esc(s.great)}</td></tr>`).join("")}</tbody></table>
+  </section>
+
+  <section class="card sec"><div class="card-h"><h2>סיכונים ובקרות</h2><span class="hint">כל בקרה ממומשת בקוד</span></div>
+    <table class="t"><thead><tr><th>סיכון</th><th>בקרה</th><th>איפה בקוד</th></tr></thead><tbody>
+    ${d.trusted_ai.risks.map(r => `<tr><td>${esc(r.risk)}</td><td>${esc(r.control)}</td><td class="mono small">${esc(r.where)}</td></tr>`).join("")}</tbody></table></section>
+
+  <div class="two">
+  <section class="card sec"><div class="card-h"><h2>פרסונות</h2></div>
+    <table class="t"><thead><tr><th>מי</th><th>צריך</th><th>חושש</th><th>מסלול הדרכה</th></tr></thead><tbody>
+    ${d.personas.map(p => `<tr><td><b>${esc(p.name)}</b><div class="small muted">${esc(p.role)}</div></td><td>${esc(p.need)}</td><td>${esc(p.fear)}</td><td>${esc(p.track)}</td></tr>`).join("")}</tbody></table></section>
+  <section class="card sec"><div class="card-h"><h2>התנגדויות ומענה (ADKAR)</h2></div>
+    <table class="t"><thead><tr><th>מי ומה</th><th>שלב</th><th>מענה</th></tr></thead><tbody>
+    ${d.objections.map(o => `<tr><td><b>${esc(o.who)}</b><div class="small muted">"${esc(o.says)}"</div></td><td class="mono small">${o.adkar}</td><td>${esc(o.answer)}</td></tr>`).join("")}</tbody></table></section>
+  </div>
+
+  <section class="card sec"><div class="card-h"><h2>שלבי הטמעה ושערי מעבר</h2></div>
+    <table class="t"><thead><tr><th>שלב</th><th>שבועות</th><th>שער</th><th>ראיה</th></tr></thead><tbody>
+    ${d.rollout.map(r => `<tr><td>${esc(r.stage)}</td><td>${esc(r.weeks)}</td><td>${esc(r.gate)}</td><td>${esc(r.evidence)}</td></tr>`).join("")}</tbody></table>
+    <div class="two"><div><b>מדדי הדרכה</b><ul>${d.kpis.training.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>
+    <div><b>מדדי אימוץ</b><ul>${d.kpis.adoption.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div></div>
+    <div><b>מדדי ערך עסקי</b><ul>${d.kpis.value.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>
+  </section>
+  ${d.enterprise ? `<section class="card sec"><div class="card-h"><h2>הטמעה ארגונית</h2><span class="hint">${esc(d.enterprise.note)}</span></div>
+    <div class="scroll-x"><table class="t"><thead><tr><th>RACI</th>${d.enterprise.raci.roles.map(r => `<th>${esc(r)}</th>`).join("")}</tr></thead><tbody>
+    ${d.enterprise.raci.rows.map(r => `<tr>${r.map((c, i) => i ? `<td class="mono">${esc(c)}</td>` : `<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
+    <p class="small muted">R מבצע · A אחראי סופי · C מתייעצים · I מעדכנים</p>
+    <table class="t"><thead><tr><th>מידע</th><th>איפה המודל רץ</th><th>כלל</th></tr></thead><tbody>
+    ${d.enterprise.hosting.map(h => `<tr><td>${esc(h.data)}</td><td>${esc(h.where)}</td><td>${esc(h.rule)}</td></tr>`).join("")}</tbody></table>
+    <table class="t"><thead><tr><th>TCO</th><th>ערך</th><th>מקור</th></tr></thead><tbody>
+    ${d.enterprise.tco.map(t => `<tr><td>${esc(t.item)}</td><td>${esc(t.value)}</td><td>${esc(t.basis)}</td></tr>`).join("")}</tbody></table>
+    <div class="two"><div><b>נוהל תקרית</b><ol>${d.enterprise.runbook.map(x => `<li>${esc(x)}</li>`).join("")}</ol></div>
+    <div><b>ניטור שוטף</b><ul>${d.enterprise.monitoring.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div></div>
+    <p><b>Sunset:</b> ${esc(d.enterprise.sunset)}</p></section>` : ""}`;
+  document.getElementById("m").innerHTML = html;
+})();
+</script>
+</body>
+</html>

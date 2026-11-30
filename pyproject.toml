@@ -1,0 +1,26 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "plant-copilot"
+version = "0.1.0"
+description = "AI operations copilot for a simulated seawater desalination plant: read-only MCP server, fouling forecast, anomaly detection, Hebrew dashboard with a 3D process view"
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "Eiliya Nudelman" }]
+requires-python = ">=3.10"
+dependencies = ["mcp>=1.27,<2", "fastapi>=0.110", "uvicorn>=0.30", "anthropic>=1.0", "pydantic>=2.7", "asyncua>=1.1"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "httpx>=0.27"]
+
+[project.scripts]
+plant-copilot = "plant_copilot.__main__:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/plant_copilot"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
