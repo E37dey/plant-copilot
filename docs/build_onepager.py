@@ -20,6 +20,7 @@ ROOT = HERE.parent
 EV = json.loads((ROOT / "evals" / "results.json").read_text(encoding="utf-8"))
 BT = json.loads((ROOT / "evals" / "backtest.json").read_text(encoding="utf-8"))
 OUT = HERE / "Plant_Copilot_דף_אחד.pdf"
+PUBLIC_REPO = "https://github.com/E37dey/plant-copilot"  # the public export (this working repo keeps its own history)
 
 
 def repo_url() -> str | None:
@@ -38,7 +39,7 @@ rates = " / ".join(f"{round(x * 100)}%" for x in EV.get("pass_rates", [EV["pass_
 b = BT["by_train_horizon"]["B"]
 a = BT["by_train_horizon"]["A"]
 n_scen = len(EV["results"])
-repo = repo_url()
+repo = PUBLIC_REPO or repo_url()
 
 TILES = [
     (f"GO ב-{runs} ריצות", f"{n_scen} תרחישים, כולל Prompt Injection בתוך חוזה. {rates}"),
