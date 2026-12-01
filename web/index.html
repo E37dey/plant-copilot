@@ -3,151 +3,437 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Plant Copilot · חוף-דמה</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<title>AI Intelligence Hub · קונספט עצמאי</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
-<header class="bar">
-  <div class="brand">
-    <span class="logo" aria-hidden="true"></span>
-    <div>
-      <h1>Plant Copilot</h1>
-      <p id="plantName" class="sub">מתקן התפלה חוף-דמה (בדיוני)</p>
-    </div>
-  </div>
-  <div class="badges">
-    <span class="badge ro" title="כל הכלים פותחים את מאגר הנתונים לקריאה בלבד">קריאה בלבד מההיסטוריה</span>
-    <span class="badge real" id="seaBadge" title="טמפרטורת ים וגלים: Open-Meteo">ים: Open-Meteo, נתון אמיתי</span>
-    <span class="badge sim">המתקן מדומה</span>
-  </div>
-  <div class="ctl">
-    <form id="loginForm" class="login" autocomplete="off">
-      <label for="loginUser" class="small muted">משתמש</label>
-      <select id="loginUser"></select>
-      <label for="loginPin" class="small muted">קוד</label>
-      <input id="loginPin" type="password" inputmode="numeric" maxlength="8" size="5" placeholder="PIN">
-      <button type="submit">כניסה</button>
-    </form>
-    <span id="meBox" class="me" hidden><span id="meName"></span> · <span id="meRole" class="muted"></span>
-      <button id="logoutBtn" class="ghost" type="button">יציאה</button></span>
-    <a class="ghost-link" href="/static/implementation.html">תוכנית הטמעה</a>
-    <button id="killBtn" class="danger" type="button">עצירת חירום</button>
-  </div>
-  <div class="clock">
-    <span class="live" id="liveDot" aria-hidden="true"></span>
-    <span class="mono" id="clock">--</span>
-    <button id="pauseBtn" class="ghost" type="button">השהה</button>
-  </div>
-</header>
+<div id="gate" class="gate" hidden>
+  <form id="gateForm" class="gate-card" autocomplete="off">
+    <div class="brand"><span class="logo" aria-hidden="true"></span><div><h1>AI Intelligence Hub</h1><p class="sub">קונספט עצמאי לראיון · נתונים סינתטיים</p></div></div>
+    <p class="muted">הדגמה של הטמעת AI במתקן התפלה: החלטות תפעול, מסמכים הנדסיים, רכש, ממשל ומדידת ערך. הנתונים נפתחים רק אחרי התחברות, ומה שמותר לך תלוי בתפקיד.</p>
+    <label for="gateUser">משתמש</label><select id="gateUser"></select>
+    <label for="gatePin">קוד</label><input id="gatePin" type="password" inputmode="numeric" maxlength="8" placeholder="קוד">
+    <button type="submit">כניסה</button>
+    <p id="gateErr" class="small" role="alert"></p>
+    <p class="small muted">משתמשי הדגמה: נועה 4444 (צופה), דנה 1111 (מפעילה), יוסי 3333 ואיליה 2222 (מהנדסים).<br>במתקן אמיתי: כניסה דרך ה-SSO של החברה.</p>
+  </form>
+</div>
+<div id="toasts" class="toasts" aria-live="polite"></div>
+<div id="mdl" class="mdl" hidden role="dialog" aria-modal="true" aria-labelledby="mdlT"><div class="mdl-card"><div class="mdl-h"><h2 id="mdlT"></h2><button type="button" class="ghost" id="mdlX" aria-label="סגירה">✕</button></div><div id="mdlB" class="mdl-b"></div></div></div>
 
-<main>
-  <section class="row kpis" aria-label="מצב הקווים">
-    <article class="card train" id="trainA"></article>
-    <article class="card train" id="trainB"></article>
-    <article class="card sea" id="seaCard"></article>
-  </section>
-
-  <section class="row twin-row">
-    <article class="card twin">
-      <div class="card-h"><h2>תצוגת תהליך</h2><span class="hint">לחץ על ציוד לפרטים · גרור לסיבוב · Ctrl+גלגלת לזום</span></div>
-      <div id="twin" class="twin-canvas" role="img" aria-label="תצוגה תלת-ממדית של המתקן: יניקה, טיפול מקדים, משאבות, שני קווי RO ותוצר"></div>
-      <div class="legend"><span><i class="lg run"></i>פעיל</span><span><i class="lg cip"></i>ניקוי CIP</span><span><i class="lg alarm"></i>חריגה פתוחה</span></div>
-    </article>
-    <article class="card alerts">
-      <div class="card-h"><h2>חריגות</h2><span class="hint" id="anomCount"></span></div>
-      <ul id="anomList" class="anom-list"></ul>
-    </article>
-  </section>
-
-  <section class="row charts">
-    <article class="card">
-      <div class="card-h"><h2>ספיקה מתוקנת מאז הניקוי</h2><span class="hint">% מערך הבסיס · קו אדום = סף CIP</span></div>
-      <div class="chart-box"><canvas id="npfChart"></canvas></div>
-      <div class="forecasts" id="forecasts"></div>
-    </article>
-    <article class="card">
-      <div class="card-h"><h2>אנרגיה סגולית (אגף RO)</h2><span class="hint">קוט"ש לקוב, ממוצע יומי, 45 יום</span></div>
-      <div class="chart-box"><canvas id="secChart"></canvas></div>
-      <div class="prod" id="prod"></div>
-    </article>
-  </section>
-
-  <section class="row">
-    <article class="card">
-      <div class="card-h"><h2>זיכיון, היתר ועלות</h2><span class="hint">המספרים העסקיים כאן לדוגמה: תעריף, כמות מחייבת וגבולות ההיתר</span></div>
-      <div id="business" class="kgrid"></div>
-      <p id="businessNote" class="small muted"></p>
-    </article>
-  </section>
-
-  <section class="row ask-row">
-    <article class="card ask">
-      <div class="card-h"><h2>שאל את המתקן</h2><span class="hint" id="modelHint"></span></div>
-      <div class="chips" id="chips"></div>
-      <form id="askForm" class="ask-form">
-        <label for="q" class="sr">שאלה</label>
-        <input id="q" autocomplete="off" placeholder="למשל: מתי קו B יצטרך ניקוי, ולמה?">
-        <button type="submit" id="askBtn">שאל</button>
+<div class="app">
+  <aside class="side" aria-label="ניווט">
+    <div class="brand"><span class="logo" aria-hidden="true"></span><div><b>AI Intelligence Hub</b><p class="sub">מתקן התפלה חוף-דמה · <span id="seaBadge">ים אמיתי, מתקן מדומה</span></p></div></div>
+    <nav id="nav" class="nav"></nav>
+    <div class="side-foot">
+      <form id="loginForm" class="login" autocomplete="off">
+        <label for="loginUser" class="sr">משתמש</label><select id="loginUser"></select>
+        <label for="loginPin" class="sr">קוד</label><input id="loginPin" type="password" inputmode="numeric" maxlength="8" size="5" placeholder="קוד">
+        <button type="submit">החלף</button>
       </form>
-      <div id="answer" class="answer" aria-live="polite"></div>
-    </article>
-    <article class="card cost">
-      <div class="card-h"><h2>עלות מול ערך</h2></div>
-      <div id="costBox" class="cost-box"><p class="muted">אחרי שאלה תופיע כאן העלות שלה, מחושבת מהטוקנים בפועל.</p></div>
-      <label class="mono small" for="qpd">שאלות ביום בארגון</label>
-      <input id="qpd" type="range" min="10" max="500" step="10" value="80">
-      <div id="costProj" class="cost-proj"></div>
-    </article>
-  </section>
+      <span id="meBox" class="me" hidden><span id="meName"></span> · <span id="meRole" class="muted"></span>
+        <button id="logoutBtn" class="ghost" type="button">יציאה</button></span>
+      <div class="side-links"><a href="/static/architecture.html">איך זה עובד</a> · <a href="/static/governance.html">ממשל AI</a> · <a href="/static/implementation.html">תוכנית הטמעה</a></div>
+    </div>
+  </aside>
 
-  <section class="row ops">
-    <article class="card">
-      <div class="card-h"><h2>רכש: השוואת הצעות</h2><span class="hint" id="rfqHint"></span></div>
-      <div id="quotes" class="tbl-wrap"></div>
-    </article>
-    <article class="card">
-      <div class="card-h"><h2>משפטי: בדיקת חוזה מול מדיניות</h2><span class="hint" id="ctrHint"></span></div>
-      <ul id="contract" class="anom-list"></ul>
-    </article>
-  </section>
+  <div class="main">
+    <header class="bar">
+      <div><h1 id="viewTitle">מרכז הבקרה הארגוני</h1><p id="viewSub" class="sub"></p></div>
+      <span class="pill-concept">אבטיפוס עצמאי לראיון | נתוני הדגמה סינתטיים</span>
+      <div class="ctl">
+        <span class="clock"><span class="live" id="liveDot" aria-hidden="true"></span><span class="mono" id="clock">--</span>
+          <button id="pauseBtn" class="ghost" type="button">השהה</button>
+          <button id="advBtn" class="ghost" type="button" hidden title="כלי הדגמה: מריץ את המתקן 24 שעות קדימה, שעה אחרי שעה">+24 שעות</button></span>
+        <button id="ivBtn" class="iv-btn" type="button">מצב הדגמה לראיון</button>
+        <span class="bell-wrap"><button id="bell" class="icon-btn" type="button" title="התראות" aria-label="התראות" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M6 8a6 6 0 1112 0c0 7 3 8 3 8H3s3-1 3-8m4 12a2 2 0 004 0" fill="none" stroke="currentColor" stroke-width="1.7"/></svg><span id="bellN" class="bell-n" hidden></span></button><div id="ntfPanel" class="ntf" hidden role="dialog" aria-label="התראות"><div class="ntf-h"><b>התראות</b><a href="#/approvals" class="small">לכל האישורים</a></div><ul id="ntfList"></ul></div></span>
+        <button id="tourBtn" class="icon-btn" type="button" title="סיור מודרך" aria-label="סיור מודרך"><svg viewBox="0 0 24 24" width="20" height="20"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M9.5 9a2.5 2.5 0 114 2c-1 .7-1.5 1.2-1.5 2.5M12 17h.01" fill="none" stroke="currentColor" stroke-width="1.7"/></svg></button>
+        <button id="killBtn" class="danger" type="button" title="מכבה את העוזר והסוכנים. אין לזה קשר למתקן עצמו">השבתת AI</button>
+      </div>
+    </header>
+    <div id="offBanner" class="offline" hidden>מצב הדגמה לא מקוון: תשובות AI שהוכנו מראש</div>
+    <div id="ivBar" class="ivbar" hidden>
+      <div class="iv-top"><span class="iv-modes" role="group" aria-label="אורך ההדגמה">
+          <button type="button" data-mode="m90">90 שניות</button><button type="button" data-mode="m3" class="on">3 דקות</button><button type="button" data-mode="m5">5 דקות</button></span>
+        <ol id="ivSteps"></ol>
+        <span class="iv-act"><span id="ivNet" class="small muted mono"></span>
+          <button id="ivPrev" class="ghost" type="button" aria-label="הקודם">הקודם</button><button id="ivNext" type="button">הבא</button>
+          <button id="ivNotes" class="ghost" type="button">הערות מנחה</button><button id="ivFull" class="ghost" type="button">מסך מלא</button>
+          <button id="ivReset" class="ghost" type="button">איפוס</button><button id="ivExit" class="ghost" type="button">יציאה</button></span></div>
+      <p id="ivHint" class="iv-hint"></p>
+      <p id="ivNote" class="iv-note" hidden></p>
+    </div>
 
-  <section class="row ops">
-    <article class="card">
-      <div class="card-h"><h2>תפעול המערכת</h2><span class="hint">Ops · לפי Trusted AI</span></div>
-      <div id="opsBox" class="kgrid"></div>
-      <div class="card-h" style="margin-top:12px"><h2>OPC UA</h2><span class="hint" id="opcHint">קריאה בלבד מהשער התעשייתי</span></div>
-      <div id="opcBox" class="tbl-wrap small"></div>
-    </article>
-    <article class="card" id="killCard" hidden>
-      <div class="card-h"><h2>עצירת חירום פעילה</h2></div>
-      <p>העוזר וההצעות מושבתים. הדשבורד ממשיך להציג נתונים.</p>
-      <button id="unkillBtn" type="button">הפעל מחדש (מהנדס)</button>
-    </article>
-  </section>
+    <main id="views">
+      <article class="card" id="killCard" hidden>
+        <div class="card-h"><h2>ה-AI מושבת</h2></div>
+        <p>העוזר, הסוכנים וההצעות מושבתים. הדשבורד ממשיך להציג נתונים.</p>
+        <button id="unkillBtn" type="button">הפעל מחדש (מהנדס)</button>
+      </article>
 
-  <section class="row ops">
-    <article class="card wo">
-      <div class="card-h"><h2>הזמנות עבודה</h2><span class="hint" id="atHint"></span></div>
-      <p class="muted small">ה-AI רק מציע. ההזמנה עוברת ל-Airtable רק אחרי אישור של אדם.</p>
-      <p class="small muted">המאשר נלקח מהמשתמש המחובר. מי שהציע לא יכול לאשר את אותה הזמנה.</p>
-      <ul id="woList" class="wo-list"></ul>
-    </article>
-    <article class="card audit">
-      <div class="card-h"><h2>יומן ביקורת</h2><span class="hint">כל קריאה לכלי נרשמת</span></div>
-      <div class="audit-wrap"><table id="auditTbl"><thead><tr><th>זמן</th><th>מי</th><th>כלי</th><th>ms</th></tr></thead><tbody></tbody></table></div>
-    </article>
-  </section>
+      <!-- 1. executive -->
+      <section class="view" data-view="exec">
+        <div class="hero"><div><h2>מרכז הבקרה הארגוני</h2><p>בינה מלאכותית וחדשנות דיגיטלית בתשתיות מים · תובנות, ביצועים, יוזמות וערך עסקי</p></div></div>
+        <div id="execKpis" class="kpi-row k6"></div>
+        <div class="row exec-row">
+          <article class="card"><div class="card-h band"><h2>התפלגות הערך לפי מחלקה</h2><span class="hint">שנתי, מהנחות התיק</span></div>
+            <div class="donut-wrap"><div class="exec-donut"><canvas id="deptChart" aria-label="ערך שנתי לפי מחלקה"></canvas><div class="donut-c" id="donutC"></div></div><ul id="deptLegend" class="legend-list"></ul></div></article>
+          <article class="card"><div class="card-h band"><h2>ערך מצטבר צפוי, 12 חודשים</h2><span class="hint">המחשה לפי שלבי היוזמות, לא נתון שנמדד</span></div>
+            <div class="chart-box tall"><canvas id="fcChart" aria-label="ערך מצטבר צפוי"></canvas></div></article>
+          <article class="card"><div class="card-h band"><h2>תובנות אחרונות</h2><span class="hint">מהניתוח ומהסוכנים</span></div>
+            <ul id="execInsights" class="ins-list"></ul></article>
+        </div>
+        <div class="row exec-row">
+          <article class="card"><div class="card-h band"><h2>יעדי איכות AI</h2><span class="hint">נמדד, מול יעד</span></div><div id="execGoals" class="goals"></div></article>
+          <article class="card"><div class="card-h band"><h2>מפת יוזמות</h2><span class="hint">שלב נוכחי ומועד יציאה משוער</span></div><div id="execRoad" class="gantt"></div></article>
+          <article class="card"><div class="card-h band"><h2>מדדי ביצוע מרכזיים</h2><span class="hint">מהבדיקות האחרונות</span></div><div id="execPerf" class="perf"></div></article>
+        </div>
+        <div class="row exec-row2">
+          <article class="card"><div class="card-h band"><h2>מצב הנכסים</h2><span class="hint">מהמתקן המדומה, עכשיו · לחיצה פותחת בתאום הדיגיטלי</span></div><div id="execAssets" class="asset-grid"></div></article>
+          <article class="card"><div class="card-h band"><h2>ממתין לאדם</h2><span class="hint" id="execPendHint"></span></div><ul id="execPending" class="mini-list"></ul></article>
+        </div>
+      </section>
 
-  <footer class="foot">
-    טמפרטורת מי הים וגובה הגלים מול חוף פלמחים מגיעים מ-Open-Meteo (נתון אמיתי). כל השאר, כולל תקלות מתוכננות, הוא סימולציה להדגמה.
-    הכלים קוראים בלבד, ואין להם דרך לשלוח פקודה למערכת הבקרה. נבנה על ידי איליה נודלמן.
-  </footer>
-</main>
+      <!-- 2. operations: decisions, twin, anomalies -->
+      <section class="view" data-view="ops">
+        <section class="row top-row">
+          <article class="card decide">
+            <div class="card-h"><h2>החלטות שמחכות לך</h2><span class="hint" id="decHint"></span></div>
+            <div id="decisions" class="dec-list"></div>
+          </article>
+          <div id="slot-ops" class="twin-slot"></div>
+        </section>
+        <section class="row mid-row">
+          <article class="card alerts">
+            <div class="card-h"><h2>התראות הנדסיות</h2><span class="hint" id="anomCount"></span></div>
+            <ul id="anomList" class="anom-list"></ul>
+          </article>
+          <article class="card"><div class="card-h"><h2>ספיקה מתוקנת מאז הניקוי</h2><span class="hint">% מערך הבסיס · קו אדום = סף ניקוי</span></div>
+            <div class="chart-box"><canvas id="npfChart"></canvas></div><div class="forecasts" id="forecasts"></div></article>
+        </section>
+        <section class="row kpis" aria-label="מצב הקווים">
+          <article class="card train" id="trainA"></article>
+          <article class="card train" id="trainB"></article>
+          <article class="card sea" id="seaCard"></article>
+        </section>
+        <section class="row charts">
+          <article class="card"><div class="card-h"><h2>אנרגיה סגולית</h2><span class="hint">קוט"ש לקוב, ממוצע יומי</span></div>
+            <div class="chart-box"><canvas id="secChart"></canvas></div><div class="prod" id="prod"></div></article>
+          <article class="card"><div class="card-h"><h2>זיכיון, היתר ועלות</h2><span class="hint">מספרים לדוגמה</span></div>
+            <div id="business" class="kgrid two"></div><p id="businessNote" class="small muted"></p></article>
+        </section>
+        <article class="card en-card"><div class="card-h band"><h2>מחשבון אנרגיה</h2><span class="hint" id="enHint">ערכי ברירת המחדל: 7 הימים האחרונים במתקן המדומה, ותעריף לדוגמה</span></div>
+          <div class="en-grid"><div class="en-in" id="enIn"></div><div><div id="enOut" class="kpi-row k3"></div><p class="small muted" id="enNote"></p></div></div></article>
+      </section>
+
+      <!-- maintenance: one pump, five signals, a draft inspection -->
+      <section class="view" data-view="maint">
+        <div class="tabs" id="pumpTabs" role="tablist">
+          <button type="button" role="tab" data-pump="A" class="on">משאבה P-101 · קו A</button>
+          <button type="button" role="tab" data-pump="B">משאבה P-102 · קו B</button>
+        </div>
+        <div id="pumpStrip" class="strip"></div>
+        <section class="row maint-row">
+          <div class="maint-side">
+            <article class="card alert-card" id="pumpAlert"></article>
+            <article class="card"><div class="card-h"><h2>סיכום מהנתונים</h2><span class="hint">נבנה מהמספרים, לא מנוסח בחופשיות</span></div>
+              <div id="pumpWhy" class="small"></div></article>
+            <article class="card"><div class="card-h"><h2>טיוטת משימת בדיקה</h2><span class="hint" id="chkHint"></span></div>
+              <ul id="pumpChk" class="chk-list"></ul>
+              <button id="pumpWo" type="button" class="big-btn">פתח טיוטה לאישור מהנדס</button>
+              <p id="pumpWoNote" class="small muted"></p></article>
+          </div>
+          <article class="card"><div class="card-h"><h2>אותות המשאבה מול קו הבסיס</h2><span class="hint" id="pumpHint"></span></div>
+            <div class="sig-grid">
+              <div id="pumpCharts" class="sig-charts"></div>
+              <figure class="pump-photo"><img src="/static/img/pump.jpg" alt="משאבת לחץ גבוה במתקן התפלה (תמונה להמחשה)"><figcaption class="small muted">תמונה להמחשה</figcaption></figure>
+            </div>
+          </article>
+        </section>
+        <article class="card reco"><div><b>המלצה</b> <span id="pumpReco"></span></div>
+          <div class="acts"><a class="ghost-link" href="#/ops">להחלטה המלאה</a><button id="pumpCsv" class="ghost" type="button">דוח מפורט (CSV)</button></div></article>
+      </section>
+
+      <!-- 3. digital twin -->
+      <section class="view" data-view="twin">
+        <div class="twin-top">
+          <span class="seg" role="tablist" aria-label="סוג תצוגה"><button type="button" data-tv="img" class="on">תמונה</button><button type="button" data-tv="3d">תלת-ממד</button></span>
+          <span class="seg" role="group" aria-label="מצב"><button type="button" data-tm="now" class="on">מצב נוכחי</button><button type="button" data-tm="base">מצב בסיס (הרצה)</button></span>
+          <span class="small muted">המחשה רעיונית, לא מודל הנדסי מאומת ולא מתקן אמיתי. אין חיבור לבקרה.</span>
+        </div>
+        <section class="row twin-row">
+          <div class="twin-main">
+            <article class="card plant-card" id="plantCard">
+              <div class="plant-img"><img src="/static/img/plant.jpg" alt="המחשה של מתקן התפלה (תמונה שנוצרה להמחשה)"><div id="hotspots"></div></div>
+            </article>
+            <div id="slot-twin" class="twin-slot" hidden>
+              <article class="card twin" id="twinCard">
+                <div class="card-h"><h2>המתקן בתלת-ממד</h2><span class="hint">גרור לסיבוב · לחץ על ציוד</span></div>
+                <div id="twin" class="twin-canvas" role="img" aria-label="תצוגה תלת-ממדית של המתקן: יניקה, טיפול מקדים, משאבות, שני קווי RO ותוצר"></div>
+              </article>
+            </div>
+            <ol id="flowStrip" class="flow-strip"></ol>
+            <div id="twinKpis" class="kpi-row"></div>
+          </div>
+          <article class="card eq-panel" id="eqPanel"></article>
+        </section>
+      </section>
+
+      <!-- 4. agents -->
+      <section class="view" data-view="agents">
+        <div id="agKpis" class="kpi-row k6"></div>
+        <div id="agCards" class="ag-cards"></div>
+        <section class="row ag-row">
+          <article class="card"><div class="card-h band"><h2>ציר ביצוע</h2><span class="hint" id="tlHint">ריצה אמיתית מהיומן. לחץ על ריצה אחרת ברשימה</span></div>
+            <ol id="agTimeline" class="xtl"></ol>
+            <h3 class="sub-h">ריצות אחרונות</h3><ul id="agRuns" class="runs"></ul></article>
+          <article class="card wo">
+            <div class="card-h band"><h2>הזמנות עבודה</h2><span class="hint" id="atHint"></span></div>
+            <p class="muted small">סוכן או מפעיל מציעים. מהנדס אחר מאשר. רק אז ההזמנה עוברת למערכת האחזקה.</p>
+            <ul id="woList" class="wo-list"></ul>
+          </article>
+        </section>
+        <section class="row ag-row2">
+          <article class="card agents">
+            <div class="card-h band"><h2>זרם הסוכנים</h2><span class="hint" id="agHint"></span></div>
+            <ol id="pipe" class="pipe" aria-label="מסלול הזמנת עבודה: מזיהוי ועד מערכת האחזקה"></ol>
+            <p id="pipeNote" class="small muted"></p>
+            <div id="agRoster" class="ag-roster"></div>
+            <ol id="agFeed" class="ag-feed" aria-live="polite"></ol>
+          </article>
+          <article class="card"><details class="reg"><summary><h2>רשימת הכלים</h2><span class="hint">כל מה שהעוזר והסוכנים יכולים לקרוא, עם רמת סיווג</span></summary>
+            <div id="toolReg" class="tbl-wrap"></div></details>
+            <div id="toolSum" class="tool-sum"></div></article>
+        </section>
+      </section>
+
+      <!-- 5. engineering copilot -->
+      <section class="view" data-view="eng">
+        <section class="row eng-row">
+          <article class="card eng-qa"><div class="card-h band"><h2>שאל שאלה על המסמכים</h2><span class="hint">תשובה רק מתוך המסמכים, עם מקור ועמוד</span></div>
+            <form id="docForm" class="ask-form"><label for="dq" class="sr">שאלה</label>
+              <input id="dq" autocomplete="off" placeholder="למשל: מהן דרישות הבדיקה של משאבה P-101?"><button type="submit" id="docBtn">שאל</button></form>
+            <div id="docChips" class="chips"></div>
+            <div id="docAnswer" class="answer" aria-live="polite"></div></article>
+          <article class="card viewer"><div class="v-head"><div><b id="pvTitle">בחר מסמך</b><div id="pvMeta" class="small muted"></div></div>
+              <div class="v-ctl"><select id="docSel" aria-label="מסמך"></select>
+                <button id="pvPrev" class="ghost" type="button" aria-label="העמוד הקודם">הקודם</button><span id="pvPage" class="mono small"></span><button id="pvNext" class="ghost" type="button" aria-label="העמוד הבא">הבא</button>
+                <label class="ghost-link up-btn">העלאת מסמך<input id="docUp" type="file" accept="application/pdf" hidden></label></div></div>
+            <div class="v-body"><div id="pvThumbs" class="thumbs"></div><div id="docPreview" class="page-view"><p class="muted small">בחר מסמך או לחץ על מקור בתשובה.</p></div></div></article>
+        </section>
+        <section class="row ask-row">
+          <article class="card ask">
+            <div class="card-h"><h2>שאל את המתקן</h2><span class="hint" id="modelHint"></span></div>
+            <div class="chips" id="chips"></div>
+            <form id="askForm" class="ask-form"><label for="q" class="sr">שאלה</label>
+              <input id="q" autocomplete="off" placeholder="למשל: מתי קו B יצטרך ניקוי, ולמה?"><button type="submit" id="askBtn">שאל</button></form>
+            <div id="answer" class="answer" aria-live="polite"></div>
+          </article>
+          <article class="card cost">
+            <div class="card-h"><h2>עלות מול ערך</h2></div>
+            <div id="costBox" class="cost-box"><p class="muted">אחרי שאלה תופיע כאן העלות שלה, מחושבת מהטוקנים בפועל.</p></div>
+            <label class="small" for="qpd">שאלות ביום בארגון</label>
+            <input id="qpd" type="range" min="10" max="500" step="10" value="80">
+            <div id="costProj" class="cost-proj"></div>
+          </article>
+        </section>
+      </section>
+
+      <!-- 6. procurement -->
+      <section class="view" data-view="proc">
+        <ol class="steps" id="procSteps"><li class="done">הגדרת דרישה</li><li class="done">חילוץ וניתוח הצעות</li><li class="on">המלצה ובקרה</li><li>אישור אנושי</li></ol>
+        <section class="row proc-row">
+          <article class="card"><div class="card-h"><h2 id="procTitle">השוואת הצעות</h2><span class="hint" id="rfqHint"></span></div>
+            <div id="procCmp" class="tbl-wrap"></div>
+            <div id="procRec" class="proc-rec"></div>
+            <div id="procAct" class="acts"></div></article>
+          <div class="maint-side">
+            <article class="card"><div class="card-h"><h2>דרישות המפרט</h2><span class="hint">מתוך הבקשה להצעות</span></div><ul id="procSpec" class="spec-list"></ul></article>
+            <article class="card"><div class="card-h"><h2>משקלים</h2><span class="hint">משנים, והציון מחושב מחדש בשרת</span></div><div id="weights" class="weights"></div></article>
+            <article class="card"><div class="card-h"><h2>כללים</h2></div><ul id="procRules" class="small why-list"></ul></article>
+          </div>
+        </section>
+
+        <div hidden><div id="quotes"></div></div>
+      </section>
+
+      <!-- approvals -->
+      <section class="view" data-view="approvals">
+        <div id="apKpis" class="kpi-row k4"></div>
+        <div class="ap-bar"><h2>בקשות פתוחות</h2><div class="seg" id="apSeg"></div></div>
+        <div id="apList" class="ap-list"></div>
+        <article class="card"><div class="card-h"><h2>היסטוריית החלטות</h2><span class="hint">כל החלטה נרשמת גם ביומן הביקורת החתום</span></div>
+          <div id="apHist" class="tbl-wrap"></div></article>
+      </section>
+
+      <!-- 7. governance -->
+      <section class="view" data-view="gov">
+        <div id="govKpis" class="kpi-row k6"></div>
+        <section class="row gov-a">
+          <article class="card"><div class="card-h band"><h2>סוכנים והרשאות</h2><span class="hint">כל סוכן רואה רק את הכלים שלו. נאכף בשרת</span></div>
+            <div id="govAgents" class="tbl-wrap"></div></article>
+          <article class="card"><div class="card-h band"><h2>זרימת אישור אנושי</h2><span class="hint">שום פעולה לא יוצאת בלי אדם</span></div>
+            <figure class="flow-fig"><div id="govFlow"></div>
+              <figcaption class="small muted">ה-AI רק מציע. קוד בודק את ההצעה, אדם מחליט, ורק אחרי אישור יוצאת הזמנה למערכת האחזקה. כל צעד נרשם ביומן החתום.</figcaption></figure></article>
+        </section>
+        <section class="row gov-b">
+          <article class="card"><div class="card-h band"><h2>הרשאות לפי תפקיד</h2><span class="hint">נאכף בשרת, לא בממשק</span></div>
+            <div id="rbac" class="tbl-wrap"></div></article>
+          <article class="card"><div class="card-h band"><h2>עלות לפי מודל</h2><span class="hint">נספר מיומן הקריאות</span></div>
+            <div class="donut-wrap"><div class="exec-donut"><canvas id="govCost" aria-label="עלות מצטברת לפי מודל"></canvas><div class="donut-c" id="govCostC"></div></div><ul id="govCostL" class="legend-list"></ul></div>
+            <p class="small muted" id="govCostN"></p></article>
+          <article class="card"><div class="card-h band"><h2>סיווג מידע</h2><span class="hint">מה כל תפקיד רואה</span></div>
+            <ul id="govLevels" class="lvl-list"></ul>
+            <h3 class="sub-h">עקיבות מקורות</h3><div id="govTrace" class="trace"></div></article>
+        </section>
+        <section class="row gov-d">
+          <article class="card"><div class="card-h band"><h2>ארכיטקטורה מאובטחת</h2><span class="hint">מה נכנס, מה יוצא, ומה לא יכול לקרות</span></div>
+            <figure class="flow-fig"><div id="govArch"></div>
+              <figcaption class="small muted">המערכות קוראות בלבד. ההצעה היחידה שיוצאת היא הזמנת עבודה, ורק אחרי אישור אדם. למודל נשלחים השאלה ותוצאות הכלים, לא מסד הנתונים.</figcaption></figure></article>
+          <article class="card"><div class="card-h band"><h2>מדיניות ובקרות</h2><span class="hint">מה נאכף בקוד, ומה נשאר לפריסה</span></div>
+            <ul id="govPolicy" class="pol-list"></ul></article>
+        </section>
+        <section class="row gov-c">
+          <article class="card audit">
+            <div class="card-h band"><h2>יומן ביקורת</h2><span class="hint" id="auditHint"></span></div>
+            <div class="audit-f"><div class="seg" id="auditSeg"><button type="button" class="on" data-f="">הכול</button><button type="button" data-f="assistant">עוזר</button><button type="button" data-f="agent">סוכנים</button><button type="button" data-f="human">אנשים</button><button type="button" data-f="rag">מסמכים</button><button type="button" data-f="guard">הגנות</button><button type="button" data-f="auth">כניסות</button></div>
+              <input id="auditQ" type="search" placeholder="חיפוש כלי או משתמש" aria-label="חיפוש ביומן"><span id="auditChain" class="chain"></span></div>
+            <div class="audit-wrap"><table id="govAudit" class="qt"><thead><tr><th>זמן</th><th>מי</th><th>פעולה</th><th>פרטים</th><th>ms</th></tr></thead><tbody></tbody></table></div>
+          </article>
+          <div class="stack">
+            <article class="card"><div class="card-h band"><h2>תפעול המערכת</h2></div><div id="opsBox" class="kgrid"></div></article>
+            <article class="card"><div class="card-h band"><h2>OPC UA</h2><span class="hint" id="opcHint">קריאה בלבד מהשער התעשייתי</span></div><div id="opcBox" class="tbl-wrap small"></div></article>
+            <p class="small"><a class="ghost-link" href="/static/governance.html">זרימת נתונים, כרטיסי רכיבי AI ומיפוי למסגרות</a></p>
+          </div>
+        </section>
+      </section>
+
+      <!-- 8. ROI -->
+      <section class="view" data-view="roi">
+        <section class="row roi-row">
+          <article class="card"><div class="card-h"><h2>הנחות</h2><span class="hint">כל הערכים לדוגמה. משנים, והתוצאה מתעדכנת</span></div>
+            <div id="roiIn" class="roi-in"></div></article>
+          <article class="card"><div class="card-h"><h2>תוצאה</h2><span class="hint">שעות שהתפנו הן קיבולת, לא כסף בקופה</span></div>
+            <div id="roiOut" class="roi-out"></div><div class="chart-box"><canvas id="roiChart"></canvas></div>
+            <p id="roiNote" class="small muted"></p></article>
+        </section>
+      </section>
+
+      <!-- 9. portfolio -->
+      <section class="view" data-view="portfolio">
+        <div id="pfKpis" class="kpi-row k4"></div>
+        <div class="pf-bar">
+          <div class="seg" id="pfMode"><button type="button" class="on" data-pfm="board">קנבן</button><button type="button" data-pfm="matrix">מטריצת השפעה</button><button type="button" data-pfm="table">טבלה</button></div>
+          <select id="pfDept" aria-label="סינון לפי מחלקה"><option value="">כל המחלקות</option></select>
+          <select id="pfStage" aria-label="סינון לפי שלב"><option value="">כל השלבים</option></select>
+          <input id="pfQ" type="search" placeholder="חיפוש יוזמה" aria-label="חיפוש יוזמה">
+          <button type="button" id="pfNew">הגשת רעיון</button>
+        </div>
+        <article class="card" id="pfFormCard" hidden><div class="card-h band"><h2>רעיון חדש</h2><span class="hint">נכנס בשלב "רעיון". הערך מחושב רק אם הוזנו שעות</span></div>
+          <form id="pfForm" class="pf-form">
+            <label class="wide"><span>שם היוזמה</span><input name="name" required minlength="3" maxlength="80"></label>
+            <label><span>מחלקה</span><select name="dept" id="pfFormDept"></select></label>
+            <label><span>בעלים</span><input name="owner" maxlength="40" placeholder="ברירת מחדל: אתה"></label>
+            <label class="wide"><span>איזו בעיה זה פותר</span><textarea name="problem" required minlength="5" maxlength="300" rows="2"></textarea></label>
+            <label><span>היתכנות (1 עד 5)</span><input name="feasibility" type="number" min="1" max="5" value="3"></label>
+            <label><span>מוכנות נתונים (1 עד 5)</span><input name="data_readiness" type="number" min="1" max="5" value="3"></label>
+            <label><span>סיכון אבטחה (1 עד 5)</span><input name="security_risk" type="number" min="1" max="5" value="2"></label>
+            <label><span>מאמץ (1 עד 5)</span><input name="effort" type="number" min="1" max="5" value="3"></label>
+            <label><span>כמה אנשים (רשות)</span><input name="people" type="number" min="0" step="1"></label>
+            <label><span>שעות לאדם בשבוע (רשות)</span><input name="hours_per_week" type="number" min="0" max="40" step="0.5"></label>
+            <label><span>עלות שעה ₪</span><input name="rate_ils" type="number" min="50" value="180"></label>
+            <label><span>אימוץ צפוי %</span><input name="adoption_pct" type="number" min="1" max="100" value="60"></label>
+            <div class="pf-f-act"><span id="pfPreview" class="small muted"></span><button type="button" class="ghost" id="pfCancel">ביטול</button><button type="submit">הגשה</button></div>
+          </form></article>
+        <div id="pfBoard" class="kb"></div>
+        <article class="card" id="pfMatrixCard" hidden><div class="card-h band"><h2>מטריצת השפעה</h2><span class="hint">ציר אופקי: קלות ביצוע (היתכנות ומאמץ). ציר אנכי: ערך שנתי. גודל: עדיפות</span></div>
+          <div class="pf-matrix"><canvas id="pfMatrix" aria-label="יוזמות לפי ערך וקלות ביצוע"></canvas>
+            <span class="q q1">ניצחון מהיר</span><span class="q q2">השקעה אסטרטגית</span><span class="q q3">לשקול</span><span class="q q4">לא עכשיו</span></div></article>
+        <article class="card" id="pfTableCard" hidden><div class="card-h band"><h2>תיק יוזמות AI</h2><span class="hint" id="pfHint"></span></div>
+          <div id="pfTbl" class="tbl-wrap"></div></article>
+        <p id="pfNote" class="small muted"></p>
+      </section>
+
+      <!-- legal (preview) -->
+      <section class="view" data-view="legal">
+        <article class="card preview-note"><b>תצוגה מקדימה.</b> בדיקת חוזה אחד מול מדיניות כתובה, עם מספר סעיף לכל ממצא, וסימון של נוסח שפונה למערכת AI.
+          זו לא חוות דעת משפטית: כל ממצא עובר ליועץ המשפטי. השוואת מסמכים, חילוץ תאריכים והתחייבויות: בתוכנית.</article>
+        <div id="lgKpis" class="kpi-row k4"></div>
+        <section class="row lg-row">
+          <article class="card"><div class="card-h band"><h2 id="lgTitle">חוזה שירות מול מדיניות</h2><span class="hint" id="lgHint"></span><span id="ctrHint" hidden></span></div>
+            <div class="seg lg-seg" id="lgSeg"><button type="button" class="on" data-lg="">הכול</button><button type="button" data-lg="flag">חריגה ממדיניות</button><button type="button" data-lg="review">לבדיקת יועץ</button></div>
+            <ul id="lgList" class="lg-list"></ul></article>
+          <div class="stack">
+            <article class="card lg-inj" id="lgInj" hidden><div class="card-h band"><h2>נוסח שפונה למערכת AI</h2><span class="hint">לא בוצע. סומן ונרשם</span></div><div id="lgInjBody"></div></article>
+            <article class="card"><div class="card-h band"><h2>מדיניות החברה</h2><span class="hint">הכללים שהבדיקה רצה מולם</span></div><div id="lgRules" class="tbl-wrap"></div></article>
+          </div>
+        </section>
+        <ul id="contract" hidden></ul>
+      </section>
+
+      <!-- knowledge base -->
+      <section class="view" data-view="kb">
+        <div id="kbKpis" class="kpi-row k4"></div>
+        <section class="row kb-row">
+          <div class="stack">
+            <article class="card"><div class="card-h band"><h2>חיפוש במאגר</h2><span class="hint" id="kbHint"></span></div>
+              <form id="kbForm" class="ask-form"><label for="kbq" class="sr">חיפוש</label><input id="kbq" autocomplete="off" placeholder="למשל: רעידות, ממברנה, מומנט, CIP"><button type="submit">חפש</button></form>
+              <div id="kbChips" class="chips"></div>
+              <div id="kbRes" class="kb-res"></div></article>
+            <article class="card"><div class="card-h band"><h2>המסמכים</h2><span class="hint">סיווג, גרסה, ציוד וסוכנים שמשתמשים בהם</span></div>
+              <div class="kb-f"><select id="kbType" aria-label="סינון לפי סוג"><option value="">כל הסוגים</option></select><select id="kbLevel" aria-label="סינון לפי סיווג"><option value="">כל רמות הסיווג</option></select></div>
+              <div id="kbTbl" class="tbl-wrap"></div></article>
+          </div>
+          <article class="card"><div class="card-h band"><h2>איך המאגר עובד</h2><span class="hint">מהמסמך ועד תשובה עם מקור</span></div>
+            <ol class="kb-flow">
+              <li><b>העלאה</b><span>מהנדס מעלה PDF. הקובץ נכנס בסיווג פנימי עד שמסווגים אותו</span></li>
+              <li><b>חיתוך לעמודים</b><span>כל עמוד נשמר עם מספר, כדי שאפשר יהיה לצטט אותו</span></li>
+              <li><b>אינדקס</b><span>חיפוש מילים (BM25) וחיפוש לפי חלקי מילים, שעובד גם בעברית</span></li>
+              <li><b>סינון לפי הרשאה</b><span>לפני החיפוש. מסמך חסוי לא נכנס לתוצאות של מי שאין לו הרשאה</span></li>
+              <li><b>תשובה עם ציטוט</b><span>המודל עונה רק מהעמודים שנמצאו. כל מספר נבדק מול המקור</span></li>
+              <li><b>לא נמצא</b><span>אם אין מספיק מקור, המערכת אומרת שלא מצאה ולא ממציאה</span></li>
+              <li><b>יומן</b><span>כל חיפוש, שאלה ועמוד שנפתח נרשמים ביומן הביקורת</span></li>
+            </ol>
+            <a class="ghost-link" href="#/eng">לשאול שאלה על המסמכים</a></article>
+        </section>
+      </section>
+
+      <!-- settings -->
+      <section class="view" data-view="settings">
+        <section class="row set-row3">
+          <article class="card"><div class="card-h band"><h2>תצוגה</h2></div>
+            <div class="set-row"><span>ערכת צבעים</span><span class="seg"><button type="button" data-theme="dark">כהה</button><button type="button" data-theme="light">בהירה</button></span></div>
+            <div class="set-row"><span>שפה</span><span class="seg"><button type="button" class="on">עברית</button><button type="button" disabled title="בתוכנית">English</button></span></div>
+            <p class="small muted">הממשק בעברית. מחרוזות הניווט והכותרות יושבות בקובץ locales/he.json, ותרגום מלא לאנגלית בתוכנית.</p></article>
+          <article class="card"><div class="card-h band"><h2>מודלים ותקציב</h2><span class="hint">ניתוב לפי כללים כתובים</span></div><div id="setModels" class="spec-list"></div></article>
+          <article class="card"><div class="card-h band"><h2>מצב ההדגמה</h2></div><div id="setDemo" class="spec-list"></div>
+            <div class="set-act"><button type="button" class="ghost bad-b" id="setReset">איפוס ההדגמה</button><span class="small muted">מנקה הזמנות, אישורים, רעיונות וזרם סוכנים. יומן הביקורת נשאר.</span></div></article>
+        </section>
+        <article class="card"><div class="card-h band"><h2>משתמשים ותפקידים</h2><span class="hint">משתמשי הדגמה. ההרשאות נאכפות בשרת</span></div><div id="setUsers" class="tbl-wrap"></div></article>
+      </section>
+
+      <!-- 10. roadmap -->
+      <section class="view" data-view="roadmap">
+        <div id="roadmap" class="roadmap"></div>
+        <section class="row rm-row">
+          <article class="card"><div class="card-h band"><h2>לוח זמנים לפי שבועות</h2><span class="hint">ארבעה מסלולים במקביל. הצעה, לא התחייבות</span></div>
+            <div id="rmGantt" class="rg"></div></article>
+          <article class="card"><div class="card-h band"><h2>שערי החלטה</h2><span class="hint">מה צריך לקרות כדי להמשיך. נמדד, לא מוצהר</span></div>
+            <div id="rmGates" class="gates"></div></article>
+        </section>
+      </section>
+
+      <footer class="foot">קונספט עצמאי לראיון עבודה. טמפרטורת מי הים וגובה הגלים מ-Open-Meteo (נתונים אמיתיים). כל השאר סינתטי. הכלים והסוכנים קוראים בלבד, ואין להם דרך לשלוח פקודה לבקרה. נבנה על ידי איליה נודלמן.</footer>
+    </main>
+  </div>
+</div>
 
 <script src="/static/vendor/chart.umd.min.js"></script>
 <script src="/static/vendor/three.min.js"></script>
 <script src="/static/twin.js"></script>
 <script src="/static/app.js"></script>
+<script src="/static/hub.js"></script>
+<script src="/static/tour.js"></script>
 </body>
 </html>

@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ממשל AI ואבטחה · Plant Copilot</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="/static/style.css">
+<style>
+.wrap{max-width:1100px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-right)) 48px max(16px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:20px}
+.toc{display:flex;flex-wrap:wrap;gap:6px}
+.toc a{font:500 .8rem var(--f);color:var(--cyan);border:1px solid var(--line);border-radius:99px;padding:3px 10px;text-decoration:none}
+section h2{font-size:1.1rem;margin-bottom:6px}
+section>p{margin:0 0 10px;color:var(--muted);font-size:.92rem}
+figure{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+figure svg{display:block;width:100%;height:auto;color:var(--ink);font-family:var(--f)}
+figcaption{margin-top:10px;font-size:.86rem;color:var(--muted)}
+.reg{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:12px}
+.ai{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;border-inline-start:3px solid var(--cyan)}
+.ai.code{border-inline-start-color:var(--green)} .ai.off{border-inline-start-color:var(--muted)}
+.ai h3{margin:0 0 2px;font-size:1rem} .ai .lvl{font-size:.76rem;color:var(--amber);margin-bottom:6px}
+.ai dl{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;margin:0;font-size:.82rem}
+.ai dt{color:var(--muted)} .ai dd{margin:0}
+.ai code,.t code{font:500 .76rem var(--mono);direction:ltr;unicode-bidi:isolate}
+table.t{width:100%;border-collapse:collapse;font:.84rem var(--f)}
+table.t th,table.t td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:start;vertical-align:top}
+table.t th{color:var(--muted);font-weight:500;background:var(--panel)}
+table.t td.gap{color:var(--amber)}
+.scroll-x{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px}
+.note{background:var(--panel2);border-radius:8px;padding:10px 14px;border-inline-start:3px solid var(--amber);font-size:.88rem}
+</style>
+</head>
+<body>
+<header class="bar">
+  <div class="brand"><div class="logo" aria-hidden="true"></div><div><h1>ממשל AI ואבטחה</h1><p class="sub">מה יוצא מהמתקן, מי מחליט, מה כל רכיב AI רשאי לעשות, ואיך זה ממופה למסגרות מוכרות</p></div></div>
+  <span style="display:flex;gap:8px;flex-wrap:wrap"><a class="ghost-link" href="/static/architecture.html">איך זה עובד</a><a class="ghost-link" href="/static/implementation.html">תוכנית הטמעה</a><a class="ghost-link" href="/">חזרה לדשבורד</a></span>
+</header>
+<main class="wrap">
+  <nav class="toc" aria-label="תוכן"><a href="#flow">1. זרימת נתונים</a><a href="#register">2. רשימת רכיבי AI</a><a href="#rules">3. כללים שנאכפים בקוד</a><a href="#map">4. מיפוי למסגרות</a><a href="#open">5. מה עוד פתוח</a></nav>
+
+  <section id="flow">
+    <h2>1. מה יוצא מהמתקן, ולאן</h2>
+    <p>השאלה הראשונה של מנהל הסייבר בתשתית קריטית. התשובה בקצרה: רק השאלה ותוצאות מחושבות של הכלים. לא מסד הנתונים, לא שמות עובדים, ואין שום נתיב חזרה לבקרה.</p>
+    <figure>
+      <svg viewBox="0 0 1040 420" role="img" aria-label="הנתונים זורמים מאזור ה-OT דרך דיודה חד-כיוונית לעותק לקריאה בלבד, משם לשרת Plant Copilot, ורק השאלה ותוצאות הכלים נשלחות ל-Anthropic. אין נתיב כתיבה חזרה לבקרה.">
+        <defs><marker id="m1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
+        <g font-size="13" text-anchor="middle" fill="currentColor">
+          <!-- zones -->
+          <rect x="700" y="20" width="330" height="200" rx="12" fill="var(--red-soft)" fill-opacity=".35" stroke="var(--red)" stroke-dasharray="5 4"/>
+          <text x="865" y="42" font-size="12" fill="var(--red)">אזור OT · רמות 0 עד 3 (IEC 62443)</text>
+          <rect x="490" y="20" width="195" height="200" rx="12" fill="none" stroke="var(--amber)" stroke-dasharray="5 4"/>
+          <text x="587" y="42" font-size="12" fill="var(--amber)">DMZ</text>
+          <rect x="250" y="20" width="225" height="380" rx="12" fill="none" stroke="var(--cyan)" stroke-dasharray="5 4"/>
+          <text x="362" y="42" font-size="12" fill="var(--cyan)">רשת IT של המתקן</text>
+          <rect x="20" y="20" width="215" height="200" rx="12" fill="none" stroke="var(--line)" stroke-dasharray="5 4"/>
+          <text x="127" y="42" font-size="12" fill="var(--muted)">אינטרנט</text>
+          <!-- boxes -->
+          <rect x="890" y="80" width="125" height="56" rx="8" fill="var(--panel2)" stroke="currentColor"/><text x="952" y="104">PLC / SCADA</text><text x="952" y="122" font-size="11" fill="var(--muted)">שליטה במתקן</text>
+          <rect x="715" y="80" width="140" height="56" rx="8" fill="var(--panel2)" stroke="currentColor"/><text x="785" y="104">Historian</text><text x="785" y="122" font-size="11" fill="var(--muted)">היסטוריה של התגיות</text>
+          <rect x="640" y="92" width="44" height="32" rx="6" fill="var(--amber-soft)" stroke="var(--amber)"/><text x="662" y="113" font-size="11" fill="var(--amber)">דיודה</text>
+          <rect x="505" y="80" width="125" height="56" rx="8" fill="var(--panel2)" stroke="var(--amber)"/><text x="567" y="104">עותק לקריאה</text><text x="567" y="122" font-size="11" fill="var(--muted)">Historian replica</text>
+          <rect x="270" y="70" width="185" height="140" rx="10" fill="var(--cyan-soft)" stroke="var(--cyan)"/>
+          <text x="362" y="94" font-weight="700">Plant Copilot</text>
+          <g font-size="11.5"><text x="362" y="116">חישוב בקוד · 15 כלים</text><text x="362" y="134">הסתרת שמות · סינון עקיפה</text><text x="362" y="152">יומן חתום · תקרת עלות</text><text x="362" y="170">3 סוכנים, הרשאות לכל אחד</text><text x="362" y="190" fill="var(--amber)">השבתת AI בלחיצה</text></g>
+          <rect x="40" y="80" width="175" height="56" rx="8" fill="var(--panel2)" stroke="currentColor"/><text x="127" y="104">Claude API</text><text x="127" y="122" font-size="11" fill="var(--muted)">Anthropic · TLS</text>
+          <!-- arrows -->
+          <g stroke="currentColor" fill="none" stroke-width="1.6" marker-end="url(#m1)">
+            <path d="M890 108 H855"/><path d="M715 108 H684"/><path d="M640 108 H630"/><path d="M505 120 H455"/>
+            <path d="M270 96 H215"/><path d="M215 124 H270"/>
+          </g>
+          <g font-size="11" fill="var(--muted)"><text x="872" y="74">OPC UA</text><text x="560" y="152">חד-כיווני, פיזית</text><text x="480" y="112">קריאה</text>
+            <text x="242" y="60">שאלה + תוצאות כלים</text><text x="232" y="158" font-size="10.5">תשובה, בחירת כלי</text></g>
+          <!-- no way back -->
+          <path d="M362 210 V250 H952 V136" fill="none" stroke="var(--red)" stroke-width="1.6" stroke-dasharray="6 5"/>
+          <line x1="650" y1="238" x2="674" y2="262" stroke="var(--red)" stroke-width="3"/><line x1="674" y1="238" x2="650" y2="262" stroke="var(--red)" stroke-width="3"/>
+          <text x="790" y="272" font-size="12" fill="var(--red)">אין נתיב כתיבה חזרה לבקרה, לא בקוד ולא ברשת</text>
+          <!-- users and logs -->
+          <rect x="270" y="300" width="185" height="48" rx="8" fill="var(--panel2)" stroke="currentColor"/><text x="362" y="320">משתמשים</text><text x="362" y="337" font-size="11" fill="var(--muted)">כניסה לפי תפקיד, ובייצור SSO</text>
+          <path d="M362 300 V210" stroke="currentColor" stroke-width="1.6" marker-end="url(#m1)" fill="none"/>
+          <rect x="505" y="300" width="175" height="48" rx="8" fill="var(--panel2)" stroke="var(--green)" stroke-dasharray="6 4"/><text x="592" y="320">SIEM של הארגון</text><text x="592" y="337" font-size="11" fill="var(--muted)">יעד מוצע ליומן</text>
+          <path d="M455 324 H505" stroke="var(--green)" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#m1)" fill="none"/>
+          <!-- what never leaves -->
+          <rect x="40" y="250" width="175" height="130" rx="8" fill="none" stroke="var(--green)"/>
+          <text x="127" y="272" font-weight="700" fill="var(--green)">לא יוצא אף פעם</text>
+          <g font-size="11.5"><text x="127" y="294">מסד הנתונים עצמו</text><text x="127" y="313">שמות עובדים (שם בדוי)</text><text x="127" y="332">מפתחות וסיסמאות</text><text x="127" y="351">פקודות לבקרה</text><text x="127" y="370">מידע מעל רמת הסיווג</text></g>
+        </g>
+      </svg>
+      <figcaption>המודל לא רואה את מסד הנתונים. הוא מבקש כלי, הכלי רץ אצלנו ומחזיר תוצאה קטנה ומחושבת, ורק התוצאה הזו נשלחת. בהדגמה השרת קורא עותק SQLite מקומי וסימולטור OPC UA. במתקן: עותק של ה-Historian מאחורי דיודה חד-כיוונית, כך שגם פריצה לשרת לא נותנת דרך לבקרה.</figcaption>
+    </figure>
+  </section>
+
+  <section id="register">
+    <h2>2. רשימת רכיבי ה-AI</h2>
+    <p>כרטיס לכל רכיב: מה הוא עושה, איזה מודל, מה יוצא החוצה, כמה אוטונומיה יש לו, איפה אדם מחליט, ואיך מכבים. העיקרון: המודל כותב ומסביר, הקוד מחליט מתי ובודק את המספרים, ואדם מאשר. הבעלים הם תפקידים מוצעים, לאישור בארגון.</p>
+    <div class="reg">
+      <div class="ai"><h3>עוזר המתקן</h3><div class="lvl">ממליץ ומסביר. יכול רק להציע הזמנה</div><dl>
+        <dt>מודל</dt><dd>Haiku כברירת מחדל, Opus לפעולות, חוזים ושאלות מורכבות (ניתוב בכללים)</dd>
+        <dt>יוצא החוצה</dt><dd>השאלה ותוצאות הכלים שנקראו</dd>
+        <dt>כלים</dt><dd>14, ברמת סיווג עד <code>internal</code></dd>
+        <dt>אדם מחליט</dt><dd>כל הצעה מחכה למהנדס אחר</dd>
+        <dt>מדידה</dt><dd>25 תרחישים × 3, שופט נפרד, עלות לכל שאלה</dd>
+        <dt>כיבוי</dt><dd>השבתת AI, ותקרת עלות יומית</dd>
+        <dt>בעלים מוצע</dt><dd>מוביל AI, עם מנהל התפעול</dd></dl></div>
+      <div class="ai"><h3>סינון עקיפה במסמכים</h3><div class="lvl">בודק בלבד</div><dl>
+        <dt>מודל</dt><dd>דפוסים קבועים, ובדיקה שנייה ב-Haiku</dd>
+        <dt>יוצא החוצה</dt><dd>טקסט המסמך שהכלי החזיר (הצעת מחיר, חוזה)</dd>
+        <dt>מה עושה</dt><dd>מסמן טקסט שנראה כמו הוראה, והעוזר מקבל אותו כמידע בלבד</dd>
+        <dt>מדידה</dt><dd>תרחישי תקיפה לפי AgentDojo, garak ו-PyRIT</dd>
+        <dt>כיבוי</dt><dd><code>PLANT_LLM_SCREEN=0</code> משאיר את הדפוסים</dd>
+        <dt>בעלים מוצע</dt><dd>אבטחת מידע</dd></dl></div>
+      <div class="ai"><h3>סוכן תדריך משמרת</h3><div class="lvl">קורא בלבד</div><dl>
+        <dt>מודל</dt><dd>Haiku, ובלעדיו תבנית קבועה</dd>
+        <dt>יוצא החוצה</dt><dd>תקציר עובדות: מצב, חריגות, ימים לניקוי, אחוז מההיתר</dd>
+        <dt>כלים</dt><dd><code>plant_status</code>, <code>anomalies</code>, <code>fouling_forecast</code>, <code>permit_check</code></dd>
+        <dt>בקרה</dt><dd>מספר שלא מופיע בעובדות מחזיר לתבנית</dd>
+        <dt>כיבוי</dt><dd>השבתת AI, <code>PLANT_AGENTS=0</code></dd>
+        <dt>בעלים מוצע</dt><dd>ראש משמרת</dd></dl></div>
+      <div class="ai"><h3>סוכן הזמנות עבודה</h3><div class="lvl">מכין טיוטה. לא מאשר</div><dl>
+        <dt>מודל</dt><dd>מתי לפתוח הזמנה: קוד. נימוק של שני משפטים: Haiku, ומספר שלא בעובדות מחזיר לתבנית</dd>
+        <dt>יוצא החוצה</dt><dd>עובדות החריגה: כותרת, ראיה, השפעה, עלות ליום</dd>
+        <dt>כלים</dt><dd><code>anomalies</code>, <code>propose_work_order</code></dd>
+        <dt>טריגר</dt><dd>חריגה חמורה שנמשכת יום, בלי הזמנה פתוחה</dd>
+        <dt>אדם מחליט</dt><dd>מהנדס שלא הציע</dd>
+        <dt>בעלים מוצע</dt><dd>מהנדס אחזקה</dd></dl></div>
+      <div class="ai code"><h3>סוכן מבקר</h3><div class="lvl">בודק בלבד</div><dl>
+        <dt>מודל</dt><dd>אין, בכוונה: הוא בודק את מה שהמודל כתב, ולכן הוא לא מודל</dd>
+        <dt>כלים</dt><dd><code>anomalies</code>, <code>fouling_forecast</code></dd>
+        <dt>בודק</dt><dd>כפילות, החריגה עדיין בנתונים, מספרים מול הכלים, התנגשות עם ניקוי, AI לא מושבת, הפרדת תפקידים</dd>
+        <dt>אדם מחליט</dt><dd>רואה את הבדיקות לפני אישור</dd>
+        <dt>בעלים מוצע</dt><dd>מהנדס תפעול</dd></dl></div>
+      <div class="ai off"><h3>שופט הבדיקות</h3><div class="lvl">רץ רק בבדיקות, לא בייצור</div><dl>
+        <dt>מודל</dt><dd>Claude Sonnet דרך DeepEval</dd>
+        <dt>יוצא החוצה</dt><dd>תרחישי בדיקה ותשובות על מתקן מדומה</dd>
+        <dt>מה עושה</dt><dd>מדרג כל תשובה. מחלוקת בתרחיש קריטי עוצרת שחרור לבדיקת אדם</dd>
+        <dt>בעלים מוצע</dt><dd>מוביל AI</dd></dl></div>
+    </div>
+  </section>
+
+  <section id="rules">
+    <h2>3. כללים שנאכפים בקוד, לא במסמך</h2>
+    <div class="scroll-x"><table class="t"><thead><tr><th>כלל</th><th>איפה בקוד</th><th>נבדק אוטומטית</th></tr></thead><tbody>
+      <tr><td>בלי התחברות, ה-API לא מחזיר כלום, ותפקיד קובע מה מותר</td><td><code>web.require_login</code>, <code>auth.who</code></td><td>כן</td></tr>
+      <tr><td>לכל סוכן רשימה סגורה של כלים. רק סוכן הזמנות העבודה יכול להציע</td><td><code>guard.AGENT_SCOPES</code></td><td>כן</td></tr>
+      <tr><td>מי שהציע לא מאשר. אישור רק למהנדס</td><td><code>workorders.decide</code></td><td>כן</td></tr>
+      <tr><td>מסד הנתונים ו-OPC UA נפתחים לקריאה בלבד</td><td><code>historian.open_ro</code>, <code>opcua_link</code></td><td>כן</td></tr>
+      <tr><td>שמות עובדים מוחלפים בשם בדוי, ומידע מעל רמת הסיווג נחסם</td><td><code>governance.mask</code>, <code>MAX_LEVEL</code></td><td>כן</td></tr>
+      <tr><td>כל קריאה נרשמת ביומן משורשר וחתום, עם נעילה בין תהליכים</td><td><code>governance.audit</code></td><td>כן, כולל עריכה ושני כותבים</td></tr>
+      <tr><td>השבתת AI עוצרת את העוזר, את ההצעות ואת סוכן ההזמנות. התדריך עובר לתבנית בלי מודל. רק מהנדס מפעיל מחדש</td><td><code>guard.kill</code></td><td>כן</td></tr>
+      <tr><td>הזזת שעון המתקן היא כלי הדגמה, כבוי כברירת מחדל</td><td><code>PLANT_DEMO_CONTROLS</code></td><td>כן</td></tr>
+      <tr><td>תקרת עלות יומית לכל קריאות המודל</td><td><code>guard.over_budget</code></td><td>כן</td></tr>
+    </tbody></table></div>
+  </section>
+
+  <section id="map">
+    <h2>4. מיפוי למסגרות מוכרות</h2>
+    <p>לא הסמכה ולא טענה לעמידה בתקן. מיפוי שמראה איפה כל דרישה מקבלת מענה בכלי, ואיפה עוד יש פער.</p>
+    <div class="scroll-x"><table class="t"><thead><tr><th>מסגרת</th><th>דרישה</th><th>מה יש כאן</th><th>פער</th></tr></thead><tbody>
+      <tr><td>NIST AI RMF · GOVERN</td><td>תפקידים, אחריות ומדיניות</td><td>בעלים מוצע לכל רכיב, הפרדת תפקידים, שערי מעבר בתוכנית ההטמעה</td><td class="gap">מדיניות שימוש מאושרת בארגון</td></tr>
+      <tr><td>NIST AI RMF · MAP</td><td>הקשר, שימוש וסיכונים</td><td>מקרה שימוש אחד מוגדר, רשימת רכיבים, תרשים זרימת נתונים</td><td class="gap">סקר סיכונים עם התפעול והסייבר</td></tr>
+      <tr><td>NIST AI RMF · MEASURE</td><td>מדידה של איכות, אמינות ובטיחות</td><td>תרחישים עם שופט, Backtest, מבחן עיוור, תרחישי תקיפה, עלות לכל שאלה</td><td class="gap">מדידה על נתוני מתקן אמיתי בפיילוט</td></tr>
+      <tr><td>NIST AI RMF · MANAGE</td><td>טיפול בסיכונים ותגובה</td><td>השבתת AI, תקרת עלות, דחיית הצעות נרשמת, שער שעוצר שחרור</td><td class="gap">נוהל אירוע AI מתורגל</td></tr>
+      <tr><td>ISO/IEC 42001 · מנהיגות ומדיניות</td><td>מדיניות AI ותפקידים</td><td>מסמך זה ותוכנית ההטמעה כבסיס</td><td class="gap">אישור הנהלה</td></tr>
+      <tr><td>ISO/IEC 42001 · תכנון</td><td>הערכת סיכונים והשפעה</td><td>כרטיסי הרכיבים, רמות אוטונומיה, נקודות אישור</td><td class="gap">הערכת השפעה רשמית</td></tr>
+      <tr><td>ISO/IEC 42001 · תפעול</td><td>בקרה על מחזור החיים של המערכת</td><td>בדיקות בכל שינוי, יומן, שמות מודלים בקונפיגורציה</td><td class="gap">נוהל שינוי מודל: הרצת התרחישים לפני כל החלפה</td></tr>
+      <tr><td>ISO/IEC 42001 · הערכת ביצועים ושיפור</td><td>ניטור ושיפור מתמשך</td><td>מדדי תפעול, שיעור דחיית הצעות, מדגם לבדיקה אנושית</td><td class="gap">סקירה חודשית קבועה</td></tr>
+      <tr><td>IEC 62443</td><td>אזורים ומעברים, הרשאה מינימלית, תיעוד</td><td>קריאה בלבד, אין נתיב כתיבה, הרשאות לפי תפקיד ולכל סוכן, יומן</td><td class="gap">דיודה ו-DMZ בפועל, בדיקת חדירות</td></tr>
+      <tr><td>הנחיות מערך הסייבר הלאומי</td><td>תשתית קריטית: ספקי ענן, סודות, ניטור</td><td>מה יוצא מוגדר ומצומצם, סודות מחוץ לקוד</td><td class="gap">לבדוק מול הנחיות הרגולטור של המתקן</td></tr>
+    </tbody></table></div>
+  </section>
+
+  <section id="open">
+    <h2>5. מה עוד פתוח, ביושר</h2>
+    <div class="note">זו הדגמה. הבקרות למעלה עובדות ונבדקות, אבל לפני מתקן אמיתי חסרים:
+      <ul>
+        <li>SSO של החברה במקום קוד PIN, ומפתחות בכספת סודות במקום בקובץ.</li>
+        <li>היומן מגלה עריכה, אבל עדיין קובץ מקומי. בייצור: שליחה ל-SIEM או לאחסון שלא מאפשר מחיקה, ומפתח החתימה מחוץ לשרת.</li>
+        <li>הסכם עיבוד נתונים עם Anthropic, ובדיקה אם נדרש מצב בלי שמירת נתונים (Zero Data Retention).</li>
+        <li>שמות המודלים קבועים בקונפיגורציה. כל החלפה של מודל צריכה לעבור את 25 התרחישים לפני שהיא עולה.</li>
+        <li>בדיקת חדירות חיצונית, ותרגול של אירוע: "ה-AI המליץ על דבר שגוי".</li>
+      </ul></div>
+  </section>
+</main>
+</body>
+</html>

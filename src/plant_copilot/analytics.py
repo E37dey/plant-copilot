@@ -415,7 +415,7 @@ def anomalies(con, days: int = 30) -> dict:
                 found.append({
                     "train": "*", "kind": "intake_event", "severity": "medium",
                     "title": "אירוע עכירות ביניקה",
-                    "evidence": f"עכירות מקסימלית {r['m']:.1f} NTU ביום {r['d']} מול חציון {med:.1f}",
+                    "evidence": f"עכירות מרבית {r['m']:.1f} NTU ביום {r['d']} מול חציון {med:.1f}",
                     "since": r["d"],
                     "impact": "האצת התלכלכות הממברנות. כדאי לבדוק את המסננים והמינון בטיפול המקדים.",
                     "suggested_action": "בדיקת SDI ומצב מסנני הטיפול המקדים, ומעקב אחרי הפרש הלחצים.",
@@ -481,11 +481,13 @@ def concession_status(con, days: int = 7) -> dict:
     m3 = rows(con, "SELECT SUM(perm_flow) m3 FROM readings WHERE ts>=?", (since,))[0]["m3"] or 0
     per_day = m3 / days
     fa, fb = fouling_forecast(con, "A"), fouling_forecast(con, "B")
-    overlap = None
-    if fa.get("window") and fb.get("window"):
+    overlap = windows = None
+    if fa.get("cip_due") and fb.get("cip_due"):  # the planned dates: within 2 days of each other = same week trouble
+        overlap = abs((datetime.fromisoformat(fa["cip_due"]) - datetime.fromisoformat(fb["cip_due"])).days) < 2
+    if fa.get("window") and fb.get("window"):  # the uncertainty ranges: overlap only means "watch it"
         a0, a1 = (datetime.fromisoformat(x) for x in fa["window"])
         b0, b1 = (datetime.fromisoformat(x) for x in fb["window"])
-        overlap = a0 <= b1 and b0 <= a1
+        windows = a0 <= b1 and b0 <= a1
     from .simulator import CIP_HOURS, DESIGN_PERM
 
     one_train_day = DESIGN_PERM * 24
@@ -494,10 +496,11 @@ def concession_status(con, days: int = 7) -> dict:
         "delivered_m3_per_day": round(per_day), "delivered_pct": round(100 * per_day / c["committed_m3_per_day"], 1),
         "status": "ok" if per_day >= c["committed_m3_per_day"] else "below_commitment",
         "next_cip": {"A": fa.get("cip_due"), "B": fb.get("cip_due")},
-        "cip_windows_overlap": overlap,
+        "cip_windows_overlap": overlap, "uncertainty_ranges_overlap": windows,
         "both_trains_cip_day_m3": round(2 * one_train_day * (1 - CIP_HOURS / 24)),
-        "advice": ("חלונות הניקוי של שני הקווים חופפים: לתכנן אותם בהפרש של יום לפחות, כדי לא לרדת מתחת להתחייבות."
-                   if overlap else "אין חפיפה בין חלונות הניקוי הצפויים."),
+        "advice": ("מועדי הניקוי הצפויים של שני הקווים קרובים: לתכנן אותם בהפרש של יומיים לפחות, כדי לא לרדת מתחת להתחייבות."
+                   if overlap else "מועדי הניקוי הצפויים לא חופפים." + (" טווחי אי-הוודאות כן חופפים, ולכן כדאי לעקוב כל שבוע."
+                                                                      if windows else "")),
         "note": c["note"] + " הכמות המחייבת כאן לדוגמה.",
     }
 
@@ -545,4 +548,42 @@ def permit_check(con, days: int = 30) -> dict:
             "method": "מוליכות התמלחת מחושבת ממאזן מסה: הזנה פחות תוצר, לחלק בספיקת התמלחת",
         })
     out["status"] = max((x["status"] for x in out["trains"]), key=["ok", "warning", "breach"].index, default="no_data")
+    return out
+
+
+# ---------------------------------------------------------------- one pump, five signals
+PUMP_TAG = {"A": "P-101", "B": "P-102"}
+
+
+def pump_telemetry(con, train: str = "A", days: int = 10) -> dict:
+    """Daily signals of one high-pressure pump against its commissioning baseline (the first
+    REFERENCE_DAYS of history): specific energy, discharge pressure, flow, vibration, bearing
+    temperature. This is condition monitoring, not a remaining-life prediction."""
+    first = con.execute("SELECT MIN(ts) FROM readings").fetchone()[0]
+    ref_until = (datetime.fromisoformat(first) + timedelta(days=REFERENCE_DAYS)).isoformat(timespec="minutes")
+    end = datetime.fromisoformat(latest_ts(con))
+    since = (end - timedelta(days=days)).isoformat(timespec="minutes")
+    cols = {"sec": "power_kw/perm_flow", "pressure": "feed_pressure", "flow": "feed_flow",
+            "vib": "vib_mm_s", "bearing": "bearing_temp_c", "power": "power_kw"}
+    sel = ", ".join(f"AVG({v}) {k}" for k, v in cols.items())
+    base = rows(con, f"SELECT {sel} FROM readings WHERE train=? AND status='RUN' AND ts<=?", (train, ref_until))[0]
+    daily = rows(con, f"SELECT substr(ts,1,10) d, {sel} FROM readings WHERE train=? AND status='RUN' AND ts>=? "
+                      "GROUP BY d ORDER BY d", (train, since))
+    last24 = rows(con, f"SELECT {sel} FROM readings WHERE train=? AND status='RUN' AND ts>=?",
+                  (train, (end - timedelta(hours=24)).isoformat(timespec="minutes")))[0]
+    run_h = rows(con, "SELECT COUNT(*) n FROM readings WHERE train=? AND status='RUN'", (train,))[0]["n"]
+    nd = {"sec": 2, "pressure": 1, "flow": 0, "vib": 2, "bearing": 1, "power": 0}
+    out = {"train": train, "tag": PUMP_TAG.get(train, train), "days": days, "baseline_until": ref_until[:10],
+           "run_hours": run_h, "series": {k: [{"d": r["d"], "v": round(r[k], nd[k])} for r in daily if r[k] is not None]
+                                          for k in cols},
+           "now": {}, "note": "ניטור מצב מול קו בסיס מתקופת ההרצה. לא חיזוי של אורך חיים שנותר."}
+    for k in cols:
+        if last24[k] is None or not base[k]:
+            continue
+        out["now"][k] = {"value": round(last24[k], nd[k]), "baseline": round(base[k], nd[k]),
+                         "change_pct": round(100 * (last24[k] / base[k] - 1), 1),
+                         "delta": round(last24[k] - base[k], nd[k])}
+    vib = out["now"].get("vib", {}).get("value")
+    # ISO 10816-3 style zones for a large pump on a rigid foundation (illustrative thresholds)
+    out["vib_zone"] = None if vib is None else "A" if vib < 2.3 else "B" if vib < 4.5 else "C" if vib < 7.1 else "D"
     return out

@@ -14,3 +14,18 @@ data/kill.json
 data/backtest_history.db*
 data/session_secret
 data/audit_key
+backups/
+data/audit.jsonl.lock
+data/agent_feed.jsonl
+backups/
+docs/video/vo_v1/
+docs/video/vo_v2/
+data/docs/uploads/
+# runtime state of the demo (recreated on start, cleared by the demo reset)
+data/_reset/
+data/approvals.db*
+data/cmms_outbox.jsonl
+data/ideas.json
+data/portfolio_stage.json
+docs/video/_raw/
+docs/video/_raw_vo/

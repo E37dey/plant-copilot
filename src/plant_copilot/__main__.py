@@ -6,7 +6,8 @@
   python -m plant_copilot ask "..." one question to the assistant
   python -m plant_copilot blind     faults the rules were not built for, generic detector, hidden labels
   python -m plant_copilot backtest  measure the CIP forecast against cleans that really happened
-  python -m plant_copilot eval      run the 17-scenario eval (--repeat 3), write Go/No-Go
+  python -m plant_copilot eval      run the 25-scenario eval (--repeat 3), write Go/No-Go
+  python -m plant_copilot agent-eval  replay the decision engine over history, measure grounded agent writing
 """
 
 from __future__ import annotations
@@ -52,6 +53,10 @@ def main(argv: list[str] | None = None) -> None:
         from .backtest import main as bt
 
         bt()
+    elif cmd == "agent-eval":
+        from .eval_agents import main as agent_eval
+
+        agent_eval()
     elif cmd == "eval":
         from .evals import run
 

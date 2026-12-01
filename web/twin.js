@@ -191,9 +191,13 @@
     "אולם RO": { theta: 1.1, phi: 0.95, radius: 15, target: [3.5, 1, 0] },
     "תמלחת והיתר": { theta: -0.4, phi: 1.0, radius: 14, target: [-9, 0.5, 5] },
   };
+  const CLOSE = {  // close-ups used when a decision or an agent points at one machine (not shown as buttons)
+    pumpA: { theta: -1.95, phi: 1.0, radius: 9.5, target: [-2.8, 0.9, -3.2] },  // from outside the hall, not through the racks
+    pumpB: { theta: 1.95, phi: 1.0, radius: 9.5, target: [-2.8, 0.9, 3.2] },
+  };
   const FOCUS = { intake: "יניקה וטיפול מקדים", pre: "יניקה וטיפול מקדים", outfall: "תמלחת והיתר", A: "אולם RO", B: "אולם RO" };
   function flyTo(name) {
-    const p = PRESETS[name]; if (!p) return;
+    const p = PRESETS[name] || CLOSE[name]; if (!p) return;
     fly = { t0: clock.elapsedTime, dur: 1.2, from: { theta, phi, radius, target: target.clone() },
             to: { theta: p.theta, phi: p.phi, radius: p.radius, target: new THREE.Vector3(...p.target) } };
     idle = 0;
@@ -213,9 +217,9 @@
   }
   function select(key) {
     closePanel(); selected = key;
-    if (FOCUS[key]) flyTo(FOCUS[key]);
+    if (CLOSE[key]) flyTo(key); else if (FOCUS[key]) flyTo(FOCUS[key]);
     showPanel(key);
-    if (key === "A" || key === "B") fetch(`/api/forecast/${key}`).then(r => r.json()).then(f => { if (selected === key) { forecast[key] = f; showPanel(key); } }).catch(() => {});
+    if (key === "A" || key === "B") fetch(`/api/forecast/${key}`, { headers: (window.pcAuth && window.pcAuth()) || {} }).then(r => r.json()).then(f => { if (selected === key) { forecast[key] = f; showPanel(key); } }).catch(() => {});
   }
   const forecast = {};
   const n = (v, u = "") => v == null ? "-" : `<bdi dir="ltr">${v}${u}</bdi>`;
@@ -285,6 +289,7 @@
       const rim = new THREE.DirectionalLight(0x3fc8d4, 0.35); rim.position.set(10, 6, -14); scene.add(rim);
       clock = new THREE.Clock();
       build(); resize(); addEventListener("resize", resize);
+      if (window.ResizeObserver) new ResizeObserver(resize).observe(el);  // the card moves between views
       const c = renderer.domElement;
       ray = new THREE.Raycaster(); mouse = new THREE.Vector2();
       const hit = e => {
@@ -311,5 +316,9 @@
     update(status, anomalies) { state = { status, anomalies }; apply(); },
     business(b) { business = b; apply(); },
     select(key) { select(key); },
+    view(name) { closePanel(); flyTo(name); },
+    flash(key) {  // an agent or a decision points at this machine: select it and keep it lit
+      select(key);
+    },
   };
 })();

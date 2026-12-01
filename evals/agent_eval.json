@@ -1,0 +1,48 @@
+{
+ "when": "2026-12-01T01:24",
+ "decision_replay": {
+  "points": 32,
+  "violations": 0,
+  "violation_cases": [],
+  "recommendations": {
+   "pump": {
+    "עכשיו, בעצירה נפרדת": 3
+   },
+   "cip": {
+    "לפי החיזוי": 25,
+    "לדחות שבוע": 2,
+    "מוקדם": 2
+   }
+  },
+  "pass": true,
+  "rule": "the recommendation is never past the limit, an overlap or 'wait for failure' when a safe option exists; when none is safe, it is the earliest one"
+ },
+ "grounded_writing": {
+  "shift_brief": {
+   "runs": 5,
+   "grounded": 5,
+   "grounded_pct": 100,
+   "fallback_notes": [],
+   "avg_lines": 4,
+   "cost_usd": 0.0009,
+   "sample": [
+    "הדבר הדחוף ביותר: ירידה בנצילות משאבת הלחץ הגבוה בקו A, וסטייה בין שני חיישני המוליכות בתוצר בקו B.",
+    "ניקויים צפויים: ניקוי בקו A בעוד 74.6 ימים, וניקוי בקו B בעוד 36.3 ימים.",
+    "היתר ותמלחת: ההיתר תקין, וקו A נמצא ב-95.5% מהמגבלה, קו B ב-95.4%.",
+    "מה מחכה להחלטה: הזמנה פתוחה אחת בנושא ירידה בנצילות משאבת הלחץ הגבוה."
+   ]
+  },
+  "wo_rationale": {
+   "runs": 5,
+   "grounded": 5,
+   "grounded_pct": 100,
+   "fallback_notes": [],
+   "avg_lines": 2,
+   "cost_usd": 0.0007,
+   "sample": [
+    "הירידה בנצילות משאבת הלחץ הגבוה (מסילה A) נמדדת מאז 2026-11-10 והצריכה שלה גבוהה בכ-6.5% ממודל ההרצה בלחץ ובספיקה זהים, כלומר כ-350 ₪ נוספים ביום, ולכן כדאי לטפל בה כבר עכשיו כדי לעצור את העלות.",
+    "יש לבדוק רעידות ומיסבים במשאבה ולוודא את תקינות התקן להשבת אנרגיה (ERD)."
+   ]
+  }
+ }
+}

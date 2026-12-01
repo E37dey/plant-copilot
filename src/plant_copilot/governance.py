@@ -26,6 +26,7 @@ from . import config
 LEVELS = ("public", "internal", "confidential")
 FIELD_LEVEL = {"operator": "confidential", "approved_by": "confidential",
                "decided_by": "confidential", "proposed_by": "confidential"}
+SYSTEM_ACTORS = {"סוכן הזמנות", "ai", "agent", "human"}  # software, not people: never pseudonymized
 _lock = threading.Lock()
 
 
@@ -44,7 +45,7 @@ def mask(obj: Any, max_level: str | None = None) -> Any:
         out = {}
         for k, v in obj.items():
             lvl = FIELD_LEVEL.get(k)
-            if lvl and not allowed(lvl, max_level) and v:
+            if lvl and not allowed(lvl, max_level) and v and not (isinstance(v, str) and v in SYSTEM_ACTORS):
                 out[k] = pseudonym(v)
             else:
                 out[k] = mask(v, max_level)
@@ -52,11 +53,48 @@ def mask(obj: Any, max_level: str | None = None) -> Any:
     return obj
 
 
+class _FileLock:
+    """Exclusive lock on <log>.lock, so two processes never interleave lines or fork the hash chain."""
+
+    def __init__(self, p: Path):
+        self.p = p.with_name(p.name + ".lock")
+
+    def __enter__(self):
+        import os
+
+        self.f = self.p.open("a+b")
+        if os.name == "nt":
+            import msvcrt
+
+            self.f.seek(0)
+            while True:
+                try:
+                    msvcrt.locking(self.f.fileno(), msvcrt.LK_LOCK, 1)  # retries for 10 s, then raises
+                    break
+                except OSError:
+                    continue
+        else:
+            import fcntl
+
+            fcntl.flock(self.f, fcntl.LOCK_EX)
+        return self
+
+    def __exit__(self, *exc):
+        import os
+
+        if os.name == "nt":
+            import msvcrt
+
+            self.f.seek(0)
+            msvcrt.locking(self.f.fileno(), msvcrt.LK_UNLCK, 1)
+        self.f.close()
+
+
 def audit(tool: str, args: dict, result: Any, caller: str, ms: float, path: Path | None = None) -> dict:
     size = len(json.dumps(result, ensure_ascii=False, default=str)) if result is not None else 0
     p = Path(path or config.AUDIT_PATH)
     p.parent.mkdir(parents=True, exist_ok=True)
-    with _lock:
+    with _lock, _FileLock(p):  # threads in this process, and other processes
         rec = {"ts": time.strftime("%Y-%m-%dT%H:%M:%S"), "caller": caller, "tool": tool,
                "args": args, "result_chars": size, "ms": round(ms, 1), "prev": _last_hash(p)}
         rec["hash"] = _hash(rec)
@@ -105,18 +143,38 @@ def _last_hash(p: Path) -> str:
         return "broken"
 
 
+_VERIFIED: dict = {}  # path -> what was already checked: byte length, digest of those bytes, chain state
+
+
 def verify_chain(path: Path | None = None) -> dict:
     """Walk the log; report the first record whose hash or link does not match.
 
-    Records written before the chain existed (no hash) are counted as legacy, not as tampering."""
+    Records written before the chain existed (no hash) are counted as legacy, not as tampering.
+    The log only grows, so a part that was already checked is not re-checked record by record:
+    its bytes are hashed in one pass (sha256, milliseconds), and if they are unchanged only the
+    new records are verified. Any edit to an old line changes that digest and forces a full walk."""
+    import hashlib
+
     p = Path(path or config.AUDIT_PATH)
     if not p.exists():
         return {"ok": True, "records": 0, "legacy": 0}
-    prev, n, legacy = None, 0, 0
-    for i, line in enumerate(p.read_text(encoding="utf-8").splitlines(), 1):
+    data = p.read_bytes()
+    st = _VERIFIED.get(str(p))
+    start, prev, n, legacy, line0 = 0, None, 0, 0, 0
+    if st and len(data) >= st["size"] and hashlib.sha256(data[:st["size"]]).hexdigest() == st["digest"]:
+        start, prev, n, legacy, line0 = st["size"], st["prev"], st["n"], st["legacy"], st["lines"]
+    body = data[start:]
+    cut = body.rfind(b"\n") + 1  # check only whole lines; a line still being written waits for the next call
+    lines = body[:cut].decode("utf-8").split("\n")[:-1] if cut else []
+    i = line0
+    for line in lines:
+        i += 1
         if not line.strip():
             continue
-        rec = json.loads(line)
+        try:
+            rec = json.loads(line)
+        except ValueError:
+            return {"ok": False, "records": n, "legacy": legacy, "broken_at_line": i, "reason": "unreadable line"}
         n += 1
         if "hash" not in rec:
             legacy += 1
@@ -127,6 +185,9 @@ def verify_chain(path: Path | None = None) -> dict:
         if "sig" in rec and rec["sig"] != _sig(rec["hash"]):
             return {"ok": False, "records": n, "legacy": legacy, "broken_at_line": i, "reason": "signature"}
         prev = rec["hash"]
+    size = start + cut
+    _VERIFIED[str(p)] = {"size": size, "digest": hashlib.sha256(data[:size]).hexdigest(), "prev": prev,
+                         "n": n, "legacy": legacy, "lines": i}
     return {"ok": True, "records": n, "legacy": legacy}
 
 
@@ -134,5 +195,10 @@ def tail(n: int = 20, path: Path | None = None) -> list[dict]:
     p = Path(path or config.AUDIT_PATH)
     if not p.exists():
         return []
-    lines = p.read_text(encoding="utf-8").splitlines()[-n:]
-    return [json.loads(x) for x in reversed(lines)]
+    out = []
+    for x in reversed(p.read_text(encoding="utf-8").splitlines()[-n:]):
+        try:
+            out.append(json.loads(x))
+        except ValueError:  # a torn line (two processes wrote at once): verify_chain reports it
+            out.append({"ts": "", "caller": "?", "tool": "שורה פגומה ביומן", "ms": 0})
+    return out

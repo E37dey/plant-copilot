@@ -34,6 +34,7 @@ CREATE TABLE IF NOT EXISTS readings (
   feed_flow REAL, perm_flow REAL, feed_pressure REAL, dp REAL,
   feed_cond REAL, perm_cond_1 REAL, perm_cond_2 REAL,
   feed_temp REAL, turbidity REAL, power_kw REAL, wave_m REAL, sea_source TEXT,
+  vib_mm_s REAL, bearing_temp_c REAL,
   PRIMARY KEY (ts, train)
 );
 CREATE TABLE IF NOT EXISTS events (
@@ -167,7 +168,8 @@ class Simulator:
             feed_cond = 57600 + 500 * math.sin(2 * math.pi * (doy - 200) / 365) + r.gauss(0, 300)
             if status == "CIP":
                 rows.append((ts.isoformat(timespec="minutes"), st.name, status, 0.0, 0.0, 2.0, 0.2,
-                             round(feed_cond), 0.0, 0.0, round(temp, 2), round(turb, 2), 35.0, round(wave, 2), source))
+                             round(feed_cond), 0.0, 0.0, round(temp, 2), round(turb, 2), 35.0, round(wave, 2), source,
+                             round(0.3 + r.gauss(0, 0.03), 2), round(30 + 0.5 * temp + r.gauss(0, 0.3), 1)))
                 continue
 
             f = st.fouling
@@ -186,10 +188,14 @@ class Simulator:
             hyd = q_feed * p_feed / 36.0
             recovered = ERD_EFF * BOOSTER_EFF * (q_feed - q_perm) * (p_feed - dp) / 36.0
             power = (hyd - recovered) / (PUMP_EFF * st.pump_factor) + 0.30 * q_perm + r.gauss(0, 4)
+            # pump health signals: a worn pump (pump_factor < 1) vibrates more and runs its bearings hotter
+            wear = 1.0 - st.pump_factor
+            vib = 2.0 + 35.0 * wear + r.gauss(0, 0.08)                     # mm/s RMS
+            bearing = 58.0 + 0.4 * (temp - 20.0) + 120.0 * wear + r.gauss(0, 0.4)  # deg C
             rows.append((ts.isoformat(timespec="minutes"), st.name, status, round(q_feed, 1), round(q_perm, 1),
                          round(p_feed, 2), round(dp, 3), round(feed_cond), round(perm_cond, 1),
                          round(perm_cond + st.drift_us + r.gauss(0, 2), 1), round(temp, 2), round(turb, 2),
-                         round(power, 1), round(wave, 2), source))
+                         round(power, 1), round(wave, 2), source, round(vib, 2), round(bearing, 1)))
         if intake_event and 0 <= d - INTAKE_EVENT_DAY < 1 / 24:
             self.con.execute("INSERT INTO events VALUES (?,?,?,?,?)",
                              (ts.isoformat(timespec="minutes"), "*", "ALARM",
@@ -199,7 +205,7 @@ class Simulator:
         return rows
 
     def write(self, rows: list[tuple]) -> None:
-        self.con.executemany("INSERT OR REPLACE INTO readings VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", rows)
+        self.con.executemany("INSERT OR REPLACE INTO readings VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", rows)
 
     def run_until(self, end: datetime) -> int:
         n = 0

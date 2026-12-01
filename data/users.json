@@ -1,5 +1,5 @@
 {
- "_note": "Demo users for the Plant Copilot demo only. PINs are PBKDF2-SHA256 with a per-user salt. Demo PINs are in the README (operator 1111, engineers 2222 and 3333). Production replaces this file with the company SSO.",
+ "_note": "Demo users for the Plant Copilot demo only. PINs are PBKDF2-SHA256 with a per-user salt. Demo PINs are in the README (viewer 4444, operator 1111, engineers 2222 and 3333). Production replaces this file with the company SSO.",
  "users": {
   "dana": {
    "name": "דנה לוי",
@@ -15,6 +15,11 @@
    "name": "יוסי כהן",
    "role": "engineer",
    "pin_hash": "pbkdf2_sha256$200000$4f97d7d0767a3f0c4dd2a12864c4a0e5$3141d3a93ce43e2ed32ae2587dd1bf43110a26a7b5a8fa351fdef677f9e94017"
+  },
+  "noa": {
+   "name": "נועה ברק",
+   "role": "viewer",
+   "pin_hash": "pbkdf2_sha256$200000$6f8787a11f65d4256213d19d938f4888$6026221d8a4d9a58a348e1e53c19fddcefb041f927c51865a2c01463d310c8f8"
   }
  }
 }

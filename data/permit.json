@@ -10,6 +10,17 @@
   "model": "BOO/BOT לדוגמה",
   "committed_m3_per_day": 7900,
   "measurement": "ממוצע נע של 7 ימים",
-  "note": "בהסכמי זיכיון יש התחייבות לכמות מים. ניקוי של שני הקווים באותו זמן מוריד את הייצור מתחת להתחייבות."
+  "note": "בהסכמי זיכיון יש התחייבות לכמות מים. ניקוי של שני הקווים באותו זמן מוריד את הייצור מתחת להתחייבות.",
+  "water_value_ils_per_m3": 2.5,
+  "water_value_note": "ערך קוב מים לדוגמה, לחישוב מה עולה ייצור שאבד. להחליף במחיר בהסכם."
+ },
+ "maintenance": {
+  "_note": "זמני עבודה ועלויות לדוגמה, להחליף בנתוני המתקן ובהיסטוריית התקלות של המשאבה",
+  "pump_inspection_hours": 8,
+  "supplier_response_hours": 72,
+  "supplier_clause": "CTR-OM-2026-07 סעיף 4.1",
+  "unplanned_outage_hours": 48,
+  "failure_repair_ils": 80000,
+  "cip_chemicals_ils": 6000
  }
 }

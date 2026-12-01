@@ -34,6 +34,12 @@ def _status(con, train: str | None = None):
     return out
 
 
+def _search_documents(con, query: str, tag: str | None = None):
+    from . import docs_rag  # imported on first use: PyMuPDF is not needed to start the MCP server
+
+    return docs_rag.tool_search(query, tag)
+
+
 TOOLS: list[Tool] = [
     Tool("plant_status",
          "Current state of the plant: per train status (RUN/CIP), recovery, salt rejection, specific energy (kWh/m3), "
@@ -114,6 +120,15 @@ TOOLS: list[Tool] = [
          "terms, penalties, termination, remote access to control systems). Cites clause numbers. Flags only; a lawyer decides.",
          {"type": "object", "properties": {"contract_id": {"type": "string"}}, "required": ["contract_id"], "additionalProperties": False},
          "internal", lambda con, contract_id: procurement.review_contract(contract_id)),
+    Tool("search_documents",
+         "Search the plant's engineering documents (PDF datasheets, membrane spec, maintenance and operating "
+         "procedures; Hebrew and English): pump limits (vibration mm/s RMS, bearing temperature, NPSH), torque "
+         "values, inspection intervals, membrane pressure/temperature/pH/cleaning limits, ERD and pretreatment. "
+         "Returns chunks with a ready citation like [DS-HPP-101 p.3] to put after each claim, or found=false: then "
+         "say the documents do not cover it. Optional tag filters by equipment, e.g. P-101, RO-A, ERD-A.",
+         {"type": "object", "properties": {"query": {"type": "string"},
+                                           "tag": {"type": "string", "description": "equipment tag, e.g. P-101"}},
+          "required": ["query"], "additionalProperties": False}, "internal", _search_documents),
 ]
 BY_NAME = {t.name: t for t in TOOLS}
 
@@ -158,6 +173,9 @@ def call(name: str, args: dict | None = None, caller: str = "mcp", max_level: st
     if not tool:
         raise KeyError(f"unknown tool {name}")
     args = validate(tool, args)
+    if not guard.agent_may(caller, name):
+        governance.audit("scope_denied", {"tool": name}, None, caller, 0)
+        raise PermissionError(f"{caller} is not allowed to call {name}")
     if not governance.allowed(tool.level, max_level):
         raise PermissionError(f"{name} returns {tool.level} data; this server allows up to {max_level or config.MAX_LEVEL}")
     if not tool.read_only and guard.killed():

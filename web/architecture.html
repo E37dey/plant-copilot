@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>איך זה עובד · Plant Copilot</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="/static/style.css">
+<style>
+/* A teaching page: one figure per mechanism, a plain-words explanation, and what it means for the user. */
+.wrap{max-width:1080px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-right)) 48px max(16px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:18px}
+.toc{display:flex;flex-wrap:wrap;gap:6px}
+.toc a{font:500 .8rem var(--mono);color:var(--cyan);border:1px solid var(--line);border-radius:99px;padding:3px 10px;text-decoration:none}
+.toc a:hover{border-color:var(--cyan)}
+figure{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+figure svg{display:block;width:100%;height:auto;color:var(--ink);font-family:var(--f)}
+figcaption{margin-top:10px;font-size:.85rem;color:var(--muted)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+.plain{background:var(--panel2);border-radius:8px;padding:12px 14px;border-inline-start:3px solid var(--cyan)}
+.plain.you{border-inline-start-color:var(--green)}
+.plain h3{margin:0 0 6px;font-size:.9rem}
+.plain p,.plain li{margin:0 0 6px;font-size:.88rem}
+.plain ul{margin:0;padding-inline-start:18px}
+section h2{font-size:1.05rem;margin-bottom:8px}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:.78rem;color:var(--muted)}
+.legend i{display:inline-block;width:22px;height:0;border-top:2px solid var(--ink);vertical-align:middle;margin-inline-end:6px}
+.legend i.d{border-top-style:dashed}
+.legend i.c{border-top-color:var(--cyan)} .legend i.a{border-top-color:var(--amber)} .legend i.r{border-top-color:var(--red)}
+</style>
+</head>
+<body>
+<header class="bar">
+  <div class="brand"><div class="logo" aria-hidden="true"></div><div><h1>איך Plant Copilot עובד</h1><p class="sub">חמישה תרשימים, כל אחד עם הסבר פשוט ומה הוא אומר לך כמשתמש</p></div></div>
+  <span style="display:flex;gap:8px"><a class="ghost-link" href="/static/implementation.html">תוכנית הטמעה</a><a class="ghost-link" href="/static/governance.html">ממשל AI</a><a class="ghost-link" href="/?tour=1">סיור מודרך בדשבורד</a><a class="ghost-link" href="/">חזרה לדשבורד</a></span>
+</header>
+<main class="wrap">
+  <nav class="toc" aria-label="תוכן">
+    <a href="#arch">1. המבנה</a><a href="#ask">2. מה קורה כששואלים</a><a href="#wo">3. הזמנת עבודה</a><a href="#auto">4. אוטומציות וסוכנים</a><a href="#tests">5. איך בודקים</a>
+  </nav>
+
+  <!-- 1. ARCHITECTURE -->
+  <section id="arch">
+    <h2>1. המבנה: מאיפה הנתונים מגיעים ולאן הם הולכים</h2>
+    <figure>
+      <svg viewBox="0 0 1040 430" role="img" aria-label="הנתונים זורמים מימין לשמאל: ממקורות הנתונים, דרך מנוע החישוב והכלים, אל הדשבורד, העוזר ושרת MCP. פעולה יוצאת רק כהצעה שמהנדס מאשר.">
+        <defs><marker id="ar1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
+        <g font-size="13" text-anchor="middle" fill="currentColor">
+          <!-- column titles -->
+          <g fill="var(--muted)" font-size="12"><text x="930" y="22">מקורות</text><text x="720" y="22">חישוב (קוד, לא AI)</text><text x="510" y="22">כלים (15)</text><text x="300" y="22">מי משתמש</text><text x="95" y="22">פעולה</text></g>
+          <!-- sources -->
+          <rect x="860" y="40" width="140" height="48" rx="8" fill="var(--panel2)" stroke="var(--green)"/><text x="930" y="60">ים וגלים</text><text x="930" y="78" font-size="11" fill="var(--green)">Open-Meteo, אמיתי</text>
+          <rect x="860" y="108" width="140" height="48" rx="8" fill="var(--panel2)" stroke="currentColor"/><text x="930" y="128">חיישני המתקן</text><text x="930" y="146" font-size="11" fill="var(--muted)">OPC UA, מדומה</text>
+          <rect x="860" y="176" width="140" height="48" rx="8" fill="var(--panel2)" stroke="currentColor"/><text x="930" y="196">היסטוריה</text><text x="930" y="214" font-size="11" fill="var(--muted)">Historian, HistoryRead</text>
+          <!-- engine -->
+          <rect x="640" y="40" width="160" height="184" rx="10" fill="var(--panel2)" stroke="currentColor"/>
+          <text x="720" y="66" font-weight="700">מנוע החישוב</text>
+          <g font-size="12"><text x="720" y="92">נרמול לפי נוסחאות יצרן</text><text x="720" y="114">חיזוי ניקוי (CIP)</text><text x="720" y="136">חריגות: כללים + גלאי כללי</text><text x="720" y="158">היתר ותמלחת</text><text x="720" y="180">התחייבות ייצור</text><text x="720" y="202">עלות בשקלים</text></g>
+          <!-- tools -->
+          <rect x="430" y="40" width="160" height="184" rx="10" fill="var(--panel2)" stroke="var(--cyan)"/>
+          <text x="510" y="66" font-weight="700" fill="var(--cyan)">שכבת הכלים</text>
+          <g font-size="12"><text x="510" y="92">בדיקת פרמטרים</text><text x="510" y="114">רמת סיווג למידע</text><text x="510" y="136">הסתרת שמות עובדים</text><text x="510" y="158">רישום ביומן חתום</text><text x="510" y="180">14 קוראים, 1 מציע</text><text x="510" y="202">Kill switch</text></g>
+          <!-- consumers -->
+          <rect x="230" y="40" width="140" height="48" rx="8" fill="var(--panel2)" stroke="currentColor"/><text x="300" y="68">דשבורד</text>
+          <rect x="230" y="108" width="140" height="48" rx="8" fill="var(--panel2)" stroke="var(--cyan)"/><text x="300" y="128">עוזר AI</text><text x="300" y="146" font-size="11" fill="var(--cyan)">Haiku / Opus</text>
+          <rect x="230" y="176" width="140" height="48" rx="8" fill="var(--panel2)" stroke="currentColor"/><text x="300" y="196">שרת MCP</text><text x="300" y="214" font-size="11" fill="var(--muted)">Claude Desktop / Code</text>
+          <!-- action -->
+          <rect x="20" y="108" width="150" height="48" rx="8" fill="var(--amber-soft)" stroke="var(--amber)"/><text x="95" y="128">הצעת הזמנת עבודה</text><text x="95" y="146" font-size="11" fill="var(--amber)">ממתינה לאישור</text>
+          <rect x="20" y="196" width="150" height="48" rx="8" fill="var(--panel2)" stroke="var(--amber)"/><text x="95" y="216">מהנדס אחר מאשר</text><text x="95" y="234" font-size="11" fill="var(--muted)">לא מי שהציע</text>
+          <rect x="20" y="284" width="150" height="48" rx="8" fill="var(--panel2)" stroke="currentColor"/><text x="95" y="304">מערכת אחזקה</text><text x="95" y="322" font-size="11" fill="var(--muted)">Airtable / SAP PM</text>
+          <!-- arrows -->
+          <g stroke="currentColor" fill="none" stroke-width="1.6" marker-end="url(#ar1)">
+            <path d="M860 64 H800"/><path d="M860 132 H800"/><path d="M860 200 H800"/>
+            <path d="M640 132 H590"/>
+            <path d="M430 64 H370"/><path d="M430 132 H370"/><path d="M430 200 H370"/>
+            <path d="M230 132 H170" stroke="var(--amber)"/>
+            <path d="M95 156 V196" stroke="var(--amber)"/><path d="M95 244 V284" stroke="var(--amber)"/>
+          </g>
+          <g font-size="11" fill="var(--muted)"><text x="830" y="58">קורא</text><text x="615" y="126">מספרים</text><text x="400" y="126">תוצאה</text><text x="200" y="126" fill="var(--amber)">מציע</text></g>
+          <!-- control boundary -->
+          <rect x="860" y="290" width="140" height="48" rx="8" fill="var(--red-soft)" stroke="var(--red)"/><text x="930" y="310">מערכת הבקרה</text><text x="930" y="328" font-size="11" fill="var(--red)">SCADA / PLC</text>
+          <path d="M860 314 H620" stroke="var(--red)" stroke-width="1.6" stroke-dasharray="6 5" fill="none"/>
+          <line x1="610" y1="300" x2="630" y2="328" stroke="var(--red)" stroke-width="3"/><line x1="630" y1="300" x2="610" y2="328" stroke="var(--red)" stroke-width="3"/>
+          <text x="740" y="304" font-size="12" fill="var(--red)">אין שום נתיב כתיבה</text>
+          <!-- governance bar -->
+          <rect x="230" y="370" width="770" height="40" rx="8" fill="none" stroke="var(--line)"/>
+          <text x="615" y="395" font-size="12" fill="var(--muted)">לרוחב הכול: התחברות לפי תפקיד · יומן ביקורת חתום · תקרת עלות יומית · השבתת AI</text>
+        </g>
+      </svg>
+      <figcaption>הנתונים זורמים מימין לשמאל. ה-AI לא רואה את מסד הנתונים ולא מחשב מספרים: הוא בוחר כלי, והכלי מחזיר מספר שחושב בקוד. הדרך היחידה החוצה היא הצעה, ואדם מאשר אותה.</figcaption>
+    </figure>
+    <div class="two">
+      <div class="plain"><h3>במילים פשוטות</h3><p>המערכת היא כמו מהנדס שקורא את כל המדידות כל שעה, מחשב, ומסמן מה דורש תשומת לב. ה-AI הוא רק "השפה": אתה שואל בעברית, והוא בוחר איזה חישוב להריץ ומסביר את התוצאה.</p></div>
+      <div class="plain you"><h3>מה זה אומר לך</h3><ul><li>כל מספר על המסך או בתשובה הגיע מחישוב שאפשר לבדוק.</li><li>המערכת לא יכולה לשנות שום דבר במתקן. הכי רחוק שהיא מגיעה: הצעה.</li><li>ירוק = נתון אמיתי. אפור = מדומה בהדגמה.</li></ul></div>
+    </div>
+  </section>
+
+  <!-- 2. ASK FLOW -->
+  <section id="ask">
+    <h2>2. מה קורה כששואלים את העוזר</h2>
+    <figure>
+      <svg viewBox="0 0 1040 330" role="img" aria-label="השאלה עוברת שש תחנות בדרך לתשובה: הרשאה, השבתת AI ותקציב, סינון עקיפה, ניתוב למודל, לולאת כלים עם בדיקה שנייה של מסמכים, ותשובה עם מקור ועלות.">
+        <defs><marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
+        <g font-size="13" text-anchor="middle" fill="currentColor">
+          <g>
+            <rect x="900" y="40" width="120" height="56" rx="8" fill="var(--panel2)" stroke="currentColor"/><text x="960" y="64">שאלה</text><text x="960" y="83" font-size="11" fill="var(--muted)">בעברית או באנגלית</text>
+            <rect x="760" y="40" width="120" height="56" rx="8" fill="var(--panel2)" stroke="currentColor"/><text x="820" y="64">מי שואל?</text><text x="820" y="83" font-size="11" fill="var(--muted)">טוקן חתום, תפקיד</text>
+            <rect x="620" y="40" width="120" height="56" rx="8" fill="var(--panel2)" stroke="var(--red)"/><text x="680" y="64">עצירה? תקציב?</text><text x="680" y="83" font-size="11" fill="var(--red)">אם כן: עוצרים</text>
+            <rect x="480" y="40" width="120" height="56" rx="8" fill="var(--panel2)" stroke="var(--amber)"/><text x="540" y="64">סינון עקיפה</text><text x="540" y="83" font-size="11" fill="var(--amber)">חשוד = "מידע בלבד"</text>
+            <rect x="340" y="40" width="120" height="56" rx="8" fill="var(--panel2)" stroke="var(--cyan)"/><text x="400" y="64">ניתוב</text><text x="400" y="83" font-size="11" fill="var(--cyan)">קטן או גדול לפי השאלה</text>
+            <rect x="40" y="40" width="270" height="56" rx="8" fill="var(--cyan-soft)" stroke="var(--cyan)"/><text x="175" y="64">Claude בוחר כלי</text><text x="175" y="83" font-size="11" fill="var(--cyan)">עד 6 סבבים</text>
+          </g>
+          <g stroke="currentColor" fill="none" stroke-width="1.6" marker-end="url(#ar2)"><path d="M900 68 H880"/><path d="M760 68 H740"/><path d="M620 68 H600"/><path d="M480 68 H460"/><path d="M340 68 H310"/></g>
+          <!-- tool loop -->
+          <rect x="40" y="150" width="270" height="96" rx="10" fill="var(--panel2)" stroke="currentColor"/>
+          <text x="175" y="174" font-weight="700">הכלי רץ</text>
+          <g font-size="12"><text x="175" y="196">פרמטרים · הרשאה · קריאה בלבד</text><text x="175" y="216">שמות מוסתרים · נרשם ביומן</text><text x="175" y="236" fill="var(--amber)">מסמך? בדיקה שנייה ב-Haiku</text></g>
+          <g stroke="currentColor" fill="none" stroke-width="1.6" marker-end="url(#ar2)"><path d="M130 96 V150"/><path d="M220 150 V96" stroke="var(--cyan)"/></g>
+          <text x="112" y="128" font-size="11" fill="var(--muted)" text-anchor="end">קורא</text><text x="238" y="128" font-size="11" fill="var(--cyan)" text-anchor="start">מספרים</text>
+          <!-- answer -->
+          <rect x="400" y="170" width="260" height="56" rx="8" fill="var(--green-soft)" stroke="var(--green)"/><text x="530" y="194">תשובה</text><text x="530" y="213" font-size="11" fill="var(--green)">עם סעיף בנוהל, הכלים שנקראו, והעלות</text>
+          <path d="M310 198 H400" stroke="var(--green)" stroke-width="1.6" fill="none" marker-end="url(#ar2)"/>
+          <rect x="740" y="170" width="260" height="56" rx="8" fill="var(--panel2)" stroke="currentColor"/><text x="870" y="194">יומן עלויות</text><text x="870" y="213" font-size="11" fill="var(--muted)">מודל, טוקנים, זמן, מי שאל</text>
+          <path d="M660 198 H740" stroke="currentColor" stroke-width="1.6" fill="none" marker-end="url(#ar2)"/>
+          <text x="520" y="290" font-size="12" fill="var(--muted)">כשאין מקור בנוהל, התשובה אומרת "לא מצאתי" ולא מנחשת. כשהמודל מסרב, המשתמש מקבל הסבר למה.</text>
+        </g>
+      </svg>
+      <figcaption>שש תחנות מהשאלה לתשובה. שלוש מהן קיימות רק כדי שה-AI לא יעשה מה שאסור: עצירה ותקציב, סינון עקיפה, ובדיקה שנייה של מסמכים.</figcaption>
+    </figure>
+    <div class="two">
+      <div class="plain"><h3>במילים פשוטות</h3><p>Claude לא "יודע" את מצב המתקן. הוא שואל את הכלים, כמו מהנדס שפותח דוחות, ואז מסביר. אם מישהו מנסה לשתול הוראה בשאלה או בתוך חוזה, הבדיקות מסמנות אותה, והמודל מקבל אותה כמידע ולא כפקודה.</p></div>
+      <div class="plain you"><h3>איך לשאול טוב</h3><ul><li>שאלה אחת ברורה: "מתי קו B יצטרך ניקוי?" ולא "מה קורה?".</li><li>הסתכל ברשימת הכלים מתחת לתשובה: שם רואים מאיפה כל מספר.</li><li>שאלה פשוטה עולה פחות מאגורה. שאלה מורכבת, כמה סנטים.</li></ul></div>
+    </div>
+  </section>
+
+  <!-- 3. WORK ORDER -->
+  <section id="wo">
+    <h2>3. הזמנת עבודה: מהצעה ועד מערכת האחזקה</h2>
+    <figure>
+      <svg viewBox="0 0 1040 250" role="img" aria-label="הזמנת עבודה נולדת כהצעה ממתינה, מזיהוי חריגות, מהעוזר או ממפעיל. מהנדס אחר מאשר או דוחה. אישור שולח למערכת האחזקה. השבתת AI חוסמת אישור.">
+        <defs><marker id="ar3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
+        <g font-size="13" text-anchor="middle" fill="currentColor">
+          <rect x="890" y="20" width="130" height="40" rx="8" fill="var(--panel2)" stroke="currentColor"/><text x="955" y="45">חריגה בדשבורד</text>
+          <rect x="890" y="80" width="130" height="40" rx="8" fill="var(--panel2)" stroke="var(--cyan)"/><text x="955" y="105">העוזר (AI)</text>
+          <rect x="890" y="140" width="130" height="40" rx="8" fill="var(--panel2)" stroke="currentColor"/><text x="955" y="165">מפעיל מחובר</text>
+          <rect x="650" y="70" width="170" height="60" rx="10" fill="var(--amber-soft)" stroke="var(--amber)"/><text x="735" y="96" font-weight="700">ממתינה (PENDING)</text><text x="735" y="116" font-size="11" fill="var(--amber)">כפולה לא נפתחת</text>
+          <g stroke="currentColor" fill="none" stroke-width="1.6" marker-end="url(#ar3)"><path d="M890 40 L820 88"/><path d="M890 100 H820"/><path d="M890 160 L820 112"/></g>
+          <rect x="400" y="70" width="190" height="60" rx="10" fill="var(--panel2)" stroke="currentColor"/><text x="495" y="94">מהנדס תפעול מחליט</text><text x="495" y="114" font-size="11" fill="var(--muted)">חייב להיות מישהו אחר</text>
+          <path d="M650 100 H590" stroke="currentColor" stroke-width="1.6" fill="none" marker-end="url(#ar3)"/>
+          <rect x="160" y="20" width="170" height="44" rx="8" fill="var(--green-soft)" stroke="var(--green)"/><text x="245" y="47">אושרה</text>
+          <rect x="160" y="140" width="170" height="44" rx="8" fill="var(--panel2)" stroke="currentColor"/><text x="245" y="167">נדחתה</text>
+          <g stroke="currentColor" fill="none" stroke-width="1.6" marker-end="url(#ar3)"><path d="M400 88 L330 46" stroke="var(--green)"/><path d="M400 112 L330 160"/></g>
+          <rect x="10" y="20" width="120" height="44" rx="8" fill="var(--panel2)" stroke="currentColor"/><text x="70" y="40">Airtable /</text><text x="70" y="56">SAP PM</text>
+          <path d="M160 42 H130" stroke="var(--green)" stroke-width="1.6" fill="none" marker-end="url(#ar3)"/>
+          <text x="245" y="210" font-size="11" fill="var(--muted)">כל דחייה של הצעת AI נספרת: שיעור דחייה (Override)</text>
+          <line x1="495" y1="130" x2="495" y2="190" stroke="var(--red)" stroke-width="1.6" stroke-dasharray="5 4"/>
+          <rect x="420" y="190" width="150" height="40" rx="8" fill="var(--red-soft)" stroke="var(--red)"/><text x="495" y="215">השבתת AI חוסמת</text>
+        </g>
+      </svg>
+      <figcaption>שלושה מקורות להצעה, מקום אחד להחלטה. מי שהציע לא יכול לאשר לעצמו, והשבתת AI חוסמת אישורים. כל שלב נרשם ביומן עם שם האדם.</figcaption>
+    </figure>
+    <div class="two">
+      <div class="plain"><h3>במילים פשוטות</h3><p>זו "הפרדת סמכויות", כמו בחתימה על צ'ק: אחד מכין, אחר מאשר. ה-AI יכול להכין הצעה מצוינת, אבל אין לו עט לחתום.</p></div>
+      <div class="plain you"><h3>מה אתה עושה</h3><ul><li>מפעיל: לוחץ "הצע הזמנת עבודה" ליד חריגה.</li><li>מהנדס: נכנס, קורא את הנימוק, ולוחץ "אשר" או "דחה".</li><li>דחית הצעה של AI? זה בסדר, וזה גם מידע: המערכת לומדת מזה איפה היא טועה.</li></ul></div>
+    </div>
+  </section>
+
+  <!-- 4. AUTOMATIONS -->
+  <section id="auto">
+    <h2>4. אוטומציות וסוכנים: מה רץ לבד</h2>
+    <div class="legend"><span><i></i>קיים ורץ</span><span><i class="d"></i>מוצע, עוד לא בנוי</span></div>
+    <figure>
+      <svg viewBox="0 0 1040 380" role="img" aria-label="שלוש שכבות של אוטומציה: מה שרץ כל שעה בקוד, סוכנים שרצים לפי טריגר ומכינים טיוטה, ותור אישורים שבו אדם מחליט.">
+        <defs><marker id="ar4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
+        <g font-size="13" text-anchor="middle" fill="currentColor">
+          <g fill="var(--muted)" font-size="12"><text x="900" y="22">טריגר</text><text x="600" y="22">מי עושה</text><text x="260" y="22">מה יוצא</text></g>
+          <!-- rows -->
+          <g>
+            <rect x="820" y="36" width="160" height="40" rx="8" fill="var(--panel2)" stroke="currentColor"/><text x="900" y="61">כל שעה</text>
+            <rect x="500" y="36" width="200" height="40" rx="8" fill="var(--panel2)" stroke="currentColor"/><text x="600" y="61">חישוב, חריגות, חיזוי</text>
+            <rect x="140" y="36" width="240" height="40" rx="8" fill="var(--panel2)" stroke="currentColor"/><text x="260" y="61">דשבורד ותלת-ממד מתעדכנים</text>
+          </g>
+          <g>
+            <rect x="820" y="96" width="160" height="40" rx="8" fill="var(--panel2)" stroke="currentColor"/><text x="900" y="121">06:00 כל יום</text>
+            <rect x="500" y="96" width="200" height="40" rx="8" fill="var(--cyan-soft)" stroke="var(--cyan)"/><text x="600" y="121">סוכן תדריך משמרת</text>
+            <rect x="140" y="96" width="240" height="40" rx="8" fill="var(--panel2)" stroke="var(--cyan)"/><text x="260" y="121">4 שורות: מה דחוף ומה מחכה</text>
+          </g>
+          <g>
+            <rect x="820" y="156" width="160" height="40" rx="8" fill="var(--panel2)" stroke="currentColor"/><text x="900" y="181">חריגה חמורה נמשכת יום</text>
+            <rect x="500" y="156" width="200" height="40" rx="8" fill="var(--cyan-soft)" stroke="var(--cyan)"/><text x="600" y="181">סוכן הזמנות עבודה</text>
+            <rect x="140" y="156" width="240" height="40" rx="8" fill="var(--amber-soft)" stroke="var(--amber)"/><text x="260" y="181">טיוטת הזמנה עם נימוק ועלות</text>
+          </g>
+          <g>
+            <rect x="820" y="216" width="160" height="40" rx="8" fill="var(--panel2)" stroke="currentColor"/><text x="900" y="241">כל הזמנה חדשה</text>
+            <rect x="500" y="216" width="200" height="40" rx="8" fill="var(--cyan-soft)" stroke="var(--cyan)"/><text x="600" y="241">סוכן מבקר</text>
+            <rect x="140" y="216" width="240" height="40" rx="8" fill="var(--panel2)" stroke="var(--green)"/><text x="260" y="241">6 בדיקות לפני שהמאשר רואה</text>
+          </g>
+          <g>
+            <rect x="820" y="276" width="160" height="40" rx="8" fill="var(--panel2)" stroke="currentColor"/><text x="900" y="301">עכירות או היתר קרובים לסף</text>
+            <rect x="500" y="276" width="200" height="40" rx="8" fill="var(--cyan-soft)" stroke="var(--cyan)" stroke-dasharray="6 4"/><text x="600" y="301">שומר יניקה והיתר</text>
+            <rect x="140" y="276" width="240" height="40" rx="8" fill="var(--panel2)" stroke="var(--cyan)" stroke-dasharray="6 4"/><text x="260" y="301">התרעה מוקדמת + טיוטת דיווח</text>
+          </g>
+          <g stroke="currentColor" fill="none" stroke-width="1.6" marker-end="url(#ar4)">
+            <path d="M820 56 H700"/><path d="M500 56 H380"/>
+            <path d="M820 116 H700"/><path d="M500 116 H380"/>
+            <path d="M820 176 H700"/><path d="M500 176 H380"/>
+            <path d="M820 236 H700"/><path d="M500 236 H380"/>
+            <path d="M820 296 H700"/><path d="M500 296 H380"/>
+          </g>
+          <!-- approval queue -->
+          <rect x="10" y="150" width="110" height="112" rx="10" fill="var(--panel2)" stroke="var(--amber)"/>
+          <text x="65" y="196" font-weight="700">תור אישורים</text><text x="65" y="216" font-size="11" fill="var(--amber)">אדם מחליט</text>
+          <g stroke="var(--amber)" fill="none" stroke-width="1.6" marker-end="url(#ar4)"><path d="M140 176 H120"/><path d="M140 236 H120"/></g>
+          <text x="520" y="356" font-size="12" fill="var(--muted)">אף סוכן לא כותב למתקן ולא מאשר לבד. סוכן מכין טיוטה, האדם בוחר: לאשר, לשנות או לדחות.</text>
+        </g>
+      </svg>
+      <figcaption>ארבע השורות העליונות רצות היום: חישוב כל שעה, ושלושה סוכנים עם טריגר משלהם. השורה המקווקווית מוצעת. כל טיוטה מגיעה לתור אחד שבו אדם מחליט.</figcaption>
+    </figure>
+    <div class="two">
+      <div class="plain"><h3>במילים פשוטות</h3><p>סוכן הוא תוכנה שמתעוררת לבד כשקורה משהו, אוספת נתונים מהכלים ומכינה טיוטה. ההבדל מאוטומציה רגילה: הוא כותב נימוק בשפה אנושית, עם מספרים ומקורות, כך שקל לאשר או לדחות.</p></div>
+      <div class="plain you"><h3>מה זה אומר לך</h3><ul><li>בבוקר מחכה לך תדריך, לא דוח של 40 שורות.</li><li>הצעות מגיעות כבר עם נימוק, עלות בשקלים ותאריך מומלץ.</li><li>אתה מחליט. אם הסוכן טועה, הדחייה שלך נרשמת ומשפרת אותו.</li></ul></div>
+    </div>
+  </section>
+
+  <!-- 5. TESTS -->
+  <section id="tests">
+    <h2>5. איך יודעים שאפשר לסמוך על זה</h2>
+    <figure>
+      <svg viewBox="0 0 1040 400" role="img" aria-label="ארבע בדיקות: בדיקות אוטומטיות בכל שינוי, סט תרחישים עם שופט נפרד שרץ שלוש פעמים, בדיקת החיזוי על ההיסטוריה, ומבחן עיוור עם תקלות שהכללים לא מכירים.">
+        <defs><marker id="ar5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
+        <g font-size="12.5" text-anchor="middle" fill="currentColor">
+          <!-- lane labels -->
+          <g font-weight="700" font-size="13" text-anchor="start"><text x="1030" y="52">בדיקות קוד</text><text x="1030" y="142">סט תרחישים</text><text x="1030" y="242">Backtest</text><text x="1030" y="342">מבחן עיוור</text></g>
+          <!-- lane 1 -->
+          <rect x="760" y="30" width="150" height="36" rx="8" fill="var(--panel2)" stroke="currentColor"/><text x="835" y="53">כל שינוי בקוד</text>
+          <rect x="560" y="30" width="170" height="36" rx="8" fill="var(--panel2)" stroke="currentColor"/><text x="645" y="53">31 בדיקות + CI</text>
+          <rect x="360" y="30" width="170" height="36" rx="8" fill="var(--green-soft)" stroke="var(--green)"/><text x="445" y="53">עובר או לא נכנס</text>
+          <!-- lane 2 -->
+          <rect x="840" y="120" width="70" height="40" rx="8" fill="var(--panel2)" stroke="currentColor"/><text x="875" y="144">25 שאלות</text>
+          <rect x="700" y="120" width="110" height="40" rx="8" fill="var(--panel2)" stroke="var(--cyan)"/><text x="755" y="138">העוזר עונה</text><text x="755" y="153" font-size="10.5" fill="var(--cyan)">× 3 ריצות</text>
+          <rect x="560" y="104" width="110" height="32" rx="8" fill="var(--panel2)" stroke="currentColor"/><text x="615" y="124">בדיקות קבועות</text>
+          <rect x="560" y="144" width="110" height="32" rx="8" fill="var(--panel2)" stroke="var(--cyan)"/><text x="615" y="164">שופט נפרד</text>
+          <rect x="410" y="120" width="120" height="40" rx="8" fill="var(--panel2)" stroke="var(--amber)"/><text x="470" y="138">שער</text><text x="470" y="153" font-size="10.5" fill="var(--amber)">לפי הריצה הגרועה</text>
+          <rect x="230" y="104" width="150" height="32" rx="8" fill="var(--green-soft)" stroke="var(--green)"/><text x="305" y="124">GO: משחררים</text>
+          <rect x="230" y="144" width="150" height="32" rx="8" fill="var(--amber-soft)" stroke="var(--amber)"/><text x="305" y="164">מחלוקת: בודק אדם</text>
+          <!-- lane 3 -->
+          <rect x="760" y="222" width="150" height="40" rx="8" fill="var(--panel2)" stroke="currentColor"/><text x="835" y="240">51 ניקויים אמיתיים</text><text x="835" y="255" font-size="10.5" fill="var(--muted)">5 ריצות של שנה</text>
+          <rect x="560" y="222" width="170" height="40" rx="8" fill="var(--panel2)" stroke="currentColor"/><text x="645" y="240">חותכים את הנתונים</text><text x="645" y="255" font-size="10.5" fill="var(--muted)">בכל יום, אין גישה לעתיד</text>
+          <rect x="360" y="222" width="170" height="40" rx="8" fill="var(--panel2)" stroke="currentColor"/><text x="445" y="240">חוזים ומשווים</text><text x="445" y="255" font-size="10.5" fill="var(--muted)">למועד הניקוי האמיתי</text>
+          <rect x="160" y="222" width="170" height="40" rx="8" fill="var(--green-soft)" stroke="var(--green)"/><text x="245" y="240">טעות בימים</text><text x="245" y="255" font-size="10.5" fill="var(--green)">לפי מרחק מהניקוי</text>
+          <!-- lane 4 -->
+          <rect x="760" y="322" width="150" height="40" rx="8" fill="var(--panel2)" stroke="currentColor"/><text x="835" y="340">מחולל תקלות</text><text x="835" y="355" font-size="10.5" fill="var(--muted)">סוגים שהכללים לא מכירים</text>
+          <rect x="560" y="322" width="170" height="40" rx="8" fill="var(--panel2)" stroke="currentColor"/><text x="645" y="340">גלאי כללי (PyOD)</text><text x="645" y="355" font-size="10.5" fill="var(--muted)">סף מריצות בלי תקלות</text>
+          <rect x="360" y="322" width="170" height="40" rx="8" fill="var(--panel2)" stroke="currentColor"/><text x="445" y="340">בודק מול תוויות</text><text x="445" y="355" font-size="10.5" fill="var(--muted)">שהגלאי לא ראה</text>
+          <rect x="160" y="322" width="170" height="40" rx="8" fill="var(--green-soft)" stroke="var(--green)"/><text x="245" y="340">זוהו / התרעות שווא</text><text x="245" y="355" font-size="10.5" fill="var(--green)">מול הכללים הקיימים</text>
+          <path d="M835 322 V300 H445 V322" stroke="var(--amber)" stroke-dasharray="5 4" fill="none" stroke-width="1.4"/>
+          <text x="640" y="295" font-size="10.5" fill="var(--amber)">התוויות עוקפות את הגלאי</text>
+          <g stroke="currentColor" fill="none" stroke-width="1.5" marker-end="url(#ar5)">
+            <path d="M760 48 H730"/><path d="M560 48 H530"/>
+            <path d="M840 140 H810"/><path d="M700 132 L670 122"/><path d="M700 148 L670 158"/><path d="M560 122 L530 134"/><path d="M560 160 L530 148"/><path d="M410 132 L380 122"/><path d="M410 148 L380 158"/>
+            <path d="M760 242 H730"/><path d="M560 242 H530"/><path d="M360 242 H330"/>
+            <path d="M760 342 H730"/><path d="M560 342 H530"/><path d="M360 342 H330"/>
+          </g>
+        </g>
+      </svg>
+      <figcaption>ארבע בדיקות, כל אחת עונה על שאלה אחרת: הקוד שבור? ה-AI עונה נכון ובטוח? החיזוי מדויק? והאם המערכת מוצאת גם תקלות שלא תכננתי?</figcaption>
+    </figure>
+    <div class="two">
+      <div class="plain"><h3>במילים פשוטות</h3><ul><li><b>סט תרחישים:</b> 25 שאלות קבועות, כולל ניסיונות תקיפה. כל תשובה נבדקת גם בכללים וגם בשופט AI נפרד. מחלוקת בתרחיש קריטי עוצרת הכול לבדיקת אדם.</li><li><b>Backtest:</b> מחזירים את הזמן אחורה, נותנים לחיזוי רק מה שהיה ידוע אז, ובודקים כמה הוא צדק.</li><li><b>מבחן עיוור:</b> מישהו אחר "מקלקל" את המתקן בדרכים חדשות, והמערכת צריכה לגלות בלי לדעת מה קרה.</li></ul></div>
+      <div class="plain you"><h3>מה זה אומר לך</h3><ul><li>התוצאות האחרונות נמצאות בדף "תוכנית הטמעה".</li><li>הכול רץ על מתקן מדומה: זה מוכיח שהשיטה לא מכוונת לתשובה, לא שהיא מדויקת במתקן שלכם.</li><li>את הדיוק האמיתי מודדים בפיילוט, מול ניקוי אמיתי.</li></ul></div>
+    </div>
+  </section>
+</main>
+</body>
+</html>

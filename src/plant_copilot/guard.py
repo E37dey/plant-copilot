@@ -72,6 +72,22 @@ def status() -> dict:
         return {"killed": False, "killed_by": None, "killed_at": None}
 
 
+# Service identities of the agents and the only tools each may call (least privilege).
+# The drafter is the only one that can propose; nothing can approve.
+AGENT_SCOPES = {
+    "shift_briefer": {"plant_status", "anomalies", "fouling_forecast", "permit_check"},
+    "wo_drafter": {"anomalies", "propose_work_order"},
+    "wo_critic": {"anomalies", "fouling_forecast"},
+}
+
+
+def agent_may(caller: str, tool: str) -> bool:
+    """True unless the caller is an agent and the tool is outside its scope."""
+    if not caller.startswith("agent:"):
+        return True
+    return tool in AGENT_SCOPES.get(caller.split(":", 2)[1], set())
+
+
 def killed() -> bool:
     return bool(status().get("killed"))
 
@@ -91,7 +107,12 @@ def asks(today_only: bool = False) -> list[dict]:
     p = ASK_LOG()
     if not p.exists():
         return []
-    out = [json.loads(x) for x in p.read_text(encoding="utf-8").splitlines() if x.strip()]
+    out = []
+    for x in p.read_text(encoding="utf-8").splitlines():
+        try:
+            out.append(json.loads(x))
+        except ValueError:  # a line another process is still writing
+            continue
     if today_only:
         d = time.strftime("%Y-%m-%d")
         out = [r for r in out if r.get("ts", "").startswith(d)]

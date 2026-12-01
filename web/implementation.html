@@ -33,13 +33,16 @@ table.t th{font:500 .75rem var(--mono);color:var(--muted)}
 <body>
 <header class="bar">
   <div class="brand"><span class="logo" aria-hidden="true"></span><div><h1>תוכנית הטמעה</h1><p class="sub">Plant Copilot · לפי שיטת מיפוי, MVP ו-Trusted AI</p></div></div>
-  <a class="ghost-link" href="/">חזרה לדשבורד</a>
+  <span style="display:flex;gap:8px"><a class="ghost-link" href="/static/architecture.html">איך זה עובד</a><a class="ghost-link" href="/">חזרה לדשבורד</a></span>
 </header>
 <main id="m"><p class="muted">טוען...</p></main>
 <script>
 (async () => {
   const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  const d = await fetch("/api/implementation").then(r => r.json());
+  let tok = null; try { tok = sessionStorage.getItem("pc_token"); } catch (e) { /* private mode */ }
+  const res = await fetch("/api/implementation", { headers: tok ? { Authorization: "Bearer " + tok } : {} });
+  if (!res.ok) { document.getElementById("m").innerHTML = '<p class="muted">הדף פתוח למשתמשים מחוברים. <a class="ghost-link" href="/">להתחברות בדשבורד</a></p>'; return; }
+  const d = await res.json();
   const a = d.as_is, fr = new Set(a.frictions.map(f => f.step));
   const total = a.steps.reduce((s, x) => s + x.exec + x.wait, 0);
   const ft = a.frictions.reduce((s, f) => { const st = a.steps.find(x => x.n === f.step); return s + (st.exec + st.wait) * f.pct / 100; }, 0);

@@ -1,0 +1,84 @@
+{
+ "_note": "מסמך סינתטי להדגמה, לא מסמך של מתקן אמיתי",
+ "documents": [
+  {
+   "id": "DS-HPP-101",
+   "title": "גיליון נתונים: משאבות לחץ גבוה P-101 ו-P-102",
+   "doc_type": "datasheet",
+   "tags": [
+    "P-101",
+    "P-102"
+   ],
+   "level": "internal",
+   "revision": "C",
+   "date": "2026-03-12",
+   "language": "he+en",
+   "file": "DS-HPP-101.pdf",
+   "synthetic": true
+  },
+  {
+   "id": "SPEC-MEM-SW440",
+   "title": "מפרט אלמנט ממברנה SWRO בקוטר 8 אינץ', דגם SWX-440",
+   "doc_type": "spec",
+   "tags": [
+    "RO-A",
+    "RO-B"
+   ],
+   "level": "public",
+   "revision": "B",
+   "date": "2025-11-04",
+   "language": "en+he",
+   "file": "SPEC-MEM-SW440.pdf",
+   "synthetic": true
+  },
+  {
+   "id": "MP-HPP-01",
+   "title": "נוהל אחזקה: משאבות לחץ גבוה P-101 ו-P-102",
+   "doc_type": "procedure",
+   "tags": [
+    "P-101",
+    "P-102"
+   ],
+   "level": "internal",
+   "revision": "4",
+   "date": "2026-06-30",
+   "language": "he",
+   "file": "MP-HPP-01.pdf",
+   "synthetic": true
+  },
+  {
+   "id": "OP-ERD-PT-02",
+   "title": "נוהל הפעלה: התקן השבת אנרגיה (ERD) וטיפול מקדים",
+   "doc_type": "procedure",
+   "tags": [
+    "ERD-A",
+    "ERD-B",
+    "PT",
+    "INTAKE"
+   ],
+   "level": "internal",
+   "revision": "2",
+   "date": "2026-02-18",
+   "language": "he",
+   "file": "OP-ERD-PT-02.pdf",
+   "synthetic": true
+  },
+  {
+   "id": "CT-SVC-2026",
+   "title": "סיכום חוזה שירות: משאבות לחץ גבוה ו-ERD",
+   "doc_type": "contract",
+   "tags": [
+    "P-101",
+    "P-102",
+    "ERD-A",
+    "ERD-B"
+   ],
+   "level": "confidential",
+   "revision": "1",
+   "date": "2026-01-05",
+   "language": "he",
+   "file": "CT-SVC-2026.pdf",
+   "synthetic": true
+  }
+ ]
+}
