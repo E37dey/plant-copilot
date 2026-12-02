@@ -1,5 +1,5 @@
 {
- "_note": "Fictional demo data. Supplier names are invented. Prices are order-of-magnitude for 8-inch, 400 to 440 ft² SWRO elements (about 2,700 to 3,400 ILS each); check current quotes before quoting them.",
+ "_note": "Fictional demo data. Supplier names are invented. Prices are order-of-magnitude for 8-inch, 400 to 440 ft² SWRO elements (about 2,700 to 3,400 ILS each); check current quotes before quoting them. The three contracts (CTR-OM-2026-07 service, CTR-CH-2026-12 chemicals supply, CTR-SW-2026-04 SaaS) and the playbook are synthetic, written for this demo; counterparties are invented. Each clause carries its text and a value entered by hand next to it (hours, days, percent or a code) that the rule engine checks; nothing is extracted from a real contract file.",
  "rfqs": [
   {
    "id": "RFQ-2026-031",
@@ -74,6 +74,10 @@
    "id": "CTR-OM-2026-07",
    "title": "הסכם שירות ואחזקה למשאבות לחץ גבוה",
    "counterparty": "פאמפ-סרוויס הנדסה בע\"מ",
+   "kind": "service",
+   "kind_he": "שירות ואחזקה",
+   "short": "שירות משאבות",
+   "synthetic": true,
    "clauses": [
     {
      "id": "4.1",
@@ -97,7 +101,7 @@
      "id": "7.3",
      "topic": "penalty",
      "text": "לא נקבע פיצוי מוסכם בגין איחור בהגעה.",
-     "value": 0
+     "value": "none"
     },
     {
      "id": "9.1",
@@ -118,39 +122,348 @@
      "value": null
     }
    ]
+  },
+  {
+   "id": "CTR-CH-2026-12",
+   "title": "הסכם אספקת כימיקלים לטיפול מקדים ולניקוי ממברנות",
+   "counterparty": "כימו-ים אספקה טכנית בע\"מ",
+   "kind": "supply",
+   "kind_he": "אספקה",
+   "short": "אספקת כימיקלים",
+   "synthetic": true,
+   "clauses": [
+    {
+     "id": "3.2",
+     "topic": "delivery_time",
+     "text": "האספקה תתבצע תוך 14 ימים מקבלת הזמנה.",
+     "value": 14
+    },
+    {
+     "id": "3.5",
+     "topic": "quality_cert",
+     "text": "כל משלוח ילווה בתעודת אנליזה (CoA) של האצווה, לפני הפריקה באתר.",
+     "value": "per_batch"
+    },
+    {
+     "id": "4.1",
+     "topic": "price_change",
+     "text": "הספק רשאי לעדכן את מחירי היחידה בהודעה בכתב של 30 ימים מראש.",
+     "value": "unilateral"
+    },
+    {
+     "id": "5.3",
+     "topic": "liability_cap",
+     "text": "אחריות הספק תוגבל לסכום שלא יפחת מ-100% מערך ההסכם השנתי.",
+     "value": 100
+    },
+    {
+     "id": "6.1",
+     "topic": "payment_terms",
+     "text": "התשלום יבוצע בתנאי שוטף+60.",
+     "value": 60
+    },
+    {
+     "id": "7.2",
+     "topic": "penalty",
+     "text": "על כל יום איחור באספקה ישלם הספק פיצוי מוסכם של 0.5% מערך ההזמנה.",
+     "value": "exists"
+    },
+    {
+     "id": "9.1",
+     "topic": "termination",
+     "text": "כל צד רשאי לסיים את ההסכם בהודעה מוקדמת של 30 ימים.",
+     "value": 30
+    },
+    {
+     "id": "12.1",
+     "topic": "force_majeure",
+     "text": "כוח עליון יכלול גם מחסור בחומרי גלם אצל יצרן המקור או עיכוב בנמל.",
+     "value": null
+    }
+   ]
+  },
+  {
+   "id": "CTR-SW-2026-04",
+   "title": "הסכם SaaS למערכת ניהול אחזקה בענן",
+   "counterparty": "ענן-שדה מערכות בע\"מ",
+   "kind": "saas",
+   "kind_he": "תוכנה כשירות (SaaS)",
+   "short": "מערכת אחזקה בענן",
+   "synthetic": true,
+   "clauses": [
+    {
+     "id": "2.3",
+     "topic": "data_location",
+     "text": "נתוני הלקוח יאוחסנו במרכזי נתונים בישראל או באיחוד האירופי, לפי בחירת הספק.",
+     "value": "il_or_eu"
+    },
+    {
+     "id": "3.1",
+     "topic": "data_use",
+     "text": "הספק רשאי להשתמש בנתוני הלקוח, בצורה מצרפית, לשיפור השירות ולאימון מודלים.",
+     "value": "model_training"
+    },
+    {
+     "id": "4.2",
+     "topic": "breach_notice",
+     "text": "הספק יודיע ללקוח על אירוע אבטחת מידע תוך 7 ימים מגילויו.",
+     "value": 7
+    },
+    {
+     "id": "5.1",
+     "topic": "confidentiality",
+     "text": "חובת הסודיות תחול במשך תקופת ההסכם ו-5 שנים לאחר סיומו.",
+     "value": 5
+    },
+    {
+     "id": "6.4",
+     "topic": "data_return",
+     "text": "בסיום ההסכם יחזיר הספק את נתוני הלקוח בפורמט פתוח, וימחק אותם תוך 30 ימים מאישור הלקוח שההחזרה התקבלה, עם אישור מחיקה בכתב.",
+     "value": 30
+    },
+    {
+     "id": "7.2",
+     "topic": "data_access",
+     "text": "המערכת תקבל נתוני תפעול דרך שער חד-כיווני מה-Historian, בלי גישה למערכת הבקרה.",
+     "value": "one_way_gateway"
+    },
+    {
+     "id": "8.1",
+     "topic": "liability_cap",
+     "text": "אחריות הספק מוגבלת לדמי המנוי של שלושת החודשים שקדמו לאירוע (25% מערך ההסכם השנתי).",
+     "value": 25
+    },
+    {
+     "id": "9.3",
+     "topic": "payment_terms",
+     "text": "דמי המנוי ישולמו בתנאי שוטף+45.",
+     "value": 45
+    },
+    {
+     "id": "10.1",
+     "topic": "termination",
+     "text": "הספק רשאי לסיים את ההסכם בהודעה מוקדמת של 30 ימים.",
+     "value": 30
+    },
+    {
+     "id": "14.2",
+     "topic": "governing_law",
+     "text": "על ההסכם יחול דין זר, וסמכות השיפוט הבלעדית לבתי המשפט במדינת מושבו של הספק.",
+     "value": null
+    }
+   ]
   }
  ],
  "playbook": {
   "response_time": {
    "max": 24,
    "unit": "שעות",
-   "why": "משאבת לחץ גבוה מושבתת עוצרת קו שלם"
+   "why": "משאבת לחץ גבוה מושבתת עוצרת קו שלם",
+   "topic_he": "זמן תגובה",
+   "applies_to": [
+    "service"
+   ],
+   "proposed": "הספק יגיע לאתר תוך {limit} שעות לכל היותר מקבלת קריאת שירות."
   },
   "liability_cap": {
    "min": 100,
    "unit": "% מערך ההסכם",
-   "why": "נזק לממברנות או השבתה יכולים לעלות יותר מההסכם כולו"
+   "why": "נזק לממברנות או השבתה יכולים לעלות יותר מההסכם כולו",
+   "why_by_kind": {
+    "saas": "דליפת נתונים או השבתה של המערכת יכולות לעלות יותר מההסכם כולו"
+   },
+   "topic_he": "תקרת אחריות",
+   "applies_to": [
+    "service",
+    "supply",
+    "saas"
+   ],
+   "proposed": "אחריות הספק תוגבל לסכום שלא יפחת מ-{limit}% מערך ההסכם השנתי."
   },
   "payment_terms": {
    "min": 45,
    "unit": "ימים",
-   "why": "מדיניות הכספים: שוטף+45 לפחות"
+   "why": "מדיניות הכספים: שוטף+45 לפחות",
+   "topic_he": "תנאי תשלום",
+   "applies_to": [
+    "service",
+    "supply",
+    "saas"
+   ],
+   "proposed": "התשלום יבוצע בתנאי שוטף+{limit}."
   },
   "penalty": {
-   "min": 1,
-   "unit": "פיצוי מוסכם",
-   "why": "בלי פיצוי מוסכם אין תמריץ לעמוד בזמני תגובה"
+   "allowed": [
+    "exists"
+   ],
+   "labels": {
+    "exists": "יש פיצוי מוסכם",
+    "none": "אין פיצוי מוסכם"
+   },
+   "policy_he": "חובה",
+   "rule_he": "חובה: פיצוי מוסכם בגין איחור",
+   "why": "בלי פיצוי מוסכם אין תמריץ לעמוד בזמני תגובה",
+   "why_by_kind": {
+    "supply": "בלי פיצוי מוסכם אין תמריץ לעמוד בזמני אספקה",
+    "saas": "בלי פיצוי מוסכם אין תמריץ לעמוד ברמת הזמינות של המערכת"
+   },
+   "topic_he": "פיצוי מוסכם",
+   "applies_to": [
+    "service",
+    "supply",
+    "saas"
+   ],
+   "proposed": "בגין כל יום איחור ישלם הספק פיצוי מוסכם של [להשלמה]% מערך ההזמנה, עד תקרה של [להשלמה]%."
   },
   "termination": {
    "min": 60,
    "unit": "ימים",
-   "why": "צריך זמן להחליף ספק בלי להשאיר את המתקן בלי שירות"
+   "why": "צריך זמן להחליף ספק בלי להשאיר את המתקן בלי שירות",
+   "why_by_kind": {
+    "supply": "צריך זמן להחליף ספק בלי להישאר בלי כימיקלים",
+    "saas": "צריך זמן להעביר את הנתונים ולהחליף מערכת בלי לעצור את האחזקה"
+   },
+   "topic_he": "סיום הסכם",
+   "applies_to": [
+    "service",
+    "supply",
+    "saas"
+   ],
+   "proposed": "כל צד רשאי לסיים את ההסכם בהודעה מוקדמת של {limit} ימים לפחות."
   },
   "data_access": {
    "forbidden": [
     "remote_scada"
    ],
-   "why": "גישה מרחוק לבקרה מנוגדת למדיניות אבטחת התשתית הקריטית (OM-7.1)"
+   "labels": {
+    "remote_scada": "גישה מרחוק למערכת הבקרה",
+    "one_way_gateway": "שער חד-כיווני, בלי גישה לבקרה"
+   },
+   "why": "גישה מרחוק לבקרה מנוגדת למדיניות אבטחת התשתית הקריטית (OM-7.1)",
+   "topic_he": "גישה למערכות",
+   "rule_he": "אסור: גישה מרחוק לבקרה",
+   "applies_to": [
+    "service",
+    "saas"
+   ],
+   "proposed": "לספק לא תינתן גישה מרחוק למערכת הבקרה. נתונים לאבחון יועברו דרך שער חד-כיווני."
+  },
+  "delivery_time": {
+   "max": 7,
+   "unit": "ימים",
+   "why": "בלי מלאי של כימיקל לטיפול מקדים או לניקוי אין מינון, והקו נפגע",
+   "topic_he": "זמן אספקה",
+   "applies_to": [
+    "supply"
+   ],
+   "proposed": "האספקה תתבצע תוך {limit} ימים לכל היותר מקבלת הזמנה."
+  },
+  "quality_cert": {
+   "allowed": [
+    "per_batch"
+   ],
+   "labels": {
+    "per_batch": "תעודת אנליזה לכל אצווה",
+    "on_request": "תעודת אנליזה לפי בקשה",
+    "none": "בלי תעודת אנליזה"
+   },
+   "why": "כימיקל שלא עומד בתקן פוגע בממברנות ובאיכות המים",
+   "topic_he": "תעודת איכות",
+   "rule_he": "חובה: תעודת אנליזה (CoA) לכל אצווה",
+   "applies_to": [
+    "supply"
+   ],
+   "proposed": "כל משלוח ילווה בתעודת אנליזה (CoA) של האצווה, לפני הפריקה באתר."
+  },
+  "price_change": {
+   "forbidden": [
+    "unilateral"
+   ],
+   "labels": {
+    "unilateral": "שינוי מחיר חד-צדדי",
+    "mutual": "שינוי מחיר בהסכמה",
+    "index": "הצמדה שנקבעה בהסכם"
+   },
+   "why": "שינוי מחיר בלי הסכמה עוקף את התקציב שאושר",
+   "topic_he": "שינוי מחיר",
+   "rule_he": "אסור: שינוי מחיר חד-צדדי",
+   "applies_to": [
+    "service",
+    "supply",
+    "saas"
+   ],
+   "proposed": "שינוי מחיר ייעשה רק בהסכמה בכתב של שני הצדדים, או לפי הצמדה שנקבעה בהסכם."
+  },
+  "data_location": {
+   "allowed": [
+    "israel"
+   ],
+   "labels": {
+    "israel": "בישראל בלבד",
+    "il_or_eu": "בישראל או באיחוד האירופי לפי בחירת הספק"
+   },
+   "why": "נתוני תפעול של תשתית קריטית נשמרים בישראל, לפי מדיניות אבטחת המידע של החברה",
+   "topic_he": "מיקום הנתונים",
+   "rule_he": "אחסון ועיבוד בישראל בלבד",
+   "applies_to": [
+    "saas"
+   ],
+   "proposed": "נתוני הלקוח יאוחסנו ויעובדו בישראל בלבד."
+  },
+  "data_use": {
+   "forbidden": [
+    "model_training",
+    "third_party"
+   ],
+   "labels": {
+    "model_training": "שימוש בנתונים לאימון מודלים של הספק",
+    "third_party": "מסירת נתונים לצד שלישי",
+    "service_only": "שימוש לצורך השירות בלבד"
+   },
+   "why": "נתוני המתקן שייכים לחברה. שימוש אחר מחייב הסכמה נפרדת ובכתב",
+   "topic_he": "שימוש בנתונים",
+   "rule_he": "אסור: אימון מודלים או מסירה לצד שלישי",
+   "applies_to": [
+    "saas"
+   ],
+   "proposed": "הספק ישתמש בנתוני הלקוח רק כדי לתת לו את השירות. כל שימוש אחר, כולל אימון מודלים, מחייב הסכמה מראש ובכתב."
+  },
+  "breach_notice": {
+   "max": 3,
+   "unit": "ימים",
+   "why": "כשנתוני תפעול נחשפים, החברה צריכה לדעת מהר כדי לדווח ולפעול",
+   "topic_he": "הודעה על אירוע אבטחה",
+   "applies_to": [
+    "service",
+    "saas"
+   ],
+   "proposed": "הספק יודיע ללקוח על אירוע אבטחת מידע תוך {limit} ימים לכל היותר מגילויו."
+  },
+  "confidentiality": {
+   "min": 5,
+   "unit": "שנים אחרי הסיום",
+   "why": "נתוני תפעול ותצורת המתקן נשארים רגישים גם אחרי ההסכם",
+   "topic_he": "סודיות",
+   "applies_to": [
+    "service",
+    "saas"
+   ],
+   "proposed": "חובת הסודיות תחול במשך ההסכם ו-{limit} שנים לפחות לאחר סיומו."
+  },
+  "data_return": {
+   "max": 30,
+   "unit": "ימים",
+   "why": "בסיום ההסכם הנתונים חוזרים לחברה ולא נשארים אצל הספק",
+   "topic_he": "החזרה ומחיקה",
+   "applies_to": [
+    "saas"
+   ],
+   "proposed": "בסיום ההסכם יחזיר הספק את נתוני הלקוח בפורמט פתוח, וימחק אותם תוך {limit} ימים לכל היותר מאישור הלקוח שההחזרה התקבלה, עם אישור מחיקה בכתב."
   }
- }
+ },
+ "other_topics_he": {
+  "force_majeure": "כוח עליון",
+  "governing_law": "דין וסמכות שיפוט"
+ },
+ "_playbook_note": "applies_to: the contract kinds in which the policy expects a clause on the topic. Commercial rules apply to every kind; response time to service; delivery and quality certificate to supply; access, confidentiality and breach notice where the counterparty touches company systems or data (service with remote diagnosis, SaaS); data location, use and return where the vendor stores the data (SaaS). A rule is still checked against any clause on its topic, whatever the kind."
 }

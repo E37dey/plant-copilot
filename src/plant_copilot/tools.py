@@ -116,8 +116,10 @@ TOOLS: list[Tool] = [
          {"type": "object", "properties": {"rfq_id": {"type": "string"}}, "required": ["rfq_id"], "additionalProperties": False},
          "internal", lambda con, rfq_id: procurement.compare_quotes(rfq_id)),
     Tool("review_contract",
-         "Legal: check every clause of a contract against the company playbook (response time, liability cap, payment "
-         "terms, penalties, termination, remote access to control systems). Cites clause numbers. Flags only; a lawyer decides.",
+         "Legal: check every clause of a contract against the company playbook (response time, delivery time, quality "
+         "certificate, liability cap, payment terms, penalties, price changes, termination, remote access to control "
+         "systems, data location and use, breach notice, confidentiality, data return). Cites clause numbers. Flags only; "
+         "a lawyer decides.",
          {"type": "object", "properties": {"contract_id": {"type": "string"}}, "required": ["contract_id"], "additionalProperties": False},
          "internal", lambda con, contract_id: procurement.review_contract(contract_id)),
     Tool("search_documents",

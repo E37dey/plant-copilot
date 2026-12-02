@@ -18,7 +18,8 @@ VIEWS = [("exec", "01_executive_dashboard"), ("twin", "02_digital_twin"), ("agen
          ("kb", "13_knowledge_base"), ("roadmap", "14_roadmap"), ("settings", "15_settings"),
          ("decisions", "16_decision_center"), ("auto", "17_automations"), ("datasec", "18_data_security"),
          ("byod", "19_your_data"), ("sites", "20_sites"), ("chem", "21_chemicals_lab"),
-         ("finance", "22_finance_budget"), ("engbom", "23_drawing_to_quote")]
+         ("finance", "22_finance_budget"), ("engbom", "23_drawing_to_quote"), ("aitools", "24_ai_tools_pilots"),
+         ("optim", "25_forecast_optimisation"), ("adopt", "26_adoption_value")]
 
 
 def main() -> None:

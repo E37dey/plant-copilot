@@ -130,10 +130,10 @@ text(s, Inches(0.6), Inches(6.7), W - Inches(1.4), Inches(0.5), "בארגון א
 
 # 4 screen map by role
 s = slide(f"{len(SCREENS)} מסכים, לפי תפקיד", "מפה")
-groups = [("מנהל וכספים", ["exec", "sites", "decisions", "roi", "finance", "portfolio", "roadmap"], CYAN),
-          ("תפעול ואחזקה", ["ops", "twin", "maint", "chem", "byod", "eng", "kb", "approvals"], AMBER),
-          ("הנדסה, רכש ומשפטי", ["engbom", "proc", "legal"], GREEN),
-          ("מוביל AI ואבטחה", ["agents", "auto", "gov", "datasec", "settings"], RED)]
+groups = [("מנהל וכספים", ["exec", "sites", "decisions", "roi", "finance", "adopt", "portfolio", "roadmap"], CYAN),
+          ("תפעול ואחזקה", ["ops", "optim", "twin", "maint", "chem", "byod", "eng", "approvals"], AMBER),
+          ("הנדסה, רכש ומשפטי", ["engbom", "proc", "legal", "kb"], GREEN),
+          ("מוביל AI ואבטחה", ["agents", "auto", "aitools", "gov", "datasec", "settings"], RED)]
 for i, (g, ids, col) in enumerate(groups):
     card(s, Inches(9.75) - i * Inches(3.05), Inches(1.95), Inches(2.9), Inches(4.7), g, [V[x] for x in ids], col, 13)
 

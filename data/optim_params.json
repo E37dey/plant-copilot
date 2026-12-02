@@ -1,0 +1,41 @@
+{
+  "_note": "הנחות לדוגמה, לא נתוני מתקן. לסימולטור אין מיכל מים מותפלים, אין ספיקה מינימלית או מרבית מוגדרת לקו ואין מגבלת עצירות והפעלות, ולכן הערכים בחלק schedule הם דוגמה שמוצגת על המסך כהנחה. הספיקה המרבית לקו היא ההנחה שקובעת את החיסכון, ואת הערך האמיתי צריך לקבל מהיצרן. הייצור בכל שעה, האנרגיה לקוב וספיקת התכנון של קו (180 m³/h) באים מה-Historian של המתקן המדומה; התעריף מלוח 5.2-1 הרשמי (tariff.py). ספי הרעידות וטמפרטורת המיסבים לקוחים מגיליון הנתונים DS-HPP-101 (מסמך סינתטי של המתקן המדומה, docs/make_synthetic_docs.py): התראה ו-Trip, ואותם ערכי רעידות כמו גבולות האזורים במסך האחזקה (analytics.py).",
+  "tariff_level": "hv",
+  "schedule": {
+    "tank_usable_m3": 2400,
+    "tank_start_frac": 0.5,
+    "tank_step_m3": 1,
+    "grid_check_step_m3": 0.25,
+    "train_flow_min_frac": 0.8,
+    "train_flow_max_frac": 1.1,
+    "sensitivity_max_flow_fracs": [1.05, 1.1],
+    "sensitivity_tank_factors": [0.5, 2.0],
+    "annual_min_hist_days": 3,
+    "min_trains_in_service": 1,
+    "max_switches_per_day": 2,
+    "tie_break": true,
+    "near_optimal_pct": 1.0,
+    "days": 7
+  },
+  "forecast": {
+    "window_days": 7,
+    "window_note": "7 ימים נבחרו אחרי השוואה ל-5, 10 ו-14 ימים בבדיקה לאחור על אותה היסטוריה (חלון של 14 ימים מערבב את הימים השקטים שלפני תחילת הבלאי ומאחר). הבחירה נעשתה על אותם נתונים, ולכן הבדיקה לאחור אופטימית.",
+    "min_days": 7,
+    "min_hours_per_day": 12,
+    "max_horizon_days": 120,
+    "quiet_check_days": 14,
+    "recent_days": 3,
+    "recent_slope_frac": 0.5,
+    "recent_resid_sigma": 3,
+    "recent_sigma_floor_days": 0.25,
+    "limits_source": "לפי גיליון הנתונים DS-HPP-101 (סינתטי)",
+    "signals": {
+      "vib": {"col": "vib_mm_s", "now_key": "vib", "name": "רעידות המשאבה (RMS)", "unit": "mm/s", "decimals": 2,
+              "limits": [{"v": 4.5, "name": "סף התראה (Alarm)"},
+                         {"v": 7.1, "name": "סף הפסקה (Trip)"}]},
+      "bearing": {"col": "bearing_temp_c", "now_key": "bearing", "name": "טמפרטורת מיסבים", "unit": "°C", "decimals": 1,
+                  "limits": [{"v": 85, "name": "סף התראה (Alarm)"},
+                             {"v": 95, "name": "סף הפסקה (Trip)"}]}
+    }
+  }
+}

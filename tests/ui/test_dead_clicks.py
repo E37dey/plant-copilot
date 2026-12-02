@@ -28,7 +28,9 @@ NOT_CLICKED = ",".join([
     "[data-ok]", "[data-no]", "[data-wo]", "#pumpWo", "#procReq", "[data-propose]", "[data-dca]", "#dcDo",
     "[data-stage]", "#pfForm", "#docUp", ".up-btn", "[data-choose]", "[data-pick]",
     # plug-in screens: buttons that create a request in the approvals center
-    "[data-ch-prop]", "#stPropose", "#fnSend", "#ebSend",
+    "[data-ch-prop]", "#stPropose", "#fnSend", "#ebSend", "[data-at-pilot]", "[data-op-prop]",
+    # plug-in screens: calls a language model (a paid run), or uploads a scanned drawing
+    "#ebVisRun", "#ebScanFile", "#ebScanDrop",
     # plug-in screens: moves a stored drawing to backups
     "[data-eb-del]",
     # opens the browser print dialog

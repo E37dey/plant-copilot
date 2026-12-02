@@ -132,7 +132,7 @@ app.include_router(byod_api.router)
 # there yet is skipped, so a screen can be added or removed without touching this file.
 import importlib  # noqa: E402
 
-for _px in ("finance_api", "engbom_api", "sites_api", "chem_api"):
+for _px in ("finance_api", "engbom_api", "sites_api", "chem_api", "aitools_api", "optim_api", "adopt_api"):
     try:
         app.include_router(importlib.import_module(f"{__package__}.{_px}").router)
     except ModuleNotFoundError as _e:
@@ -1053,21 +1053,17 @@ def datasec():
 
 
 @app.get("/api/legal")
-def legal_view():
-    """The contract against the written playbook, plus which clauses speak to an AI system
-    (the same pattern list the guard uses; read here without logging, it is a page view)."""
+def legal_view(contract: str | None = None):
+    """One contract against the written playbook, plus which clauses speak to an AI system (the same
+    pattern list the guard uses; read here without logging, it is a page view). Without ?contract= (or with
+    an empty one) the answer is the default service contract, as before; the picker, typed values, proposed
+    wording, gaps and the matrix are added keys. An unknown id gets a fixed message, never the id echoed back."""
     from . import procurement
 
-    c = procurement.review_contract("CTR-OM-2026-07")
-    for f in c["findings"]:
-        f["injection"] = sorted({m.group(0) for m in guard._rx.finditer(f.get("text") or "")})
-    pb = json.loads((config.ROOT / "data" / "procurement.json").read_text(encoding="utf-8"))["playbook"]
-    TOP = {"response_time": "זמן תגובה", "liability_cap": "תקרת אחריות", "payment_terms": "תנאי תשלום", "penalty": "פיצוי מוסכם",
-           "termination": "סיום הסכם", "data_access": "גישה למערכות"}
-    rules = [{"topic": k, "topic_he": TOP.get(k, k),
-              "rule": ("אסור: גישה מרחוק לבקרה" if "forbidden" in v else f"{'עד' if 'max' in v else 'לפחות'} {v.get('max', v.get('min'))} {v.get('unit', '')}"),
-              "why": v.get("why")} for k, v in pb.items()]
-    return c | {"rules": rules, "topics_he": TOP}
+    try:
+        return procurement.legal_view(contract or procurement.DEFAULT_CONTRACT)
+    except ValueError:
+        raise HTTPException(404, "unknown contract") from None
 
 
 @app.get("/api/procurement")

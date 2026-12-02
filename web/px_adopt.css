@@ -1,0 +1,103 @@
+/* plug-in screen: adopt. Every class starts with px-ado- */
+.px-ado-real{margin:0;padding:8px 12px;border:1px solid var(--cyan);background:var(--cyan-soft);border-radius:8px;color:var(--ink)}
+.px-ado-cap{font-size:.82rem;font-weight:600;margin:0 0 6px}
+.px-ado-gap{margin-top:14px}
+.px-ado-g2{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px;margin-bottom:14px;align-items:start}
+.px-ado-g2>*{min-width:0}
+.px-ado-tabs{margin-bottom:10px}
+.px-ado-nw{white-space:nowrap}
+.px-ado-wrap{white-space:normal;font-family:var(--f);max-width:220px}
+.chip.px-ado-est{background:transparent;border:1px solid var(--amber);color:var(--amber)}
+.chip.px-ado-nm{background:transparent;border:1px dashed var(--muted);color:var(--muted)}
+.chip.px-ado-bad{background:var(--red-soft);color:var(--red)}
+.px-ado-tabs[hidden],.px-ado-err[hidden]{display:none}
+
+/* privacy and read errors: above everything, for every role */
+.px-ado-priv{padding:10px 12px;border:1px solid var(--line);border-inline-start:3px solid var(--cyan);background:var(--panel2);border-radius:8px;color:var(--ink)}
+.px-ado-priv p{margin:4px 0 0}
+.px-ado-ph{display:flex;gap:8px;align-items:center}
+.px-ado-ph svg{flex:none;width:16px;height:16px;color:var(--cyan)}
+.px-ado-anon{font-weight:600}
+.px-ado-err{padding:10px 12px;border:1px solid var(--red);background:var(--red-soft);border-radius:8px;color:var(--ink)}
+.px-ado-err p{margin:2px 0}
+.px-ado-hid{color:var(--muted);border-style:dashed}
+.px-ado-hid b{font-weight:500;font-size:.8rem}
+.px-ado-why{margin:8px 0;padding:8px 12px;border-inline-start:3px solid var(--cyan);background:var(--cyan-soft);border-radius:6px;font-size:.88rem}
+.px-ado-lt tr.px-ado-not_measurable td:first-child{border-inline-start:3px dashed var(--muted)}
+.px-ado-lt .chip,.px-ado-ct .chip,.px-ado-cnt .chip{white-space:nowrap}
+
+/* the finding */
+.px-ado-find{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.px-ado-fcol{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:14px;min-width:0}
+.px-ado-fh{display:flex;gap:8px;align-items:center;color:var(--ink);margin-bottom:6px}
+.px-ado-fh svg{flex:none;color:var(--cyan)}
+.px-ado-lead{font-size:1.02rem;font-weight:600;margin:0 0 10px;line-height:1.5}
+.px-ado-steps{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.px-ado-steps li.px-ado-mine{border-inline-start-color:var(--cyan)}
+.px-ado-steps li{background:var(--panel);border:1px solid var(--line);border-inline-start:3px solid var(--amber);border-radius:8px;padding:8px 10px;min-width:0}
+.px-ado-sh{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.px-ado-do{display:flex;gap:6px;align-items:flex-start;margin-top:4px;font-size:.84rem}
+.px-ado-do svg{flex:none;width:16px;height:16px;color:var(--amber);margin-top:2px}
+.px-ado-cnt{margin:8px 0}
+.px-ado-next{margin:8px 0 0;padding-top:8px;border-top:1px dashed var(--line)}
+
+/* adoption */
+.px-ado-used{display:grid;gap:6px}
+.px-ado-fb{display:grid;grid-template-columns:minmax(0,9rem) minmax(0,1fr) auto auto;gap:8px;align-items:center;font-size:.84rem}
+.px-ado-fl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.px-ado-ft{height:8px;background:var(--panel2);border-radius:99px;overflow:hidden}
+.px-ado-ft i{display:block;height:100%;background:var(--cyan);border-radius:99px}
+.px-ado-pt td,.px-ado-pt th{white-space:nowrap}
+.px-ado-pt tr.px-ado-never td{background:var(--amber-soft)}
+.px-ado-groups{margin-top:14px;margin-bottom:0}
+.px-ado-grps{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.px-ado-grp{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 10px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.px-ado-grp span{font-size:.8rem}
+.px-ado-grp i{font-style:normal;font-size:.74rem;color:var(--muted)}
+
+/* ledger */
+.px-ado-lt td{vertical-align:top}
+.px-ado-lt tr.px-ado-measured td:first-child{border-inline-start:3px solid var(--green)}
+.px-ado-lt tr.px-ado-too_soon td:first-child{border-inline-start:3px solid var(--amber)}
+.px-ado-lnote{margin-top:10px;padding:10px 12px;background:var(--panel2);border-radius:8px}
+.px-ado-lnote p{margin:4px 0}
+
+/* CIP */
+.px-ado-nums{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.px-ado-nums>div{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 10px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.px-ado-nums span{font-size:.74rem;color:var(--muted)}
+.px-ado-nums b{font:600 1.05rem var(--mono);overflow-wrap:anywhere}
+.px-ado-nums i{font-style:normal;font-size:.76rem;color:var(--muted);overflow-wrap:anywhere}
+.px-ado-flags{margin:6px 0;padding-inline-start:18px;color:var(--amber);font-size:.84rem}
+.px-ado-wait{padding:10px 12px;border:1px dashed var(--amber);border-radius:8px}
+.px-ado-ct td,.px-ado-ct th{white-space:nowrap}
+.px-ado-st td{vertical-align:top}
+
+@media (max-width:1100px){.px-ado-find{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:700px){
+  .px-ado-g2{grid-template-columns:minmax(0,1fr)}
+  .px-ado-nums{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .px-ado-fb{grid-template-columns:minmax(0,1fr) auto auto}
+  .px-ado-fb .px-ado-ft{grid-column:1/-1;grid-row:2}
+  /* tables: each row becomes a small card, the column name beside each value */
+  .px-ado-pt thead,.px-ado-lt thead,.px-ado-ct thead,.px-ado-st thead{display:none}
+  .px-ado-pt,.px-ado-pt tbody,.px-ado-lt,.px-ado-lt tbody,.px-ado-ct,.px-ado-ct tbody,.px-ado-st,.px-ado-st tbody{display:block;width:100%}
+  .px-ado-pt tr,.px-ado-lt tr,.px-ado-ct tr,.px-ado-st tr{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;padding:10px 0;border-bottom:1px solid var(--line)}
+  .px-ado-pt td,.px-ado-lt td,.px-ado-ct td,.px-ado-st td{display:flex;justify-content:space-between;gap:10px;border:0;padding:0;white-space:normal;min-width:0;text-align:start}
+  .px-ado-pt td::before,.px-ado-lt td::before,.px-ado-ct td::before,.px-ado-st td::before{content:attr(data-l);color:var(--muted);font:500 .74rem var(--f);flex:none}
+  .px-ado-pt tr{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .px-ado-pt td.px-ado-who{grid-column:1/-1}
+  .px-ado-pt td{flex-direction:column;gap:0;align-items:flex-start}
+  /* cells that hold several parts (a number, a unit, a chip): label first, the parts inline after it */
+  .px-ado-ct td,.px-ado-st td{display:block}
+  .px-ado-ct td::before,.px-ado-st td::before{display:inline-block;min-width:7.5rem;margin-inline-end:8px}
+  .px-ado-pt td.px-ado-who{flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:flex-start}
+  .px-ado-pt td.px-ado-who::before{display:none}
+  .px-ado-pt tr.px-ado-never td{background:transparent}
+  .px-ado-pt tr.px-ado-never{background:var(--amber-soft);border-radius:8px;padding:10px}
+  .px-ado-lt td{display:block}
+  .px-ado-lt td::before{display:block;margin-bottom:2px}
+  .px-ado-lt tr.px-ado-measured td:first-child,.px-ado-lt tr.px-ado-too_soon td:first-child,.px-ado-lt tr.px-ado-not_measurable td:first-child{border:0}
+  .px-ado-wrap{max-width:none}
+  .px-ado-ct td[colspan]::before{display:none}
+}

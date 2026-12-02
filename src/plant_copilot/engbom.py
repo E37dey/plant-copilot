@@ -71,8 +71,8 @@ SAMPLES = {  # key -> (file in data/drawings, Hebrew label)
     "ro": ("ro_rack_section_rev_0.dxf", "מקבץ Pressure vessels של RO, Rev 0"),
     "dosing_a": ("chem_dosing_skid_rev_A.dxf", "סקיד מינון SBS, Rev A (גרסה קודמת)"),
 }
-READS = ("המסך קורא קובצי DXF עם בלוקים ותכונות (attributes), בקוד ובלי מודל שפה. PDF סרוק או שרטוט בלי תכונות "
-         "דורשים מודל ראייה ואדם שבודק את התוצאה, וזה לא חלק מההדגמה.")
+READS = ("המסך קורא קובצי DXF עם בלוקים ותכונות (attributes), בקוד ובלי מודל שפה. שרטוט סרוק (PDF או תמונה) נקרא "
+         "במודל ראייה רק בחלק 'קריאת השרטוט ב-AI מול ה-DXF', ב'שרטוט משלך', כרשימה שאדם בודק, ולא נכנס לכתב הכמויות או למחיר.")
 LENGTH_NOTE = ("אורך צנרת = סכום הקווים בשכבות PIPE, בדו-ממד. עליות אנכיות שלא שורטטו וגוף המגופים לא נכללים. "
                "לכתב כמויות לביצוע לוקחים אורכים מאיזומטריה.")
 
@@ -273,7 +273,7 @@ def check_bytes(data: bytes, filename: str) -> None:
     if name.endswith(".dwg"):
         raise ValueError("קובץ DWG לא נקרא כאן. שמור אותו כ-DXF בתוכנת ה-CAD ונסה שוב")
     if name.endswith(".pdf"):
-        raise ValueError("PDF לא נקרא כאן: שרטוט סרוק או PDF דורש מודל ראייה ואדם שבודק, וזה לא חלק מההדגמה. צריך DXF")
+        raise ValueError("כתב כמויות נבנה רק מ-DXF. שרטוט סרוק או PDF נקרא במודל ראייה בחלק 'קריאת השרטוט ב-AI מול ה-DXF', ב'שרטוט משלך', כרשימה שאדם בודק")
     if not name.endswith(".dxf"):
         raise ValueError("רק קובץ DXF (סיומת .dxf)")
     if len(data) > MAX_BYTES:
@@ -282,7 +282,7 @@ def check_bytes(data: bytes, filename: str) -> None:
         raise ValueError("הקובץ ריק")
     head = data[:64]
     if head.startswith(b"%PDF"):
-        raise ValueError("זה PDF בסיומת .dxf. PDF דורש מודל ראייה ואדם שבודק, וזה לא חלק מההדגמה")
+        raise ValueError("זה PDF בסיומת .dxf. PDF נקרא במודל ראייה בחלק 'קריאת השרטוט ב-AI מול ה-DXF', ב'שרטוט משלך', לא כאן")
     if head.startswith(b"AC10"):
         raise ValueError("זה קובץ DWG בסיומת .dxf. שמור אותו כ-DXF בתוכנת ה-CAD")
     if head.startswith(b"AutoCAD Binary DXF"):

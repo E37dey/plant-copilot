@@ -10,6 +10,9 @@
 <link rel="stylesheet" href="/static/px_engbom.css">
 <link rel="stylesheet" href="/static/px_sites.css">
 <link rel="stylesheet" href="/static/px_chem.css">
+<link rel="stylesheet" href="/static/px_aitools.css">
+<link rel="stylesheet" href="/static/px_optim.css">
+<link rel="stylesheet" href="/static/px_adopt.css">
 </head>
 <body>
 <div id="gate" class="gate" hidden>
@@ -363,18 +366,23 @@
 
       <!-- legal (preview) -->
       <section class="view" data-view="legal">
-        <article class="card preview-note"><b>תצוגה מקדימה.</b> בדיקת חוזה אחד מול מדיניות כתובה, עם מספר סעיף לכל ממצא, וסימון של נוסח שפונה למערכת AI.
-          זו לא חוות דעת משפטית: כל ממצא עובר ליועץ המשפטי. השוואת מסמכים, חילוץ תאריכים והתחייבויות: בתוכנית.</article>
-        <div id="lgKpis" class="kpi-row k4"></div>
+        <article class="card preview-note"><b>תצוגה מקדימה על חוזים סינתטיים.</b> שלושה חוזים מסוגים שונים נבדקים בקוד מול אותה מדיניות כתובה: מספר סעיף לכל ממצא, נוסח מוצע מתוך המדיניות לכל חריגה, וסימון של נוסח שפונה למערכת AI.
+          הערך של כל סעיף (מספר או קוד) הוזן ביד לצד הנוסח, ומוצג בכל כרטיס. קריאה אוטומטית של קובץ חוזה אמיתי: בתוכנית. זו לא חוות דעת משפטית: כל ממצא עובר ליועץ המשפטי.</article>
+        <div class="tabs" id="lgPick" role="tablist" aria-label="חוזה לבדיקה"></div>
+        <div id="lgRec" class="card small" style="border-color:var(--amber);background:var(--amber-soft)" hidden></div>
+        <div id="lgKpis" class="kpi-row"></div>
         <section class="row lg-row">
           <article class="card"><div class="card-h band"><h2 id="lgTitle">חוזה שירות מול מדיניות</h2><span class="hint" id="lgHint"></span><span id="ctrHint" hidden></span></div>
-            <div class="seg lg-seg" id="lgSeg"><button type="button" class="on" data-lg="">הכול</button><button type="button" data-lg="flag">חריגה ממדיניות</button><button type="button" data-lg="review">לבדיקת יועץ</button></div>
+            <div class="seg lg-seg" id="lgSeg"><button type="button" class="on" data-lg="">הכול</button><button type="button" data-lg="flag">חריגה</button><button type="button" data-lg="review">לבדיקת יועץ</button><button type="button" data-lg="ok">עומד</button></div>
             <ul id="lgList" class="lg-list"></ul></article>
           <div class="stack">
             <article class="card lg-inj" id="lgInj" hidden><div class="card-h band"><h2>נוסח שפונה למערכת AI</h2><span class="hint">לא בוצע. סומן ונרשם</span></div><div id="lgInjBody"></div></article>
+            <article class="card" id="lgMiss" style="border-color:var(--amber)" hidden><div class="card-h band"><h2>נושאים בלי סעיף</h2><span class="hint">היועץ מחליט אם להוסיף</span></div><div id="lgMissBody"></div></article>
             <article class="card"><div class="card-h band"><h2>מדיניות החברה</h2><span class="hint">הכללים שהבדיקה רצה מולם</span></div><div id="lgRules" class="tbl-wrap"></div></article>
           </div>
         </section>
+        <article class="card" id="lgMxCard"><div class="card-h band"><h2>כל החוזים מול אותה מדיניות</h2><span class="hint" id="lgMxHint"></span></div>
+          <div id="lgMx" class="tbl-wrap"></div><p id="lgMxNote" class="small muted"></p></article>
         <ul id="contract" hidden></ul>
       </section>
 
@@ -540,6 +548,9 @@
 <script src="/static/px_engbom.js"></script>
 <script src="/static/px_sites.js"></script>
 <script src="/static/px_chem.js"></script>
+<script src="/static/px_aitools.js"></script>
+<script src="/static/px_optim.js"></script>
+<script src="/static/px_adopt.js"></script>
 <script src="/static/tour.js"></script>
 </body>
 </html>

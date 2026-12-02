@@ -25,7 +25,8 @@ CREATE TABLE IF NOT EXISTS approvals (
 CREATE TABLE IF NOT EXISTS comments (item TEXT, who TEXT, text TEXT, at TEXT);
 """
 KIND_HE = {"work_order": "הזמנת עבודה", "procurement": "המלצת ספק", "doc_update": "עדכון מסמך", "automation": "הצעת אוטומציה",
-           "finance_report": "דוח כספי", "quote": "הצעת מחיר", "dosing": "שינוי מינון", "setpoint": "שינוי נקודת עבודה"}
+           "finance_report": "דוח כספי", "quote": "הצעת מחיר", "dosing": "שינוי מינון", "setpoint": "שינוי נקודת עבודה",
+           "pilot": "החלטת פיילוט", "schedule": "דפוס הפעלה"}
 STATUS_HE = {"PENDING": "ממתינה", "APPROVED": "אושרה", "REJECTED": "נדחתה", "RETURNED": "הוחזרה לבדיקה"}
 
 
@@ -111,17 +112,26 @@ def decide(item: str, verdict: str, who: str, note: str = "", path: Path | None 
     """verdict: approve | reject | return. Whoever proposed an item cannot decide it."""
     if verdict not in ("approve", "reject", "return"):
         raise ValueError("verdict must be approve, reject or return")
-    if note:
-        add_comment(item, who, note, path)
+    # The note is stored only after the decision went through: a refused decision (separation of duties,
+    # unknown item) must not leave the refused person's comment on the request.
     if item.startswith("wo-"):
         if not item[3:].isdigit():
             raise KeyError(item)
         oid = int(item[3:])
-        if verdict == "return":
-            return workorders.return_for_review(oid, who)
-        return workorders.decide(oid, verdict == "approve", who)
+        out = workorders.return_for_review(oid, who) if verdict == "return" else workorders.decide(oid, verdict == "approve", who)
+        if note:
+            add_comment(item, who, note, path)
+        return out
     if not item.startswith("ap-") or not item[3:].isdigit():
         raise KeyError(item)
+    out = _decide_request(item, verdict, who, path)
+    if note and out.pop("_decided", False):
+        add_comment(item, who, note, path)
+    out.pop("_decided", None)
+    return out
+
+
+def _decide_request(item: str, verdict: str, who: str, path: Path | None) -> dict:
     with _lock:
         con = _db(path)
         r = con.execute("SELECT * FROM approvals WHERE id=?", (int(item[3:]),)).fetchone()
@@ -135,7 +145,7 @@ def decide(item: str, verdict: str, who: str, note: str = "", path: Path | None 
         con.execute("UPDATE approvals SET status=?, reviewer=?, decided_at=? WHERE id=?",
                     (status, who[:80], time.strftime("%Y-%m-%dT%H:%M"), r["id"]))
         con.commit()
-        return _from_row(con.execute("SELECT * FROM approvals WHERE id=?", (r["id"],)).fetchone())
+        return {**_from_row(con.execute("SELECT * FROM approvals WHERE id=?", (r["id"],)).fetchone()), "_decided": True}
 
 
 def reset(path: Path | None = None, keep: Path | None = None) -> int:

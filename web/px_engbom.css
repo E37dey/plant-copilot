@@ -98,8 +98,51 @@
 .px-eng-pv h4{margin:12px 0 4px}
 .px-eng-pv ul{margin:0;padding-inline-start:18px;font-size:.84rem}
 
+/* AI reading of the drawing image */
+.px-eng-vgrid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:18px;align-items:start}
+.px-eng-vside{border-inline-start:1px solid var(--line);padding-inline-start:16px;display:flex;flex-direction:column;gap:8px}
+.px-eng-vside .sub-h{margin:0}
+.px-eng-vlabel{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 8px;padding:6px 10px;border-radius:8px;background:var(--panel2);border-inline-start:3px solid var(--purple,#A78BFA)}
+.px-eng-vfind{font-size:.98rem;line-height:1.55;margin:4px 0 10px}
+.px-eng-vk{margin-bottom:8px}
+.px-eng-vk .kv{white-space:nowrap}
+.px-eng-vmeta{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;color:var(--muted)}
+.px-eng-src{display:inline-block;font-size:.72rem;font-weight:600;border-radius:99px;padding:1px 9px;border:1px solid var(--cyan);color:var(--cyan)}
+.px-eng-src.rec{border-color:var(--purple,#A78BFA);color:var(--purple,#A78BFA)}
+.px-eng-vflags{margin:4px 0 8px;padding-inline-start:18px}
+.px-eng-vflags li.warn{color:var(--amber)}
+.px-eng-vempty{background:var(--panel2);border:1px dashed var(--line);border-radius:8px;padding:12px 14px}
+.px-eng-vempty p{margin:6px 0 0}
+.px-eng-rej{margin:4px 0 8px}
+.px-eng-rej ul{margin:4px 0 0;padding-inline-start:18px;word-break:break-all}
+.px-eng-vt td{vertical-align:top}
+.px-eng-vt bdi{white-space:nowrap}
+.px-eng-vt tr[data-eb-hl]{cursor:pointer}
+.px-eng-vt tr[data-eb-hl]:hover td{background:var(--amber-soft)}
+.px-eng-vt tr.px-eng-vbad td:first-child{box-shadow:inset -3px 0 0 var(--amber)}
+.px-eng-vt tr.px-eng-v-missed td:first-child,.px-eng-vt tr.px-eng-v-invented td:first-child{box-shadow:inset -3px 0 0 var(--red)}
+.px-eng-tdiff{color:var(--amber)}
+#ebVisTbl .sub-h{margin:10px 0 6px}
+#ebVisTbl>.ghost{margin-top:8px}
+.px-eng-warn{margin:0;padding:8px 10px;border-radius:8px;background:var(--amber-soft);border-inline-start:3px solid var(--amber);color:var(--ink)}
+.px-eng-scan{display:flex;flex-direction:column;gap:6px}
+.px-eng-scan p{margin:0}
+.px-eng-vimg{max-height:62vh;overflow:auto;background:#fff;border:1px solid var(--line);border-radius:8px;direction:ltr}
+.px-eng-vimg img{display:block;width:100%;height:auto}
+/* the scan list as cards at every width: it sits in the narrow side column, where five columns were clipped */
+.px-eng-st2 thead{display:none}
+.px-eng-st2,.px-eng-st2 tbody{display:block;width:100%}
+.px-eng-st2 tr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px 10px;border-bottom:1px solid var(--line);padding:6px 4px}
+.px-eng-st2 td{display:block;border:0;padding:0;min-width:0}
+.px-eng-st2 td bdi{white-space:normal;overflow-wrap:anywhere}
+.px-eng-st2 td[data-l]::before{content:attr(data-l);display:block;font-size:.68rem;color:var(--muted)}
+.px-eng-st2 td[data-l="תג"]{grid-column:1/-1}
+.px-eng-st2 td[data-l="תג"]::before{display:none}
+.px-eng-pre{white-space:pre-wrap;word-break:break-word;font-size:.76rem;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 10px;max-height:40vh;overflow:auto;text-align:left}
+
 @media (max-width:1100px){
-  .px-eng-top,.px-eng-g2,.px-eng-g2b,.px-eng-qgrid{grid-template-columns:minmax(0,1fr)}
+  .px-eng-top,.px-eng-g2,.px-eng-g2b,.px-eng-qgrid,.px-eng-vgrid{grid-template-columns:minmax(0,1fr)}
+  .px-eng-vside{border-inline-start:0;padding-inline-start:0;border-top:1px solid var(--line);padding-top:12px}
 }
 @media (max-width:700px){
   .px-eng-qin{grid-template-columns:minmax(0,1fr)}
@@ -122,4 +165,16 @@
   .px-eng-ten thead{display:none}
   .px-eng-ten tr{display:block;border-bottom:1px solid var(--line);padding:8px 0}
   .px-eng-ten td{display:block;border:0;padding:2px 0}
+  /* the AI reading as cards: tag and status on top, every value with its label */
+  .px-eng-vt thead{display:none}
+  .px-eng-vt,.px-eng-vt tbody{display:block}
+  .px-eng-vt tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 12px;border-bottom:1px solid var(--line);padding:8px 6px}
+  .px-eng-vt td{display:block;border:0;padding:0;min-width:0}
+  .px-eng-vt td bdi{white-space:normal;overflow-wrap:anywhere}
+  .px-eng-vt td[data-l]::before{content:attr(data-l);display:block;font-size:.68rem;color:var(--muted)}
+  .px-eng-vt td[data-l="תג"]::before,.px-eng-vt td[data-l="מצב"]::before{display:none}
+  .px-eng-vt tr.px-eng-vbad td:first-child,.px-eng-vt tr.px-eng-v-missed td:first-child,.px-eng-vt tr.px-eng-v-invented td:first-child{box-shadow:none}
+  .px-eng-vt tr.px-eng-vbad{box-shadow:inset -3px 0 0 var(--amber)}
+  .px-eng-vt tr.px-eng-v-missed,.px-eng-vt tr.px-eng-v-invented{box-shadow:inset -3px 0 0 var(--red)}
+  .px-eng-vimg img{min-width:700px}  /* the whole sheet at phone width is unreadable: scroll it instead */
 }

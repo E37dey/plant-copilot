@@ -16,7 +16,9 @@ SIEM over syslog (siem.py), without touching the local chain.
 from __future__ import annotations
 
 import hashlib
+import hmac
 import json
+import os
 import threading
 import time
 from pathlib import Path
@@ -35,8 +37,24 @@ def allowed(level: str, max_level: str | None = None) -> bool:
     return LEVELS.index(level) <= LEVELS.index(max_level or config.MAX_LEVEL)
 
 
+_pseudo_keys: dict[tuple, bytes] = {}
+
+
+def _pseudo_key() -> bytes:
+    """A key derived from the server's session secret. The list of users is public (the sign-in page shows
+    it), so an unkeyed hash of a name could be reversed by hashing that list."""
+    k = (str(config.DATA_DIR), os.environ.get("PLANT_SESSION_SECRET") or "")
+    if k not in _pseudo_keys:
+        from . import auth
+
+        _pseudo_keys[k] = hmac.new(auth._secret(), b"pseudonym", hashlib.sha256).digest()
+    return _pseudo_keys[k]
+
+
 def pseudonym(value: str) -> str:
-    return "עובד-" + hashlib.sha256(("plant|" + str(value)).encode("utf-8")).hexdigest()[:5].upper()
+    """Stable on one server, not reversible without its secret. With a handful of users the context around
+    a pseudonym (role, shift, what was done) can still point at a person: masking is not anonymity."""
+    return "עובד-" + hmac.new(_pseudo_key(), str(value).encode("utf-8"), hashlib.sha256).hexdigest()[:5].upper()
 
 
 def mask(obj: Any, max_level: str | None = None) -> Any:

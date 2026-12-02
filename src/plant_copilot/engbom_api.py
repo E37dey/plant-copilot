@@ -1,10 +1,12 @@
 """Drawing to BOM and quote (see engbom.py). Mounted by web.py, which already refuses /api/* without a
 signed-in user and turns away an upload from anyone but an engineer, or one over 6 MB, before the body is read.
 
-Roles: every signed-in role reads (list, analysis, quote, CSV). Loading a sample drawing and sending a quote
-for approval: operator and above. Uploading and moving a drawing to DATA_DIR/engbom/_removed: engineer. Every write is in the
-audit log. A quote goes to the approvals center as kind "quote"; whoever sent it cannot approve it.
-No language model anywhere on this path.
+Roles: every signed-in role reads (list, analysis, quote, CSV, the AI reading). Loading a sample drawing, sending
+a quote for approval and running the AI reading of a sample: operator and above. Uploading (a DXF, or a scan for
+the AI reading) and moving a drawing to DATA_DIR/engbom/_removed: engineer. Every write is in the audit log. A
+quote goes to the approvals center as kind "quote"; whoever sent it cannot approve it.
+The BOM, the checks and the quote are code only. The one model on this screen is the AI reading of a drawing
+image (engbom_vision.py): it never feeds the BOM or the price.
 """
 
 from __future__ import annotations
@@ -17,15 +19,16 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
-from . import approvals, auth, engbom, governance, guard
+from . import approvals, auth, engbom, engbom_vision, governance, guard
 
 router = APIRouter(prefix="/api/engbom", tags=["engbom"])
 
-try:  # demo reset: loaded drawings move to the reset's backup folder
+try:  # demo reset: loaded drawings and AI readings move to the reset's backup folder
     from . import hub
 
-    if engbom.reset not in hub.RESET_HOOKS:
-        hub.RESET_HOOKS.append(engbom.reset)
+    for _hook in (engbom.reset, engbom_vision.reset):
+        if _hook not in hub.RESET_HOOKS:
+            hub.RESET_HOOKS.append(_hook)
 except Exception:  # pragma: no cover  (the screen works without the reset hook)
     pass
 
@@ -89,6 +92,59 @@ def overview(request: Request):
             "reads": engbom.READS, "price_note": cat["_note"]}
 
 
+# ---------------------------------------------------------------- AI reading of a drawing image (engbom_vision.py)
+# Declared before /{did}, so "vision" is never taken for a drawing id.
+@router.get("/vision")
+def vision_overview(request: Request):
+    """Whether the model may be called now (and why not), what one reading sends, and the last scan."""
+    u = _user(request)
+    return engbom_vision.overview(u.get("role"))
+
+
+@router.get("/vision/image/{key}")
+def vision_image(key: str, request: Request):
+    """The exact PNG a sample reading sends to the model (synthetic, from data/drawings)."""
+    _user(request)
+    if key not in engbom.SAMPLES:
+        raise HTTPException(404, "אין שרטוט דוגמה כזה")
+    p = engbom_vision.image_path(key)
+    if not p.exists():
+        raise HTTPException(404, f"התמונה חסרה ({p.name}). הרץ data/drawings/make_vision_images.py")
+    return Response(p.read_bytes(), media_type="image/png", headers={"Cache-Control": "no-store"})
+
+
+def _vision_refused(tool_args: dict, e: Exception, t0: float) -> HTTPException:
+    """Audited, then the HTTP answer. Refused: the model was not called. ModelError: called, nothing kept."""
+    if isinstance(e, engbom_vision.ModelError):  # the audit keeps args, not results: the cost goes in args
+        governance.audit("engbom_vision_failed", {**tool_args, "why": str(e)[:200], "cost_usd": e.cost, "seconds": e.seconds},
+                         None, "human", (time.perf_counter() - t0) * 1000)
+        return HTTPException(502, f"{e} (עלות הקריאה: {e.cost:.4f}$)" if e.cost else str(e))
+    code = e.code if isinstance(e, engbom_vision.Refused) else _http(e).status_code
+    governance.audit("engbom_vision_refused", {**tool_args, "why": str(e)[:200]}, None, "human", (time.perf_counter() - t0) * 1000)
+    return HTTPException(code, str(e))
+
+
+async def _scan(request: Request, file: UploadFile) -> dict:
+    """Flow B. It shares /api/engbom/upload (query kind=scan), so web.py's upload gate applies before the body
+    is read: engineer only, Content-Length required, 6 MB at most."""
+    u = _need(request, "engineer", "קריאת שרטוט סרוק ב-AI")
+    t0 = time.perf_counter()
+    data = await file.read(engbom.MAX_BYTES + 1)
+    name = engbom.cut(file.filename or "", 80)
+    args = {"file": name, "bytes": len(data), "by": u.get("name")}
+    try:
+        out = await run_in_threadpool(engbom_vision.scan, data, name, u)
+    except (engbom_vision.Refused, engbom_vision.ModelError, ValueError, LookupError, RuntimeError) as e:
+        raise _vision_refused(args, e, t0)
+    except Exception as e:  # whatever a decoder throws on a hostile file: refused, audited, 400
+        raise _vision_refused(args, ValueError(f"הקובץ לא נקרא כתמונה ({type(e).__name__})"), t0)
+    res = {"model": out["run"].get("model"), "items": len(out["answer"]["items"]), "cost_usd": out["run"].get("cost_usd"),
+           "seconds": out["run"].get("seconds"), "injection_flags": len(out["screen"]["matches"])}
+    governance.audit("engbom_vision_scan", {**args, "kind": out["file"].get("kind"), "id": out["id"], **res}, res,
+                     "human", (time.perf_counter() - t0) * 1000)
+    return out
+
+
 @router.post("/sample")
 def load_sample(request: Request, body: SampleIn | None = None):
     u = _need(request, "operator", "טעינת שרטוט לדוגמה")
@@ -104,7 +160,11 @@ def load_sample(request: Request, body: SampleIn | None = None):
 
 
 @router.post("/upload")
-async def upload(request: Request, file: UploadFile = File(...)):
+async def upload(request: Request, file: UploadFile = File(...), kind: str = "dxf"):
+    if kind == "scan":  # a drawing image for the AI reading (PNG, JPEG or PDF), never a BOM
+        return await _scan(request, file)
+    if kind != "dxf":
+        raise HTTPException(400, "kind: dxf או scan")
     u = _need(request, "engineer", "העלאת שרטוט")
     t0 = time.perf_counter()
     data = await file.read(engbom.MAX_BYTES + 1)  # never more than the limit plus one byte in memory
@@ -135,6 +195,40 @@ def analysis(did: str, request: Request):
 def get_quote(did: str, request: Request, rate: float = 240, overhead_pct: float = 12, margin_pct: float = 15):
     _user(request)
     return _quote(_get(did), rate, overhead_pct, margin_pct)
+
+
+@router.get("/{did}/vision")
+def get_vision(did: str, request: Request):
+    """The AI reading of this drawing against its DXF: this server's last run, else the committed recording,
+    else 'not run yet'. Every signed-in role reads it."""
+    _user(request)
+    _get(did)
+    try:
+        return engbom_vision.view(did)
+    except (ValueError, LookupError) as e:
+        raise _http(e)
+
+
+@router.post("/{did}/vision")
+def run_vision(did: str, request: Request):
+    """Send the sample's PNG to the model and compare the answer with the DXF. Operator or engineer. Refused,
+    with the reason, when the kill switch is on, the server is offline, there is no key, the daily budget is
+    used up, or another reading is running."""
+    u = _need(request, "operator", "קריאת השרטוט ב-AI")
+    _get(did)
+    t0 = time.perf_counter()
+    args = {"id": did, "by": u.get("name")}
+    try:
+        out = engbom_vision.run_sample(did, u)
+    except (engbom_vision.Refused, engbom_vision.ModelError, ValueError, LookupError, RuntimeError) as e:
+        raise _vision_refused(args, e, t0)
+    c, rec = (out.get("compare") or {}).get("counts", {}), out.get("record") or {}
+    run = rec.get("run") or {}
+    res = {"model": run.get("model"), "cost_usd": run.get("cost_usd"), "seconds": run.get("seconds"),
+           **{k: c.get(k) for k in ("truth", "returned", "matched", "missed", "invented", "precision", "recall", "attr_errors")},
+           "injection_flags": len((rec.get("screen") or {}).get("matches", []))}
+    governance.audit("engbom_vision_run", {**args, "sample": out.get("sample"), **res}, res, "human", (time.perf_counter() - t0) * 1000)
+    return out
 
 
 @router.get("/{did}/bom.csv")

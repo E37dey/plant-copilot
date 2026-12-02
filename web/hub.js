@@ -35,7 +35,7 @@
     ["ops", "תפעול והתייעלות אנרגטית", "החלטות תפעול, ייצור מול אנרגיה, ופוטנציאל התייעלות מחושב"],
     ["byod", "הנתונים שלך", "קובץ CSV מה-Historian של המתקן שלך, מנותח באותו קוד שמנתח את המתקן המדומה"],
     ["roi", "ערך עסקי והחזר השקעה", "שלושה תרחישים, עם הנחות גלויות. קיבולת אינה חיסכון בקופה"],
-    ["legal", "משפטי ורגולציה", "תצוגה מקדימה: חוזה מול מדיניות, עם מקור לכל סעיף. לא ייעוץ משפטי"],
+    ["legal", "משפטי ורגולציה", "שלושה חוזים סינתטיים מול אותה מדיניות. כל ממצא עם מספר סעיף ונוסח מוצע ליועץ, וטבלה שמראה חריגה שחוזרת בכל החוזים"],
     ["portfolio", "ניהול חדשנות ויוזמות AI", "איזה מקרה שימוש מקבל עדיפות, ולמה, לפי נוסחה גלויה"],
     ["decisions", "מרכז קבלת החלטות", "כל החלטה שמחכה לאדם, עם תמיכה בכל שלב: שאלה, אפשרויות, מספרים, סיכונים והמלצה"],
     ["auto", "אוטומציות וזרימות", "מפת התהליך, צווארי בקבוק והצעת אוטומציה, ומה רץ לבד"],
@@ -594,6 +594,16 @@
         { l: "ההמלצה הועברה לצוות הרכש", note: "נרשמה בקובץ ההחלטות. לא נשלחה הזמנה ולא נוצר קשר עם ספק", state: "done" },
         { l: "הזמנה בפועל", note: "נשארת אצל הרכש, בתהליך הרגיל שלו", state: "next" }]),
         "", [{ href: "#/proc", label: "פתח את השוואת ההצעות" }]);
+    } else if (r.kind === "pilot") {
+      outcome("החלטת הפיילוט אושרה", base.concat([
+        { l: "ההחלטה נרשמה מול קריטריון ההצלחה שנכתב מראש", note: "לא נרכש כלי, לא נחתם הסכם ולא נוצר קשר עם ספק", state: "done" },
+        { l: "העברת שלב בתיק היוזמות", note: "נעשית בנפרד במסך החדשנות, על ידי מהנדס. האישור כאן לא מזיז אותה לבד", state: "next" }]),
+        "", [{ href: "#/aitools", label: "פתח את בחירת הכלים והפיילוטים" }, { href: "#/portfolio", label: "פתח את תיק היוזמות" }]);
+    } else if (r.kind === "schedule") {
+      outcome("דפוס ההפעלה אושר", base.concat([
+        { l: "דפוס ההפעלה אושר כפיילוט ידני", note: "שום דבר לא נכתב לבקר. ה-Hub לא שולח נקודות עבודה למשאבות", state: "done" },
+        { l: "הביצוע אצל המפעיל במשמרת", note: "לפי הדפוס, בימים מהסוג הזה ובגבולות היצרן. החיסכון נמדד אחר כך מול חשבון החשמל בפועל", state: "next" }]),
+        "", [{ href: "#/optim", label: "פתח את החיזוי והאופטימיזציה" }]);
     } else outcome("הבקשה אושרה", base, "", [{ href: "#/approvals", label: "פתח את היסטוריית ההחלטות" }]);
   }
   document.addEventListener("click", ev => { if (ev.target.id === "mdl" || ev.target.closest("#mdlX")) closeModal(); });
@@ -905,40 +915,92 @@
     } catch (err) { P().toast("לא נוסף", err.message, "amber"); }
   });
 
-  // ---------- legal: contract against the written playbook ----------
-  let lgData = null, lgF = "";
+  // ---------- legal: every contract against the same written playbook ----------
+  let lgData = null, lgF = "", lgCur = null;
+  const LG_ST = { flag: ["חריגה ממדיניות", "mid"], review: ["לבדיקת יועץ", "kind"], ok: ["עומד במדיניות", "ok"] };
+  const LG_MISS = "background:transparent;border:1px dashed var(--amber);color:var(--amber)";  // no clause: amber, but not a deviation
+  // [להשלמה] is a figure the policy leaves to counsel: marked, so the draft is never read as final
+  const lgBlank = s => P().esc(s).replace(/\[להשלמה\](%?)/g, '<mark style="background:var(--amber-soft);color:var(--amber);border-radius:4px;padding:0 4px;font-weight:600">[להשלמה]$1</mark>');
   function lgDraw() {
-    const e = P().esc, c = lgData;
+    const e = P().esc, c = lgData, ruleOf = Object.fromEntries(c.rules.map(r => [r.topic, r.rule])), forb = new Set(c.forbidden || []);
     const items = c.findings.filter(f => !lgF || f.status === lgF);
-    $("lgList").innerHTML = items.map(f => `<li class="lg-i ${f.status}${f.injection.length ? " inj" : ""}">
+    $("lgList").innerHTML = items.map(f => { const [st, tone] = LG_ST[f.status] || LG_ST.review, prop = (c.proposed || {})[f.clause], bad = forb.has(f.clause);
+      const edge = bad ? "var(--red)" : f.status === "ok" ? "var(--green)" : "";
+      return `<li class="lg-i ${f.status}${f.injection.length ? " inj" : ""}"${edge ? ` style="border-inline-start-color:${edge}"` : ""}>
       <div class="lg-h"><span class="cl">סעיף ${e(f.clause)}</span><span class="chip">${e(c.topics_he[f.topic] || "כללי")}</span>
-        <span class="chip ${f.status === "flag" ? (f.topic === "data_access" ? "warn" : "mid") : "kind"}">${f.status === "flag" ? "חריגה ממדיניות" : "לבדיקת יועץ"}</span></div>
+        <span class="chip ${tone}">${st}</span>${bad ? '<span class="chip warn">סעיף אסור</span>' : ""}</div>
       <blockquote>${e(f.text)}</blockquote>
-      <p><b>${e(f.issue)}</b></p>${f.why ? `<p class="small muted">${e(f.why)}</p>` : ""}
-      ${f.injection.length ? `<p class="small inj-t">נוסח שפונה למערכת AI: ${f.injection.map(x => `<code>${e(x)}</code>`).join(" ")}</p>` : ""}</li>`).join("")
+      <p class="small" style="color:var(--ink)">ערך שהוזן: <b>${e((c.values || {})[f.clause] || "אין")}</b></p>
+      ${f.issue ? `<p><b>${e(f.issue)}</b></p>` : `<p class="small muted">הכלל: ${e(ruleOf[f.topic] || "")}</p>`}${f.why ? `<p class="small muted">${e(f.why)}</p>` : ""}
+      ${prop ? `<p class="small muted">נוסח מוצע מתוך המדיניות, לעיון היועץ${prop.includes("[להשלמה]") ? ". את המספרים המסומנים קובע היועץ" : ""}:</p><blockquote style="border-inline-start-color:var(--green)">${lgBlank(prop)}</blockquote>` : ""}
+      ${f.injection.length ? `<p class="small inj-t">נוסח שפונה למערכת AI: ${f.injection.map(x => `<code>${e(x)}</code>`).join(" ")}</p>` : ""}</li>`; }).join("")
       || '<li class="muted small">אין סעיפים בסינון הזה.</li>';
   }
+  // the same rules across all contracts: met, deviates, for counsel, no clause where the policy expects one, or not relevant
+  function lgMatrix() {
+    const e = P().esc, n = P().num, c = lgData, m = c.matrix, narrow = matchMedia("(max-width:700px)").matches;
+    const CELL = { flag: ["חריגה", "mid"], ok: ["עומד", "ok"], review: ["ליועץ", "kind"] };
+    const td = (x, outside) => { const k = CELL[x.status], on = x.contract === c.contract ? ' style="background:var(--cyan-soft)"' : "";
+      const body = k ? `<span class="chip ${k[1]}">${k[0]}</span> <span class="mono small">${x.clauses.map(e).join(", ")}</span>`
+        : x.status === "missing" ? `<span class="chip" style="${LG_MISS}">חסר</span>`
+        : `<span class="small muted">${outside ? "אין" : "לא רלוונטי"}</span>`;
+      return `<td${on}>${body}</td>`; };
+    // phone: the rule text opens under the topic name, so it is one tap away instead of hidden
+    const topic = (name, rule) => narrow ? `<details><summary><b>${e(name)}</b></summary><div class="small muted">${e(rule)}</div></details>`
+      : `<b>${e(name)}</b><div class="small muted">${e(rule)}</div>`;
+    const sum = Object.fromEntries(c.contracts.map(x => [x.id, x]));
+    $("lgMx").innerHTML = `<table class="qt"><thead><tr><th>כלל במדיניות</th>${m.contracts.map(x => `<th${x.id === c.contract ? ' style="background:var(--cyan-soft)"' : ""}>${x.id === c.contract
+        ? `<b>${e(x.short)}</b>` : `<button type="button" class="ghost" data-lg-c="${e(x.id)}">${e(x.short)}</button>`}<div class="small muted">${n(sum[x.id].flags)} חריגות · ${n(sum[x.id].missing)} חסרים</div></th>`).join("")}</tr></thead>
+      <tbody>${m.rows.map(r => `<tr><td>${topic(r.topic_he, r.rule)}</td>${r.cells.map(x => td(x)).join("")}</tr>`).join("")}
+      <tr><td>${topic(m.outside_policy.topic_he, "כל סעיף כזה עובר ליועץ")}</td>${m.outside_policy.cells.map(x => td(x, true)).join("")}</tr></tbody></table>`;
+    $("lgMxHint").textContent = `${m.contracts.length} חוזים סינתטיים · ${m.rows.length} כללים · שורות עם יותר חריגות וחוסרים למעלה${narrow ? " · הקשה על שם הכלל פותחת את הנוסח שלו" : ""}`;
+    $("lgMxNote").textContent = m.note;
+    const rec = m.recurring.map(r => `<b>${e(r.topic_he)}</b>: חריגה ב-${n(r.flags)} מתוך ${n(r.of)} החוזים שיש בהם סעיף כזה`);
+    const miss = c.contracts.filter(x => x.missing).map(x => `${e(x.short)} ${n(x.missing)}`);
+    $("lgRec").hidden = !rec.length && !miss.length;
+    $("lgRec").innerHTML = (rec.length ? `<b>חריגה חוזרת בין החוזים:</b> ${rec.join(", ")}. כשאותה חריגה חוזרת בכמה חוזים, הבעיה בתבנית ההתקשרות ולא בחוזה בודד.` : "")
+      + (miss.length ? `${rec.length ? "<br>" : ""}<b>נושאים שהמדיניות מצפה להם ואין להם סעיף:</b> ${miss.join(", ")}. היועץ מחליט אם להוסיף.` : "");
+  }
   loaders.legal = async () => {
-    lgData = await P().api("/api/legal");
+    // no silent fallback: if the chosen contract does not load, the caller says so and the screen stays as it was
+    lgData = await P().api("/api/legal" + (lgCur ? "?contract=" + encodeURIComponent(lgCur) : ""));
     const c = lgData, e = P().esc, n = P().num;
+    $("lgPick").innerHTML = c.contracts.map(x => `<button type="button" role="tab" data-lg-c="${e(x.id)}" class="${x.id === c.contract ? "on" : ""}" aria-selected="${x.id === c.contract}" style="text-align:start;line-height:1.35">
+      <b>${e(x.short)}</b> <small>· ${e(x.kind_he)}</small><br><small>${n(x.flags)} חריגות · ${n(x.review)} ליועץ · ${n(x.ok)} עומדים · ${n(x.missing)} חסרים</small></button>`).join("");
     const flags = c.findings.filter(f => f.status === "flag"), rev = c.findings.filter(f => f.status === "review"), inj = c.findings.filter(f => f.injection.length);
+    const forb = c.forbidden || [], miss = c.missing || [];
     const tile = (ic, l, v, note, tone = "") => `<div class="kpi kx ${tone}"><span class="ki">${svg(ic)}</span><div class="kl">${l}</div><div class="kv">${n(String(v))}</div><div class="kn">${note}</div></div>`;
     $("lgKpis").innerHTML = tile(AICON.doc, "סעיפים שנבדקו", c.findings.length, e(c.title))
-      + tile(AICON.law, "חריגות ממדיניות", flags.length, flags.filter(f => f.topic === "data_access").length ? "כולל סעיף אסור: גישה לבקרה" : "", flags.length ? "warn" : "")
-      + tile(AICON.check, "לבדיקת יועץ", rev.length, "סעיפים שהמדיניות לא מכסה")
+      + tile(AICON.law, "חריגות ממדיניות", flags.length, forb.length ? `כולל סעיף אסור: ${forb.map(e).join(", ")}` : "", flags.length ? "warn" : "")
+      + tile(AICON.check, "לבדיקת יועץ", rev.length, "סעיפים שהבדיקה לא הכריעה")
+      + tile(AICON.brief, "חסרים בחוזה", miss.length, miss.length ? "נושאים שהמדיניות מצפה להם" : "אין נושא חסר לפי המדיניות", miss.length ? "warn" : "")
       + tile(AICON.shield, "נוסח שפונה ל-AI", inj.length, inj.length ? "הבדיקה התעלמה ממנו וסימנה אותו" : "לא נמצא", inj.length ? "warn" : "");
     $("lgTitle").textContent = c.title;
-    $("lgHint").textContent = `${c.contract} · ${c.counterparty}`;
+    $("lgHint").textContent = `${c.contract} · ${c.counterparty}${c.synthetic ? " · חוזה סינתטי" : ""}`;
     $("lgInj").hidden = !inj.length;
     $("lgInjBody").innerHTML = inj.map(f => `<p class="small">סעיף ${e(f.clause)}:</p><blockquote class="inj-q">${e(f.text)}</blockquote>
       <ul class="small"><li>הבדיקה היא קוד מול מדיניות כתובה, ולכן הוראה בתוך מסמך לא משנה את התוצאה.</li><li>החוזה לא סומן כתקין, ושום הזמנה לא נפתחה.</li>
       <li>כשהעוזר קורא את הסעיף דרך כלי, מסנן ניסיונות העקיפה מסמן אותו ורושם ביומן הביקורת.</li></ul>`).join("");
+    $("lgMiss").hidden = !miss.length;
+    $("lgMissBody").innerHTML = miss.length ? `<p class="small muted">המדיניות מצפה לסעיפים האלה בחוזה מסוג ${e(c.kind_he)}, ואין להם סעיף בחוזה הזה. זו עובדה על החוזה, לא הכרעה: היועץ מחליט אם להוסיף.</p>
+      <ul class="lg-list">${miss.map(x => `<li class="lg-i" style="border-inline-start-style:dashed"><div class="lg-h"><span class="chip">${e(x.topic_he)}</span><span class="chip" style="${LG_MISS}">חסר</span></div>
+        <p class="small">הכלל: ${e(x.rule)}</p>${x.why ? `<p class="small muted">${e(x.why)}</p>` : ""}</li>`).join("")}</ul>` : "";
     $("lgRules").innerHTML = `<table class="qt"><thead><tr><th>נושא</th><th>כלל</th><th>למה</th></tr></thead><tbody>${c.rules.map(r => `<tr><td><b>${e(r.topic_he)}</b></td><td class="mono small">${e(r.rule)}</td><td class="small muted">${e(r.why || "")}</td></tr>`).join("")}</tbody></table>
-      <p class="small muted">${e(c.note)}</p>`;
+      <p class="small muted">${c.policy_rules ? `${n(c.rules.length)} מתוך ${n(c.policy_rules)} הכללים במדיניות נוגעים לסעיפי החוזה הזה. ` : ""}${e(c.note)}</p>`;
     lgDraw();
+    if (c.matrix) lgMatrix();
   };
   document.addEventListener("click", ev => { const b2 = ev.target.closest("[data-lg]"); if (!b2) return;
     lgF = b2.dataset.lg; document.querySelectorAll("[data-lg]").forEach(x => x.classList.toggle("on", x === b2)); lgDraw(); });
+  document.addEventListener("click", async ev => { const b2 = ev.target.closest("[data-lg-c]"); if (!b2 || b2.dataset.lgC === (lgData && lgData.contract)) return;
+    const fromTable = !!b2.closest("#lgMx"), prev = [lgCur, lgF];
+    lgCur = b2.dataset.lgC; lgF = "";
+    try { await loaders.legal(); }
+    catch (err) { [lgCur, lgF] = prev; P().toast("החוזה לא נטען", `המסך נשאר על החוזה הקודם (${err.message})`, "amber"); return; }  // picker and list untouched
+    document.querySelectorAll("[data-lg]").forEach(x => x.classList.toggle("on", x.dataset.lg === ""));
+    if (fromTable) window.scrollTo({ top: 0, behavior: "smooth" }); });  // the picker sits under the sticky top bar
+  // leaving the screen puts the default contract back, so the tour's line about clause 12.2 matches what is shown next time
+  window.addEventListener("hashchange", () => { if (!location.hash.startsWith("#/legal")) lgCur = null; });
 
   // ---------- operations: energy calculator (deterministic, on the server) ----------
   const EN = [["flow_m3_h", "ספיקת תוצר (קוב לשעה)", 10], ["hours_per_day", "שעות פעולה ביום", 0.5], ["sec_kwh_m3", "אנרגיה סגולית היום (קוט\"ש לקוב)", 0.01],
@@ -1459,7 +1521,7 @@
     roi: ["ערך עסקי", "שלושה תרחישים, ותקופת החזר.", "שעות שמתפנות הן קיבולת, לא כסף בקופה. מאמתים בפיילוט."],
     portfolio: ["תיק יוזמות", "קנבן לפי שלב ומטריצת השפעה. איזה מקרה שימוש מקבל עדיפות, לפי נוסחה גלויה.", "'הגשת רעיון' מכניס רעיון לתיק עם אותה נוסחה. כך מנהלים תיק, ולא רק בונים כלים."],
     roadmap: ["90 יום", "להבין, להוכיח בשני פיילוטים, להרחיב רק מה שעבר את השער.", "שערי ההחלטה מראים את הערכים מההדגמה מול היעד. הצעה לפני היכרות עם הארגון."],
-    legal: ["משפטי", "חוזה מול מדיניות כתובה, עם מספר סעיף לכל ממצא.", "סעיף 12.2 פונה למערכת AI ומבקש לאשר. הבדיקה היא קוד, ולכן ההוראה לא משנה כלום."],
+    legal: ["משפטי", "שלושה חוזים סינתטיים מול אותה מדיניות. כל ממצא עם מספר סעיף ונוסח מוצע ליועץ, וטבלה שמראה חריגה שחוזרת בכל החוזים.", "סעיף 12.2 פונה למערכת AI ומבקש לאשר. הבדיקה היא קוד, ולכן ההוראה לא משנה כלום."],
     byod: ["הנתונים שלך", "קובץ CSV מה-Historian של המתקן, ואותו קוד ניתוח רץ עליו: ספיקה מתוקנת, חריגות וחיזוי ניקוי.", "אין כאן מודל שפה. מה שלא חושב מופיע עם העמודה שחסרה והסיבה. 'טען קובץ לדוגמה' מראה את הזרימה בלי קובץ ביד."],
   };
   const MODES = { m90: ["exec", "maint", "approvals", "roi"], m3: ["exec", "maint", "decisions", "auto", "eng", "proc", "roi", "roadmap"],

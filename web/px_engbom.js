@@ -34,7 +34,7 @@
   const html = `
     <div class="px-eng-note" role="note"><span class="px-eng-note-i" aria-hidden="true">${svg(IC.lock)}</span>
       <div><b id="ebReads">המסך קורא קובצי DXF עם בלוקים ותכונות (attributes), בקוד ובלי מודל שפה.</b>
-      <span class="small muted">PDF סרוק או שרטוט בלי תכונות דורשים מודל ראייה ואדם שבודק את התוצאה, וזה לא חלק מההדגמה. השרטוטים והמחירים כאן סינתטיים, לדוגמה.</span></div></div>
+      <span class="small muted">כתב הכמויות והמחיר נבנים מ-DXF בלבד. קריאת השרטוט ב-AI (מתחת לשרטוט) היא רשימה שאדם בודק, נמדדת מול ה-DXF ולא נכנסת למחיר. השרטוטים והמחירים כאן סינתטיים, לדוגמה.</span></div></div>
     <section class="px-eng-top">
       <article class="card"><div class="card-h band"><h2>טעינת שרטוט</h2><span class="hint" id="ebLoadHint">DXF</span></div>
         <div class="px-eng-acts" id="ebSamples"></div>
@@ -54,6 +54,26 @@
         <div class="px-eng-dwg" id="ebDwg" dir="ltr"></div>
         <div class="px-eng-legend" id="ebLegend"></div>
         <p class="small muted" id="ebTb"></p></article>
+      <article class="card px-eng-vcard" id="ebVis"><div class="card-h band"><h2>קריאת השרטוט ב-AI מול ה-DXF</h2><span class="hint" id="ebVisHint"></span></div>
+        <div class="px-eng-vgrid">
+          <div class="px-eng-vmain">
+            <p class="px-eng-vlabel"><span class="ktag t-llm">AI</span><b id="ebVisLabel"></b></p>
+            <div id="ebVisBody"></div>
+            <div class="px-eng-acts"><button type="button" id="ebVisRun" hidden>קרא את השרטוט ב-AI</button><button type="button" class="ghost" id="ebVisImg" hidden>התמונה שנשלחת</button>
+              <button type="button" class="ghost" id="ebVisReq">מה נשלח למודל</button></div>
+            <p class="small muted" id="ebVisWhy"></p>
+            <div id="ebVisTbl"></div>
+          </div>
+          <aside class="px-eng-vside">
+            <h3 class="sub-h">שרטוט משלך: סרוק, צילום או PDF</h3>
+            <label class="px-eng-drop" id="ebScanDrop" for="ebScanFile">${svg(IC.up)}<b>העלאת PNG, JPEG או PDF</b>
+              <span class="small" id="ebScanHint">עד 6MB. סוג הקובץ נבדק לפי התוכן, לא לפי הסיומת</span>
+              <input type="file" id="ebScanFile" accept=".png,.jpg,.jpeg,.pdf,image/png,image/jpeg,application/pdf" class="sr"></label>
+            <p class="px-eng-warn small" id="ebScanWarn" role="note"></p>
+            <p class="small muted" id="ebScanRole"></p>
+            <div id="ebScanOut"></div>
+          </aside>
+        </div></article>
       <article class="card px-eng-bcard"><div class="card-h band"><h2>כתב כמויות (BOM)</h2><span class="hint" id="ebBomHint"></span></div>
         <div id="ebBom" class="tbl-wrap"></div><p class="small muted" id="ebLen"></p></article>
       <section class="px-eng-g2 px-eng-g2b">
@@ -112,6 +132,7 @@
     $("ebEmpty").hidden = true; $("ebMain").hidden = false; showErr("");
     drawDrawing(); drawBom(); drawChecks(); drawTender(); drawInputs();
     await requote();
+    loadVision(id);  // not awaited: the AI reading never holds up the drawing, the BOM or the quote
   }
 
   // ---------- the drawing ----------
@@ -192,6 +213,181 @@
       <td><b>${ltr(r.id)} ${bd(r.title)}</b><div class="small muted">${bd(r.text)}</div></td><td><span class="px-eng-ts ${e(r.status)}">${e(r.status_he)}</span></td>
       <td class="small">${bd(r.detail)}${r.tags.length ? `<div class="px-eng-tags">${r.tags.map(ltr).join(", ")}</div>` : ""}</td></tr>`).join("")}</tbody></table>`
       + (t.rating_note ? `<p class="small muted px-eng-rnote">${bd(t.rating_note)}</p>` : "");
+  }
+
+  // ---------- AI reading of the drawing image (engbom_vision.py) ----------
+  // Everything here is model output or comes from it: every value goes through e(), ltr() or bd().
+  const dmy = s => s ? `${s.slice(8, 10)}.${s.slice(5, 7)}.${s.slice(0, 4)}` + (s.length > 10 ? " " + s.slice(11, 16) : "") : "-";
+  const pct = x => x == null ? "-" : Math.round(x * 100) + "%";
+  const usd = x => x == null ? "-" : "$" + (+x).toFixed(3);
+  const CONF = { high: "גבוהה", medium: "בינונית", low: "נמוכה" };
+  const ATTR = { ok: ["נכון", "ok"], diff: ["שגוי", "fail"], not_read: ["לא נקרא", "warn"], unsupported: ["לא מודפס ליד הסמל", "fail"], na: ["", ""] };
+  const tyHe = t => (st.vov && st.vov.types_he && st.vov.types_he[t]) || t;
+  async function loadVision(id) {
+    try {
+      const [ov, v] = await Promise.all([P().api("/api/engbom/vision"), P().api(`/api/engbom/${encodeURIComponent(id)}/vision`)]);
+      if (id !== st.id) return;
+      st.vov = ov; st.vis = v; st.visAll = false; drawVision(); drawScan();
+    } catch (err) { $("ebVisBody").innerHTML = `<p class="err-box small">הקריאה ב-AI לא נטענה: ${e(err.message)}</p>`; }
+  }
+  const attrChip = s => s && ATTR[s] && ATTR[s][0] ? `<span class="px-eng-st ${ATTR[s][1]}">${ATTR[s][0]}</span>` : "";
+  const problem = r => r.status !== "matched" || Object.values(r.attrs).some(s => s === "diff" || s === "not_read" || s === "unsupported");
+  function visRow(r) {
+    const d = r.dxf, m = r.model, at = r.attrs;
+    const stc = r.status === "missed" ? ["פוספס", "fail"] : r.status === "invented" ? ["הומצא", "fail"] : problem(r) ? ["נקרא, תכונה לבדיקה", "warn"] : ["נקרא", "ok"];
+    const size = `${d ? (d.size_label ? ltr(d.size_label) : '<span class="muted">לא מודפס</span>') : '<span class="muted">אין ב-DXF</span>'}
+      <span class="muted">/</span> ${m ? (m.size ? ltr(m.size) : '<span class="muted">-</span>') : '<span class="muted">לא נקרא</span>'} ${attrChip(at.size)}`;
+    const rating = `${m && m.rating ? ltr(m.rating) : '<span class="muted">-</span>'} ${attrChip(at.rating)}${at.rating === "unsupported" && d && d.rating_in_file ? `<div class="small muted">ב-DXF, לא מודפס: ${ltr(d.rating_in_file)}</div>` : ""}`;
+    const type = d ? `${e(d.type_he)}${at.type === "diff" ? `<div class="small px-eng-tdiff">המודל: ${e(tyHe(m.type))}</div>` : ""}` : (m ? `<span class="muted">${e(tyHe(m.type))}</span>` : "");
+    return `<tr class="px-eng-v-${r.status}${problem(r) ? " px-eng-vbad" : ""}"${r.hl ? ` data-eb-hl="${e(r.hl)}" tabindex="0"` : ""}>
+      <td data-l="תג"><b>${ltr(r.tag)}</b>${r.dup ? ' <span class="px-eng-need">תג כפול בשרטוט</span>' : ""}</td><td data-l="מצב"><span class="px-eng-st ${stc[1]}">${stc[0]}</span></td>
+      <td data-l="סוג (DXF)" class="small">${type}</td><td data-l="גודל: DXF / מודל" class="small">${size}</td>
+      <td data-l="דירוג לחץ (מודל)" class="small">${rating}</td><td data-l="ודאות" class="small">${m ? e(CONF[m.confidence] || m.confidence) : "-"}</td></tr>`;
+  }
+  function drawVision() {
+    const v = st.vis, ov = st.vov, req = v.request;
+    $("ebVisLabel").textContent = v.label;
+    const can = ov.can_run && v.status !== "no_image";
+    $("ebVisRun").hidden = !can; $("ebVisRun").disabled = !v.model_ok || !!st.visBusy;
+    if (!st.visBusy) $("ebVisRun").textContent = v.status === "run" ? "קרא שוב ב-AI" : "קרא את השרטוט ב-AI";
+    $("ebVisImg").hidden = !(v.image && v.image.exists);
+    $("ebVisWhy").innerHTML = v.status === "no_image" ? "" : !ov.can_run ? "הרצה: מפעיל או מהנדס. הצפייה בתוצאה פתוחה לכל תפקיד."
+      : !v.model_ok ? `הכפתור לא פעיל: ${bd(v.model_why)}.`
+      : `כל לחיצה שולחת את התמונה ל-${ltr(req.model)}, נרשמת ביומן הביקורת ונספרת בתקרת העלות היומית.`;
+    const problems = (v.problems || []).map(p => `<p class="err-box small">${bd(p)}</p>`).join("");
+    $("ebVisTbl").innerHTML = "";
+    if (v.status === "no_image") { $("ebVisHint").textContent = "אין תמונה לשרטוט הזה"; $("ebVisBody").innerHTML = `<p class="muted">${bd(v.note)}</p>`; return; }
+    if (v.status === "not_run") {
+      $("ebVisHint").textContent = "עוד לא הורץ";
+      const im = v.image || {}, sz = im.width ? `${im.width}×${im.height} פיקסלים, בגודל שבו היא נשלחת` : `עד ${req.long_edge_px} פיקסלים בצלע הארוכה`;
+      $("ebVisBody").innerHTML = `<div class="px-eng-vempty"><b>עוד לא הורץ.</b> אין הרצה בשרת הזה ואין הרצה מוקלטת לשרטוט הזה.
+        <p class="small">הכפתור "קרא את השרטוט ב-AI" שולח את תמונת הגיליון (PNG, ${n(e(sz))}) ל-${ltr(req.model)}. המודל מחזיר, לכל סמל עם תג, את התג, הסוג, הגודל (קוטר או נפח) ודירוג הלחץ שכתובים לידו, ב-JSON לפי סכימה.
+        הקוד משווה את התשובה לקובץ ה-DXF: תגים שנמצאו, שפוספסו ושהומצאו, וגודל או דירוג שגויים. התוצאה נשמרת ומוצגת כאן.</p></div>${problems}`;
+      return;
+    }
+    const c = v.compare, k = c.counts, rec = v.record, run = rec.run, a = rec.answer;
+    const src = v.source === "recording" ? `<span class="px-eng-src rec">הרצה מוקלטת</span>` : `<span class="px-eng-src">הרצה בשרת הזה</span>`;
+    $("ebVisHint").textContent = `${v.source === "recording" ? "הרצה מוקלטת" : "הרצה בשרת הזה"} · ${dmy(run.at)}`;
+    const uns = k.size.unsupported + k.rating.unsupported, rShown = k.rating.ok + k.rating.diff + k.rating.not_read;
+    const find = `המודל מצא ${k.matched} מתוך ${k.truth} התגים שמודפסים בשרטוט (recall ${pct(k.recall)}). `
+      + `${k.missed ? he(k.missed, "תג אחד פוספס", "# תגים פוספסו") : "לא פוספס אף תג"}, ${k.invented ? he(k.invented, "תג אחד הומצא", "# תגים הומצאו") : "לא הומצא אף תג"} `
+      + `(precision ${pct(k.precision)}, מתוך ${he(k.returned, "רשומה אחת", "# רשומות")} שהמודל החזיר${k.dropped ? `, כולל ${k.dropped} שנפסלו בבדיקה` : ""}). `
+      + `גודל (קוטר או נפח): ${k.size.ok} מתוך ${k.size_checked} נכונים${k.size.diff ? `, ${he(k.size.diff, "אחד שגוי", "# שגויים")}` : ""}${k.size.not_read ? `, ${he(k.size.not_read, "אחד לא נקרא", "# לא נקראו")}` : ""}.`
+      + (uns ? ` ${uns === 1 ? "בערך אחד" : `ב-${uns} ערכים`} המודל נתן גודל או דירוג שלא כתוב ליד הסמל.` : "");
+    const missed = c.rows.filter(r => r.status === "missed").map(r => r.tag), inv = c.rows.filter(r => r.status === "invented").map(r => r.tag);
+    const list = xs => xs.slice(0, 4).join(", ") + (xs.length > 4 ? ` ועוד ${xs.length - 4}` : "");
+    const flags = [];
+    (v.warnings || []).forEach(w => flags.push(`<li class="warn">${bd(w)}</li>`));
+    if (rec.screen.flagged) flags.push(`<li class="warn">בתשובה נמצא טקסט שנראה כמו הוראה (${rec.screen.matches.map(ltr).join(", ")}). הוא נשאר נתון בלבד, ונרשם ביומן.</li>`);
+    if (a.truncated) flags.push(`<li class="warn">המודל החזיר ${a.returned} פריטים. נשמרו הראשונים בלבד, ${a.truncated} נחתכו.</li>`);
+    if (a.nulled) flags.push(`<li>${he(a.nulled, "ערך אחד של גודל או דירוג לא עבר בדיקה ונמחק", "# ערכים של גודל או דירוג לא עברו בדיקה ונמחקו")}.</li>`);
+    $("ebVisBody").innerHTML = `<p class="px-eng-vfind">${bd(find)}</p>
+      <div class="kpi-row k4 px-eng-vk">${tile(IC.check, "תגים שנמצאו", e(`${k.matched}/${k.truth}`), e(`recall ${pct(k.recall)}`), k.missed ? "warn" : "")
+        + tile(IC.list, "פוספסו", e(k.missed), missed.length ? bd(list(missed)) : "כל התגים המודפסים נמצאו", k.missed ? "warn" : "")
+        + tile(IC.view, "הומצאו", e(k.invented), e(`${k.returned} רשומות בתשובה${k.dropped ? `, ${k.dropped} נפסלו` : ""}`) + " · " + ltr(`precision ${pct(k.precision)}`) + (inv.length ? " · " + bd(list(inv)) : ""), k.invented || k.dropped ? "warn" : "")
+        + tile(IC.sheet, "שגיאות בתכונות", e(k.attr_errors), e(`גודל ${k.size.ok}/${k.size_checked} נכון`) + (rShown ? e(` · דירוג ${k.rating.ok}/${rShown}`) : " · דירוג לחץ לא מודפס ליד הסמלים"), k.attr_errors ? "warn" : "")}</div>
+      <p class="small px-eng-vmeta">${src} ${e(dmy(run.at))}${run.by ? ` · ${e(run.by)}` : ""} · ${ltr(run.model || req.model)} · ${n(e(usd(run.cost_usd)))} · ${n(e((+run.seconds || 0).toFixed(1)))} שניות
+        · ${n(e((run.usage.input_tokens || 0).toLocaleString("he-IL")))} טוקנים בקלט, ${n(e((run.usage.output_tokens || 0).toLocaleString("he-IL")))} בפלט</p>
+      ${flags.length ? `<ul class="px-eng-vflags small">${flags.join("")}</ul>` : ""}${problems}
+      ${a.rejected_total ? `<details class="px-eng-rej"><summary class="small">${he(a.rejected_total, "רשומה אחת בתשובה נפסלה בבדיקה (לא תג תקין). היא מוצגת כטקסט בלבד", "# רשומות בתשובה נפסלו בבדיקה (לא תג תקין). הן מוצגות כטקסט בלבד")}</summary>
+        <ul>${a.rejected.map(x => `<li class="mono small">${e(x)}</li>`).join("")}</ul></details>` : ""}
+      <p class="small muted">נבדקו ${he(k.truth, "תג אחד", "# תגים")} שמודפסים בשרטוט. ${k.untagged ? he(k.untagged, "פריט אחד בלי תג (אביזר צנרת) לא נבדק", "# פריטים בלי תג (אביזרי צנרת) לא נבדקו") + ". " : ""}${k.hidden_tag ? he(k.hidden_tag, "תג אחד שלא מודפס בגיליון לא נבדק", "# תגים שלא מודפסים בגיליון לא נבדקו") + ". " : ""}דירוג לחץ נבדק רק היכן שהוא מודפס ליד הסמל. לפני ההשוואה: ${ltr('1-1/2"')} נחשב ${ltr("DN40")}, ותגים מושווים בלי רווחים ומקפים. לכן ${ltr('1-1/2"')} שהמודל כתב ליד ${ltr("DN40")} מודפס נספר כנכון.</p>`;
+    drawVisTable();
+  }
+  function drawVisTable() {
+    const rows = st.vis.compare.rows, bad = rows.filter(problem);
+    const show = st.visAll || !bad.length ? rows : bad;
+    $("ebVisTbl").innerHTML = `<h3 class="sub-h">${bad.length && !st.visAll ? he(bad.length, "שורה אחת לבדיקת אדם", "# שורות לבדיקת אדם") : he(rows.length, "שורה אחת", "כל # השורות")}</h3>
+      <div class="tbl-wrap"><table class="qt px-eng-vt"><thead><tr><th>תג</th><th>מצב</th><th>סוג (DXF)</th><th>גודל: DXF / מודל</th><th>דירוג לחץ (מודל)</th><th>ודאות</th></tr></thead>
+      <tbody>${show.map(visRow).join("")}</tbody></table></div>
+      ${bad.length && rows.length > bad.length ? `<button type="button" class="ghost" id="ebVisAll">${st.visAll ? "רק השורות לבדיקה" : `הצג את כל ${rows.length} השורות`}</button>` : ""}
+      <p class="small muted">לחיצה על שורה מסמנת את הסמל בשרטוט שלמעלה.</p>`;
+  }
+  function drawScan() {
+    const ov = st.vov, s = ov.last_scan;
+    $("ebScanWarn").textContent = ov.provider_note;
+    $("ebScanFile").disabled = !ov.can_scan || !ov.model_ok;
+    $("ebScanDrop").classList.toggle("px-eng-off", !ov.can_scan || !ov.model_ok);
+    $("ebScanHint").textContent = `${ov.accept} עד ${ov.max_mb}MB. סוג הקובץ נבדק לפי התוכן, לא לפי הסיומת. מ-PDF נשלח עמוד 1, כתמונה`;
+    $("ebScanRole").textContent = !ov.can_scan ? "העלאה: מהנדס בלבד." : !ov.model_ok ? `ההעלאה לא פעילה: ${ov.model_why}.` : "";
+    if (!s) { $("ebScanOut").innerHTML = `<p class="small muted">${ov.can_scan ? "עוד לא נקרא כאן שרטוט משלך." : "רשימת התגים של שרטוט שהועלה מוצגת למהנדס בלבד."}</p>`; return; }
+    const f = s.file, run = s.run, it = s.answer.items;
+    $("ebScanOut").innerHTML = `<div class="px-eng-scan"><p><span class="px-eng-st warn">לא מאומת</span> <b>${e(s.label)}</b></p>
+      <p class="small muted">${ltr(f.name || "-")} · ${e((f.kind || "").toUpperCase())} · ${e(dmy(run.at))} · ${e(run.by || "")} · ${ltr(run.model || "")} · ${n(e(usd(run.cost_usd)))} · ${n(e((+run.seconds || 0).toFixed(1)))} שניות</p>
+      ${f.note ? `<p class="small muted">${bd(f.note)}</p>` : ""}${s.screen.flagged ? '<p class="small px-eng-tdiff">בתשובה נמצא טקסט שנראה כמו הוראה. הוא נשאר נתון בלבד.</p>' : ""}
+      ${it.length ? `<div><table class="qt px-eng-st2"><thead><tr><th>תג</th><th>סוג</th><th>גודל</th><th>דירוג</th><th>ודאות</th></tr></thead><tbody>${it.map(x => `<tr>
+        <td data-l="תג"><b>${ltr(x.tag)}</b></td><td data-l="סוג" class="small">${e(tyHe(x.type))}</td><td data-l="גודל" class="small">${x.size ? ltr(x.size) : "-"}</td>
+        <td data-l="דירוג" class="small">${x.rating ? ltr(x.rating) : "-"}</td><td data-l="ודאות" class="small">${e(CONF[x.confidence] || x.confidence)}</td></tr>`).join("")}</tbody></table></div>`
+        : '<p class="small">המודל לא מצא סמלים עם תג.</p>'}
+      ${s.answer.rejected_total ? `<p class="small muted">${he(s.answer.rejected_total, "רשומה אחת נפסלה בבדיקה ולא מוצגת כפריט", "# רשומות נפסלו בבדיקה ולא מוצגות כפריט")}.</p>` : ""}
+      <p class="small muted">${e(s.note)}</p></div>`;
+  }
+  async function runVision() {
+    const v = st.vis, id = st.id, b = $("ebVisRun");
+    if (!confirm(`לשלוח את תמונת השרטוט ל-${v.request.model}? הקריאה עולה כסף, נרשמת ביומן ונספרת בתקרה היומית.`)) return;
+    st.visBusy = true; b.disabled = true; b.textContent = "Claude קורא את השרטוט… עד שלוש דקות";
+    try {
+      const r = await P().api(`/api/engbom/${encodeURIComponent(id)}/vision`, { method: "POST" });
+      st.visBusy = false;
+      if (id !== st.id) return;
+      st.vis = r; st.visAll = false; drawVision();
+      const k = r.compare.counts, run = r.record.run, a = r.record.answer, im = r.record.image;
+      outcome("השרטוט נקרא ב-AI ונמדד מול ה-DXF", [
+        { l: `התמונה נשלחה ל-${run.model}`, note: `${im.width}×${im.height} פיקסלים · ${(+run.seconds).toFixed(1)} שניות · ${usd(run.cost_usd)}`, state: "done" },
+        { l: "התשובה נבדקה מול הסכימה", note: `${he(a.items.length, "פריט אחד עבר", "# פריטים עברו")}${a.rejected_total ? ` · ${a.rejected_total} נפסלו` : ""}${r.record.screen.flagged ? " · נמצא טקסט שנראה כמו הוראה, נשאר נתון" : ""}`, state: "done" },
+        { l: `הושוותה ל-DXF: נמצאו ${k.matched} מתוך ${k.truth} תגים`, note: `פוספסו ${k.missed} · הומצאו ${k.invented} · precision ${pct(k.precision)} · שגיאות בתכונות ${k.attr_errors}`, state: "done" },
+        { l: "נשמרה בשרת ונרשמה ביומן הביקורת", note: `${r.runtime_path} · העלות נספרה בתקרה היומית`, state: "done" },
+        { l: "אדם בודק את השורות המסומנות", note: "הקריאה לא נכנסת לכתב הכמויות ולמחיר. האמת היא קובץ ה-DXF", state: "now" }]);
+    } catch (err) {
+      st.visBusy = false;
+      P().toast("הקריאה ב-AI לא רצה", err.message, "amber");
+      if (id === st.id) await loadVision(id);
+    }
+    if (id === st.id) drawVision();
+  }
+  async function scanUpload(file) {
+    const ov = st.vov; if (!file || !ov || !ov.can_scan) return;
+    if (file.size > ov.max_mb * 1024 * 1024) { P().toast("הקובץ גדול מדי", `עד ${ov.max_mb}MB`, "amber"); return; }
+    if (!confirm("התמונה תישלח לספק המודל (Anthropic) לקריאה. שרטוט מסווג, או של לקוח בלי אישור, לא מעלים כאן. לשלוח?")) return;
+    const fd = new FormData(); fd.append("file", file);
+    $("ebScanDrop").classList.add("busy"); $("ebScanRole").textContent = "Claude קורא את השרטוט… עד שלוש דקות";
+    try {
+      const r = await fetch("/api/engbom/upload?kind=scan", { method: "POST", headers: (window.pcAuth && window.pcAuth()) || {}, body: fd });
+      const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.detail || r.statusText);
+      ov.last_scan = j; drawScan();
+      outcome("השרטוט נקרא. זו רשימה לבדיקת אדם", [
+        { l: `הקובץ נבדק: ${j.file.kind.toUpperCase()}`, note: `${(j.file.bytes / 1024).toFixed(0)}KB · נשלח כתמונה ${j.file.sent_width}×${j.file.sent_height}${j.file.note ? " · " + j.file.note : ""}`, state: "done" },
+        { l: `נקרא ב-${j.run.model}`, note: `${he(j.answer.items.length, "פריט אחד", "# פריטים")} · ${(+j.run.seconds).toFixed(1)} שניות · ${usd(j.run.cost_usd)}`, state: "done" },
+        { l: "אין קובץ מקור להשוואה", note: "הרשימה לא מאומתת, לא מתומחרת ולא נכנסת לכתב הכמויות", state: "now" },
+        { l: "נרשם ביומן הביקורת", note: "התוצאה נשמרה בשרת. התמונה עצמה לא נשמרה", state: "done" }]);
+    } catch (err) { P().toast("הקריאה לא רצה", err.message, "amber"); drawScan(); }
+    $("ebScanDrop").classList.remove("busy");
+  }
+  async function showImage() {
+    const v = st.vis; if (!v || !v.sample) return;
+    try {
+      const r = await fetch(`/api/engbom/vision/image/${encodeURIComponent(v.sample)}`, { headers: (window.pcAuth && window.pcAuth()) || {} });
+      if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.detail || r.statusText); }
+      const url = URL.createObjectURL(await r.blob());
+      const im = v.image;
+      modal("התמונה שנשלחת למודל", `<p class="small muted">${ltr(im.file)} · שרטוט סינתטי, ${n(e(`${im.width}×${im.height}`))} פיקסלים, בגודל שבו היא נשלחת. התמונה צוירה מקובץ ה-DXF עצמו (make_vision_images.py), שחור על לבן.
+        שום תג, גודל או דירוג לא נוסף או שונה.${String(v.sample || "").startsWith("dosing") ? " שתי תוויות קו (לא תגים) הוזזו מעט, כי אחת ישבה על ה-DN25 של V-209 וקו הניקוז של S-201 חצה את השנייה. הסקריפט מדפיס כל הזזה." : ""}</p>
+        <div class="px-eng-vimg"><img src="${url}" alt="תמונת הגיליון ששולחים למודל"></div><div class="oc-acts"><button type="button" class="ghost" data-oc-close>סגור</button></div>`);
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    } catch (err) { P().toast("התמונה לא נטענה", err.message, "amber"); }
+  }
+  function showRequest() {
+    const ov = st.vov; if (!ov) return;
+    const q = ov.request;
+    modal("מה נשלח למודל", `<ul class="spec-list"><li><span>מודל</span><b>${ltr(q.model)}</b></li><li><span>מאמץ (effort)</span><b>${ltr(q.effort)}</b></li>
+        <li><span>max_tokens</span><b>${n(e(q.max_tokens))}</b></li><li><span>תשובה</span><b>${ltr("JSON schema")}</b></li>
+        <li><span>זמן מרבי</span><b>${n(e(q.timeout_s))} שניות, בלי ניסיון חוזר</b></li>
+        <li><span>תמונה</span><b>PNG, עד ${n(e(q.long_edge_px))} פיקסלים בצלע הארוכה ועד ${n(e(q.max_mp))} מגה-פיקסל${st.vis && st.vis.image && st.vis.image.width ? ` · הדוגמה: ${n(e(`${st.vis.image.width}×${st.vis.image.height}`))}` : ""}</b></li></ul>
+      <p class="small muted">הבקשה: הוראות המערכת, ואחריהן הודעה אחת עם התמונה ומשפט אחד. בלי היסטוריה ובלי כלים. גרסת הנחיה ${e(q.prompt_version)}.</p>
+      <h4>הוראות המערכת</h4><pre class="px-eng-pre" dir="ltr">${e(ov.prompt.system)}</pre>
+      <h4>ההודעה, אחרי התמונה</h4><pre class="px-eng-pre" dir="ltr">${e(ov.prompt.user)}</pre>
+      <details><summary class="small">הסכימה של התשובה</summary><pre class="px-eng-pre" dir="ltr">${e(JSON.stringify(ov.schema, null, 1))}</pre></details>
+      <div class="oc-acts"><button type="button" class="ghost" data-oc-close>סגור</button></div>`);
   }
 
   // ---------- quote ----------
@@ -277,7 +473,7 @@
 
   async function upload(file) {
     if (!file) return;
-    if (!/\.dxf$/i.test(file.name)) { P().toast("רק קובץ DXF", /\.pdf$/i.test(file.name) ? "PDF דורש מודל ראייה ואדם שבודק, וזה לא חלק מההדגמה" : "צריך קובץ עם סיומת .dxf", "amber"); return; }
+    if (!/\.dxf$/i.test(file.name)) { P().toast("כתב כמויות נבנה רק מ-DXF", /\.(pdf|png|jpe?g)$/i.test(file.name) ? "שרטוט סרוק, צילום או PDF נקרא ב-AI בחלק 'שרטוט משלך' שמתחת לשרטוט, כרשימה שאדם בודק" : "צריך קובץ עם סיומת .dxf", "amber"); return; }
     if (file.size > st.list.max_mb * 1024 * 1024) { P().toast("הקובץ גדול מדי", `עד ${st.list.max_mb}MB`, "amber"); return; }
     const fd = new FormData(); fd.append("file", file);
     $("ebDrop").classList.add("busy");
@@ -305,6 +501,10 @@
     if (dl) { if (!confirm("להעביר את השרטוט לתיקיית הגיבוי? שום דבר לא נמחק.")) return;
       try { const r = await P().api(`/api/engbom/${encodeURIComponent(dl.dataset.ebDel)}`, { method: "DELETE" }); P().toast("הועבר לגיבוי", r.moved_to, "green");
         if (st.id === dl.dataset.ebDel) { st.id = null; st.an = null; } await load(); } catch (err) { P().toast("לא הועבר", err.message, "amber"); } return; }
+    if (t.closest("#ebVisRun")) { if (!st.visBusy) runVision(); return; }
+    if (t.closest("#ebVisImg")) { showImage(); return; }
+    if (t.closest("#ebVisReq")) { showRequest(); return; }
+    if (t.closest("#ebVisAll")) { st.visAll = !st.visAll; drawVisTable(); return; }
     if (t.closest("#ebZoom")) { st.manual = true; setZoom(ZS[(ZS.indexOf(st.zoom) + 1) % ZS.length]); return; }
     if (t.closest("#ebSheet")) { const sv = $("ebDwg").querySelector("svg"); if (!sv) return; st.sheet = !st.sheet;
       sv.setAttribute("viewBox", sv.dataset[st.sheet ? "sheet" : "proc"]); $("ebSheet").textContent = st.sheet ? "אזור התהליך" : "הגיליון המלא"; fitZoom(); return; }
@@ -361,18 +561,24 @@
     st.inp[k] = v; document.querySelectorAll(`[data-eb-in="${k}"]`).forEach(i => { if (i !== ev.target) i.value = v; });
     clearTimeout(st.timer); st.timer = setTimeout(requote, 220);
   });
-  document.addEventListener("change", ev => { if (ev.target.id === "ebFile") { upload(ev.target.files[0]); ev.target.value = ""; } });
-  document.addEventListener("dragover", ev => { const d = ev.target.closest && ev.target.closest("#ebDrop"); if (d && st.list && st.list.can_upload) { ev.preventDefault(); d.classList.add("over"); } });
-  document.addEventListener("dragleave", ev => { const d = ev.target.closest && ev.target.closest("#ebDrop"); if (d) d.classList.remove("over"); });
-  document.addEventListener("drop", ev => { const d = ev.target.closest && ev.target.closest("#ebDrop"); if (!d) return; ev.preventDefault(); d.classList.remove("over");
+  document.addEventListener("change", ev => {
+    if (ev.target.id === "ebFile") { upload(ev.target.files[0]); ev.target.value = ""; }
+    if (ev.target.id === "ebScanFile") { scanUpload(ev.target.files[0]); ev.target.value = ""; }
+  });
+  const scanOk = () => st.vov && st.vov.can_scan && st.vov.model_ok;
+  document.addEventListener("dragover", ev => { const d = ev.target.closest && ev.target.closest("#ebDrop, #ebScanDrop"); if (!d) return;
+    if (d.id === "ebDrop" ? st.list && st.list.can_upload : scanOk()) { ev.preventDefault(); d.classList.add("over"); } });
+  document.addEventListener("dragleave", ev => { const d = ev.target.closest && ev.target.closest("#ebDrop, #ebScanDrop"); if (d) d.classList.remove("over"); });
+  document.addEventListener("drop", ev => { const d = ev.target.closest && ev.target.closest("#ebDrop, #ebScanDrop"); if (!d) return; ev.preventDefault(); d.classList.remove("over");
+    if (d.id === "ebScanDrop") { if (scanOk()) scanUpload(ev.dataTransfer.files[0]); return; }
     if (st.list && st.list.can_upload) upload(ev.dataTransfer.files[0]); });
 
   Hub.registerView({
     id: "engbom", title: "משרטוט לכתב כמויות ולהצעת מחיר",
-    sub: "שרטוט DXF הופך לכתב כמויות, בדיקות, עמידה במכרז וטיוטת הצעת מחיר. קוד בלבד, בלי מודל שפה",
+    sub: "שרטוט DXF הופך לכתב כמויות, בדיקות, עמידה במכרז וטיוטת הצעת מחיר, בקוד. וקריאת השרטוט ב-AI, נמדדת מול ה-DXF",
     icon: IC.view, after: "eng", modes: ["m5"],
     tour: ["משרטוט להצעת מחיר", "שרטוט DXF של סקיד מינון: הקוד קורא בלוקים ותכונות, בונה כתב כמויות, מתמחר מול קטלוג לדוגמה ובודק מול דרישות מכרז.",
-      "בלי מודל שפה. התג הכפול והפריט בלי מחיר מופיעים בבדיקות, והשעות בכל שורה מחושבות לפי נורמות לדוגמה. 'שלח לאישור מהנדס' פותח בקשה, ומי ששלח לא מאשר."],
+      "כתב הכמויות והמחיר: קוד בלבד. 'קרא את השרטוט ב-AI' שולח את תמונת הגיליון ל-Claude ומודד את הקריאה מול ה-DXF: תגים שנמצאו, שפוספסו ושהומצאו. 'שלח לאישור מהנדס' פותח בקשה, ומי ששלח לא מאשר."],
     html, load,
   });
 })();

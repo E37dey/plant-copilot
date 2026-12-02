@@ -1,0 +1,94 @@
+/* plug-in screen: optim. Every class starts with px-opt- */
+.px-opt-syn{margin:0;padding:8px 12px;border:1px solid var(--amber);background:var(--amber-soft);border-radius:8px;color:var(--ink)}
+.px-opt-ctl{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-bottom:12px}
+.px-opt-sel{max-width:100%;min-width:0;background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font:inherit;font-size:.85rem}
+.px-opt-quick{display:flex;flex-wrap:wrap;gap:6px}
+.px-opt-quick .chip{cursor:pointer}
+.px-opt-quick .chip.px-opt-on{background:var(--cyan-soft);color:var(--cyan);border-color:var(--cyan)}
+.px-opt-g2{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:14px;margin-bottom:14px;align-items:start}
+.px-opt-g2.px-opt-even{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.px-opt-g2>*{min-width:0}
+.px-opt-g2>.card{margin:0}
+.px-opt-cap{font-size:.82rem;font-weight:600;margin:0 0 6px}
+.chart-box.px-opt-tall{height:280px}
+.chart-box.px-opt-sm{height:210px}
+
+/* the finding and the decision */
+.px-opt-find{border-inline-start:3px solid var(--muted);background:var(--panel2);border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.px-opt-find.save{border-inline-start-color:var(--green)}
+.px-opt-find.near{border-inline-start-color:var(--amber)}
+.px-opt-find.fc{border-inline-start-color:var(--purple)}
+.px-opt-fh{display:flex;gap:8px;align-items:center;flex-wrap:wrap;color:var(--ink)}
+.px-opt-fh svg{flex:none;color:var(--cyan)}
+.px-opt-find.save .px-opt-fh svg{color:var(--green)}
+.px-opt-find.near .px-opt-fh svg{color:var(--amber)}
+.px-opt-lbl{font-size:.72rem;color:var(--amber);border:1px solid var(--amber);border-radius:99px;padding:1px 8px;background:var(--amber-soft)}
+.px-opt-lbl2{margin:0;font-size:.76rem;color:var(--purple);font-weight:600}
+.px-opt-st{margin:0;font-size:.92rem;line-height:1.55}
+.px-opt-nums{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.px-opt-nums>div{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.px-opt-nums span{font-size:.72rem;color:var(--muted)}
+.px-opt-nums b{font:600 1.02rem var(--mono);overflow-wrap:anywhere}
+.px-opt-nums i{font-style:normal;font-size:.74rem;color:var(--muted);overflow-wrap:anywhere}
+.px-opt-lims{display:flex;flex-direction:column;gap:3px;font-size:.8rem}
+.px-opt-lims em{font-style:normal}
+.px-opt-lims em.up{color:var(--amber)}
+.px-opt-act{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding-top:2px}
+.px-opt-state{font-size:.8rem;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:5px 10px}
+.px-opt-state.wait{color:var(--amber);border-color:var(--amber);text-decoration:none}
+.px-opt-state.on{color:var(--green);border-color:var(--green)}
+
+/* 24 hours of the plan */
+.px-opt-strip{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:2px;margin:10px 0 4px;direction:ltr}
+.px-opt-h{display:block;height:18px;border-radius:3px;background:var(--panel2);border:1px solid var(--line);position:relative}
+.px-opt-h.fill{background:var(--cyan-soft);border-color:var(--cyan)}
+.px-opt-h.draw{background:var(--green-soft);border-color:var(--green)}
+.px-opt-h.pk{box-shadow:inset 0 -4px 0 var(--amber)}
+.px-opt-h span{position:absolute;top:20px;inset-inline-start:0;font:500 .62rem var(--mono);color:var(--muted)}
+.px-opt-legend{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:16px;color:var(--muted)}
+.px-opt-legend span{display:inline-flex;align-items:center;gap:6px}
+.px-opt-legend .px-opt-h{width:14px;height:12px}
+.px-opt-segs{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.px-opt-seg.fill{border-color:var(--cyan)} .px-opt-seg.draw{border-color:var(--green)}
+
+/* what drives the saving */
+.px-opt-sens{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+.px-opt-sv{white-space:normal;text-align:start}
+.px-opt-sv.on{border-color:var(--cyan);color:var(--cyan)}
+.px-opt-mech{margin:8px 0 0;line-height:1.5}
+
+/* the year */
+.px-opt-yh{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.px-opt-yh b{font:700 1.35rem var(--mono)}
+.px-opt-miss{color:var(--amber);font-weight:600}
+.px-opt-yt td,.px-opt-yt th{white-space:normal}
+.px-opt-yt bdi{white-space:nowrap}
+.px-opt-yt tr.px-opt-gap td{color:var(--amber)}
+
+.px-opt-chips{display:flex;flex-wrap:wrap;gap:6px}
+.px-opt-as{white-space:normal;text-align:start}
+.px-opt-ign{margin:0;padding-inline-start:18px;display:flex;flex-direction:column;gap:4px}
+
+/* backtest: one row per limit */
+.px-opt-btt th{font-size:.72rem;white-space:normal;vertical-align:bottom}
+.px-opt-btt td{white-space:nowrap}
+.px-opt-btt tr.px-opt-cur td{background:var(--cyan-soft)}
+.px-opt-btt tr.px-opt-note td{white-space:normal;color:var(--amber);font-size:.78rem}
+
+@media (max-width:700px){
+  .px-opt-g2,.px-opt-g2.px-opt-even{grid-template-columns:minmax(0,1fr)}
+  .px-opt-sel{width:100%}
+  .chart-box.px-opt-tall{height:240px}
+  .chart-box.px-opt-sm{height:190px}
+  .px-opt-strip{gap:1px}
+  .px-opt-h span{font-size:.55rem}
+  /* the backtest table stacks: one block per limit, each number with its own label */
+  .px-opt-btt thead{display:none}
+  .px-opt-btt,.px-opt-btt tbody,.px-opt-btt tr{display:block;width:100%}
+  .px-opt-btt tr{border-bottom:1px solid var(--line);padding:4px 0}
+  .px-opt-btt td{display:flex;justify-content:space-between;gap:12px;white-space:normal;border:0;padding:3px 8px}
+  .px-opt-btt td::before{content:attr(data-l);color:var(--muted);font-family:var(--sans,inherit);font-size:.74rem}
+  .px-opt-btt td:first-child{font-weight:600}
+  .px-opt-btt tr.px-opt-note td{display:block}
+  .px-opt-btt tr.px-opt-note td::before{content:none}
+}

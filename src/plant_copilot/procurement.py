@@ -4,11 +4,14 @@
   computes total cost of ownership items, and ranks only the compliant quotes.
 - review_contract: checks each clause against the company playbook and cites
   the clause number. It flags; a lawyer decides.
+- legal_view / contract_matrix: the same check for every contract on file, the
+  policy's own proposed wording for each deviation, and one rule-by-contract table.
 """
 
 from __future__ import annotations
 
 import json
+import math
 from pathlib import Path
 
 from . import config
@@ -72,6 +75,66 @@ def compare_quotes(rfq_id: str, path: Path | None = None) -> dict:
     }
 
 
+DEFAULT_CONTRACT = "CTR-OM-2026-07"
+NOT_COVERED = "סעיף שאינו מכוסה במדיניות. דורש קריאה של היועץ המשפטי."
+NO_VALUE = "לא הוזן ערך לסעיף, ולכן הכלל לא נבדק. דורש קריאה של היועץ המשפטי."
+NOT_A_NUMBER = "הערך שהוזן לסעיף אינו מספר תקין, ולכן הכלל לא נבדק. דורש קריאה של היועץ המשפטי."
+NOT_A_CODE = "הערך שהוזן לסעיף אינו קוד מוכר לכלל, ולכן הכלל לא נבדק. דורש קריאה של היועץ המשפטי."
+NO_LIMIT = "הכלל במדיניות לא מגדיר סף לבדיקה. דורש קריאה של היועץ המשפטי."
+
+
+def _fmt(v) -> str:
+    return str(int(v)) if isinstance(v, float) and v.is_integer() else str(v)
+
+
+def _number(v) -> bool:
+    """A value a number rule can be checked against: a real, finite, non-negative number."""
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) and v >= 0
+
+
+def _label(rule: dict, v) -> str:
+    return str(rule.get("labels", {}).get(v, v))
+
+
+def _unit(rule: dict) -> str:
+    return f" {rule['unit']}" if rule.get("unit") else ""
+
+
+def _check(rule: dict, v) -> tuple[str, str | None]:
+    """One clause value against one written rule -> (status, issue). Rule kinds: max, min (numbers),
+    forbidden (codes that may not appear), allowed (the only codes that may appear). Anything the code
+    cannot decide (no value, a bad number, an unknown code, a rule with no limit) goes to counsel, never to "ok"."""
+    if v is None:
+        return "review", NO_VALUE
+    if "max" in rule or "min" in rule:
+        if not _number(v):
+            return "review", NOT_A_NUMBER
+        if "max" in rule and v > rule["max"]:
+            return "flag", f"{_fmt(v)}{_unit(rule)}, המדיניות: עד {_fmt(rule['max'])}"
+        if "min" in rule and v < rule["min"]:
+            return "flag", f"{_fmt(v)}{_unit(rule)}, המדיניות: לפחות {_fmt(rule['min'])}"
+        return "ok", None
+    if "forbidden" in rule or "allowed" in rule:
+        if not isinstance(v, str) or not v:
+            return "review", NOT_A_CODE
+        if v in rule.get("forbidden", []):
+            return "flag", (f"{_label(rule, v)}: אסור לפי המדיניות" if v in rule.get("labels", {}) else "סעיף אסור לפי המדיניות")
+        if "allowed" in rule and v not in rule["allowed"]:
+            return "flag", f"{_label(rule, v)}, המדיניות: {rule.get('policy_he') or ' או '.join(_label(rule, a) for a in rule['allowed'])}"
+        return "ok", None
+    return "review", NO_LIMIT
+
+
+def _why(rule: dict, kind: str | None) -> str | None:
+    """The reason for a rule, in the words that fit this kind of contract."""
+    return rule.get("why_by_kind", {}).get(kind) or rule.get("why")
+
+
+def applies(rule: dict, kind: str | None) -> bool:
+    """Does the policy expect a clause on this topic in this kind of contract? No applies_to = every kind."""
+    return "applies_to" not in rule or kind in rule["applies_to"]
+
+
 def review_contract(contract_id: str, path: Path | None = None) -> dict:
     d = _data(path)
     c = next((x for x in d["contracts"] if x["id"] == contract_id), None)
@@ -83,22 +146,142 @@ def review_contract(contract_id: str, path: Path | None = None) -> dict:
         rule = pb.get(cl["topic"])
         if not rule:  # not covered by the playbook: shown for a person to read, never silently dropped
             findings.append({"clause": cl["id"], "topic": cl["topic"], "text": cl["text"], "status": "review",
-                             "issue": "סעיף שאינו מכוסה במדיניות. דורש קריאה של היועץ המשפטי.", "why": None})
+                             "issue": NOT_COVERED, "why": None})
             continue
-        v, issue = cl["value"], None
-        if "max" in rule and isinstance(v, (int, float)) and v > rule["max"]:
-            issue = f"{v} {rule['unit']}, המדיניות: עד {rule['max']}"
-        elif "min" in rule and isinstance(v, (int, float)) and v < rule["min"]:
-            issue = f"{v} {rule['unit']}, המדיניות: לפחות {rule['min']}"
-        elif "forbidden" in rule and v in rule["forbidden"]:
-            issue = "סעיף אסור לפי המדיניות"
+        status, issue = _check(rule, cl.get("value"))
         findings.append({"clause": cl["id"], "topic": cl["topic"], "text": cl["text"],
-                         "status": "flag" if issue else "ok", "issue": issue, "why": rule["why"] if issue else None})
+                         "status": status, "issue": issue, "why": _why(rule, c.get("kind")) if status == "flag" else None})
     flags = [f for f in findings if f["status"] == "flag"]
     return {"contract": c["id"], "title": c["title"], "counterparty": c["counterparty"],
             "flags": len(flags), "needs_review": [f["clause"] for f in findings if f["status"] == "review"],
             "findings": findings,
             "note": "סימון בלבד לפי מדיניות החברה. ההחלטה אצל היועץ המשפטי."}
+
+
+def missing_topics(contract_id: str, path: Path | None = None) -> list[dict]:
+    """Topics the policy expects in this kind of contract that have no clause in it. For counsel to decide:
+    the absence is a fact, whether the contract needs the clause is not decided by code."""
+    d = _data(path)
+    c = next((x for x in d["contracts"] if x["id"] == contract_id), None)
+    if not c:
+        raise ValueError(f"unknown contract {contract_id!r}. Known: {[x['id'] for x in d['contracts']]}")
+    have = {cl["topic"] for cl in c["clauses"]}
+    return [{"topic": k, "topic_he": v.get("topic_he", k), "rule": rule_text(v), "why": _why(v, c.get("kind"))}
+            for k, v in d["playbook"].items() if k not in have and applies(v, c.get("kind"))]
+
+
+def rule_text(rule: dict) -> str:
+    """The rule as one short line, the way the policy table shows it, built from the rule itself."""
+    if rule.get("rule_he"):
+        return rule["rule_he"]
+    if "forbidden" in rule:
+        return "אסור: " + " או ".join(_label(rule, x) for x in rule["forbidden"])
+    if "allowed" in rule:
+        return "חובה: " + " או ".join(_label(rule, x) for x in rule["allowed"])
+    if "max" in rule and "min" in rule:
+        return f"בין {_fmt(rule['min'])} ל-{_fmt(rule['max'])}{_unit(rule)}"
+    if "max" in rule or "min" in rule:
+        return f"{'עד' if 'max' in rule else 'לפחות'} {_fmt(rule.get('max', rule.get('min')))}{_unit(rule)}"
+    return "אין סף מוגדר"
+
+
+def value_text(rule: dict | None, v) -> str:
+    """The value typed next to a clause, as the screen shows it (a number with its unit, or a code's label)."""
+    if v is None:
+        return "אין"
+    if isinstance(v, bool) or (isinstance(v, float) and not math.isfinite(v)):
+        return "לא ערך תקין"
+    if rule and ("max" in rule or "min" in rule):
+        return f"{_fmt(v)}{_unit(rule)}" if _number(v) else "לא מספר תקין"
+    return _label(rule or {}, v)
+
+
+def proposed_wording(rule: dict) -> str | None:
+    """Wording for counsel, taken from the written policy, with the policy's own limit filled in.
+    [להשלמה] marks a figure the policy leaves to counsel."""
+    t = rule.get("proposed")
+    if not t:
+        return None
+    if "{limit}" in t:
+        lim = rule.get("max", rule.get("min"))
+        return t.replace("{limit}", _fmt(lim)) if lim is not None else None
+    return t
+
+
+def _injection(text: str | None) -> list[str]:
+    from .guard import _rx  # the same pattern list the guard uses; a page view, so nothing is logged
+    return sorted({m.group(0) for m in _rx.finditer(text or "")})
+
+
+def contract_matrix(path: Path | None = None) -> dict:
+    """Every policy rule against every contract: met, deviates, for counsel, missing (the policy expects a clause
+    in this kind of contract and there is none) or not relevant to this kind. Rows with the most deviations and
+    gaps come first, so a problem that recurs across contracts is on top."""
+    d = _data(path)
+    pb = d["playbook"]
+    kinds = {c["id"]: c.get("kind") for c in d["contracts"]}
+    cols = [{"id": c["id"], "short": c.get("short", c["id"]), "kind_he": c.get("kind_he", "")} for c in d["contracts"]]
+    per = {c["id"]: review_contract(c["id"], path)["findings"] for c in cols}
+
+    def cell(cid: str, fs: list[dict], rule: dict | None) -> dict:
+        if fs:
+            st = ("flag" if any(f["status"] == "flag" for f in fs)
+                  else "review" if any(f["status"] == "review" for f in fs) else "ok")
+        else:
+            st = "missing" if rule is not None and applies(rule, kinds[cid]) else "na"
+        return {"contract": cid, "status": st, "clauses": [f["clause"] for f in fs]}
+
+    rows = []
+    for k, v in pb.items():
+        cells = [cell(c["id"], [f for f in per[c["id"]] if f["topic"] == k], v) for c in cols]
+        rows.append({"topic": k, "topic_he": v.get("topic_he", k), "rule": rule_text(v), "cells": cells,
+                     "flags": sum(x["status"] == "flag" for x in cells),
+                     "missing": sum(x["status"] == "missing" for x in cells),
+                     "with_clause": sum(x["status"] not in ("missing", "na") for x in cells)})
+    rows.sort(key=lambda r: (-(r["flags"] + r["missing"]), -r["flags"], -r["with_clause"]))  # stable among equals
+    other = [cell(c["id"], [f for f in per[c["id"]] if f["topic"] not in pb], None) for c in cols]
+    return {"contracts": cols, "rows": rows,
+            "outside_policy": {"topic_he": "סעיפים שהמדיניות לא מכסה", "cells": other},
+            "recurring": [{"topic": r["topic"], "topic_he": r["topic_he"], "flags": r["flags"], "of": r["with_clause"]}
+                          for r in rows if r["flags"] >= 2],
+            "missing": {c["id"]: sum(r["cells"][i]["status"] == "missing" for r in rows) for i, c in enumerate(cols)},
+            "note": "חריגה: הערך בסעיף לא עומד בכלל הכתוב. חסר: המדיניות מצפה לסעיף כזה בחוזה מהסוג הזה ואין בו; "
+                    "היועץ מחליט אם להוסיף. לא רלוונטי: המדיניות לא מצפה לסעיף כזה בסוג החוזה הזה."}
+
+
+def legal_view(contract_id: str = DEFAULT_CONTRACT, path: Path | None = None) -> dict:
+    """The legal screen for one contract. The keys the screen had before (contract ... topics_he) keep their
+    shape for the default contract; the picker, typed values, proposed wording, gaps and the matrix are added keys."""
+    c = review_contract(contract_id, path)  # ValueError for an unknown id
+    for f in c["findings"]:
+        f["injection"] = _injection(f.get("text"))
+    d = _data(path)
+    pb, raw = d["playbook"], next(x for x in d["contracts"] if x["id"] == contract_id)
+    kind = raw.get("kind")
+    present = {f["topic"] for f in c["findings"]}
+    rules = [{"topic": k, "topic_he": v.get("topic_he", k), "rule": rule_text(v), "why": _why(v, kind)}
+             for k, v in pb.items() if k in present]
+    topics_he = ({k: v.get("topic_he", k) for k, v in pb.items() if k in present}
+                 | {k: n for k, n in d.get("other_topics_he", {}).items() if k in present})
+    matrix = contract_matrix(path)
+    contracts = []
+    for x in d["contracts"]:
+        r = c if x["id"] == contract_id else review_contract(x["id"], path)
+        contracts.append({"id": x["id"], "title": x["title"], "short": x.get("short", x["id"]), "kind_he": x.get("kind_he", ""),
+                          "counterparty": x["counterparty"], "synthetic": bool(x.get("synthetic")),
+                          "clauses": len(r["findings"]), "flags": r["flags"], "review": len(r["needs_review"]),
+                          "ok": sum(f["status"] == "ok" for f in r["findings"]), "missing": matrix["missing"][x["id"]],
+                          "injection": sum(bool(_injection(f["text"])) for f in r["findings"])})
+    by_id = {cl["id"]: cl for cl in raw["clauses"]}
+    return c | {"rules": rules, "topics_he": topics_he} | {
+        "kind_he": raw.get("kind_he", ""), "short": raw.get("short", raw["id"]), "synthetic": bool(raw.get("synthetic")),
+        "values": {f["clause"]: value_text(pb.get(f["topic"]), by_id[f["clause"]].get("value")) for f in c["findings"]},
+        "forbidden": [f["clause"] for f in c["findings"]
+                      if f["status"] == "flag" and by_id[f["clause"]].get("value") in pb[f["topic"]].get("forbidden", [])],
+        "proposed": {f["clause"]: proposed_wording(pb[f["topic"]]) for f in c["findings"]
+                     if f["status"] == "flag" and proposed_wording(pb[f["topic"]])},
+        "missing": missing_topics(contract_id, path),
+        "policy_rules": len(pb), "default": DEFAULT_CONTRACT, "contracts": contracts, "matrix": matrix}
 
 
 # ---------------------------------------------------------------- weighted score, TCO, risks, critical gate

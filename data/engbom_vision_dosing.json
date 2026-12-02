@@ -1,0 +1,196 @@
+{
+ "format": "engbom_vision/1",
+ "kind": "sample",
+ "sample": "dosing",
+ "image": {
+  "file": "chem_dosing_skid_rev_B.png",
+  "sha256": "d8ee70794304d88ba476de7fbb7e37582c22d90075d6a57114093295ac02dd93",
+  "width": 2298,
+  "height": 1631,
+  "bytes": 122427
+ },
+ "dxf": {
+  "file": "chem_dosing_skid_rev_B.dxf",
+  "sha256": "6d050a617ecc4add936bcc8e1429ae34d2b11f7fedaa918714768d1d3fa43bce"
+ },
+ "request": {
+  "model": "claude-opus-5-5",
+  "effort": "medium",
+  "max_tokens": 16000,
+  "prompt_version": "1",
+  "long_edge_px": 2576,
+  "max_mp": 3.75,
+  "timeout_s": 180.0,
+  "max_retries": 0,
+  "structured_output": "json_schema",
+  "schema_sha256": "54a8d304e63807a2"
+ },
+ "run": {
+  "at": "2026-12-02T21:07:36",
+  "by": "דנה לוי",
+  "model": "claude-opus-5-5",
+  "seconds": 9.1,
+  "cost_usd": 0.03997,
+  "stop_reason": "end_turn",
+  "usage": {
+   "input_tokens": 5873,
+   "output_tokens": 824,
+   "cache_read_input_tokens": 0,
+   "cache_creation_input_tokens": 0
+  }
+ },
+ "answer": {
+  "items": [
+   {
+    "tag": "T-201",
+    "type": "tank",
+    "size": "2000 L",
+    "rating": null,
+    "confidence": "high"
+   },
+   {
+    "tag": "LT-201",
+    "type": "level_transmitter",
+    "size": null,
+    "rating": null,
+    "confidence": "high"
+   },
+   {
+    "tag": "V-201",
+    "type": "ball_valve",
+    "size": "DN40",
+    "rating": null,
+    "confidence": "high"
+   },
+   {
+    "tag": "S-201",
+    "type": "y_strainer",
+    "size": "DN40",
+    "rating": null,
+    "confidence": "high"
+   },
+   {
+    "tag": "CC-201",
+    "type": "calibration_column",
+    "size": "DN25",
+    "rating": null,
+    "confidence": "high"
+   },
+   {
+    "tag": "V-209",
+    "type": "ball_valve",
+    "size": null,
+    "rating": null,
+    "confidence": "medium"
+   },
+   {
+    "tag": "V-202",
+    "type": "ball_valve",
+    "size": "DN25",
+    "rating": null,
+    "confidence": "high"
+   },
+   {
+    "tag": "V-203",
+    "type": "ball_valve",
+    "size": "DN25",
+    "rating": null,
+    "confidence": "high"
+   },
+   {
+    "tag": "P-201A",
+    "type": "metering_pump",
+    "size": null,
+    "rating": null,
+    "confidence": "high"
+   },
+   {
+    "tag": "P-201B",
+    "type": "metering_pump",
+    "size": null,
+    "rating": null,
+    "confidence": "high"
+   },
+   {
+    "tag": "PT-202",
+    "type": "pressure_transmitter",
+    "size": null,
+    "rating": null,
+    "confidence": "high"
+   },
+   {
+    "tag": "PT-202",
+    "type": "pressure_transmitter",
+    "size": null,
+    "rating": null,
+    "confidence": "high"
+   },
+   {
+    "tag": "PSV-204",
+    "type": "relief_valve",
+    "size": "DN15",
+    "rating": null,
+    "confidence": "high"
+   },
+   {
+    "tag": "PSV-205",
+    "type": "relief_valve",
+    "size": "DN15",
+    "rating": null,
+    "confidence": "high"
+   },
+   {
+    "tag": "V-206",
+    "type": "back_pressure_valve",
+    "size": "DN15",
+    "rating": null,
+    "confidence": "high"
+   },
+   {
+    "tag": "V-207",
+    "type": "back_pressure_valve",
+    "size": "DN15",
+    "rating": null,
+    "confidence": "high"
+   },
+   {
+    "tag": "FT-201",
+    "type": "flow_transmitter",
+    "size": null,
+    "rating": null,
+    "confidence": "high"
+   },
+   {
+    "tag": "PD-201",
+    "type": "pulsation_dampener",
+    "size": null,
+    "rating": null,
+    "confidence": "high"
+   },
+   {
+    "tag": "V-208",
+    "type": "ball_valve",
+    "size": "DN15",
+    "rating": null,
+    "confidence": "high"
+   },
+   {
+    "tag": "INJ-201",
+    "type": "injection_quill",
+    "size": "DN15",
+    "rating": null,
+    "confidence": "high"
+   }
+  ],
+  "rejected": [],
+  "rejected_total": 0,
+  "returned": 20,
+  "truncated": 0,
+  "nulled": 0
+ },
+ "screen": {
+  "flagged": false,
+  "matches": []
+ },
+ "raw": "{\"items\":[{\"tag\":\"T-201\",\"type\":\"tank\",\"size\":\"2000 L\",\"rating\":null,\"confidence\":\"high\"},{\"tag\":\"LT-201\",\"type\":\"level_transmitter\",\"size\":null,\"rating\":null,\"confidence\":\"high\"},{\"tag\":\"V-201\",\"type\":\"ball_valve\",\"size\":\"DN40\",\"rating\":null,\"confidence\":\"high\"},{\"tag\":\"S-201\",\"type\":\"y_strainer\",\"size\":\"DN40\",\"rating\":null,\"confidence\":\"high\"},{\"tag\":\"CC-201\",\"type\":\"calibration_column\",\"size\":\"DN25\",\"rating\":null,\"confidence\":\"high\"},{\"tag\":\"V-209\",\"type\":\"ball_valve\",\"size\":null,\"rating\":null,\"confidence\":\"medium\"},{\"tag\":\"V-202\",\"type\":\"ball_valve\",\"size\":\"DN25\",\"rating\":null,\"confidence\":\"high\"},{\"tag\":\"V-203\",\"type\":\"ball_valve\",\"size\":\"DN25\",\"rating\":null,\"confidence\":\"high\"},{\"tag\":\"P-201A\",\"type\":\"metering_pump\",\"size\":null,\"rating\":null,\"confidence\":\"high\"},{\"tag\":\"P-201B\",\"type\":\"metering_pump\",\"size\":null,\"rating\":null,\"confidence\":\"high\"},{\"tag\":\"PT-202\",\"type\":\"pressure_transmitter\",\"size\":null,\"rating\":null,\"confidence\":\"high\"},{\"tag\":\"PT-202\",\"type\":\"pressure_transmitter\",\"size\":null,\"rating\":null,\"confidence\":\"high\"},{\"tag\":\"PSV-204\",\"type\":\"relief_valve\",\"size\":\"DN15\",\"rating\":null,\"confidence\":\"high\"},{\"tag\":\"PSV-205\",\"type\":\"relief_valve\",\"size\":\"DN15\",\"rating\":null,\"confidence\":\"high\"},{\"tag\":\"V-206\",\"type\":\"back_pressure_valve\",\"size\":\"DN15\",\"rating\":null,\"confidence\":\"high\"},{\"tag\":\"V-207\",\"type\":\"back_pressure_valve\",\"size\":\"DN15\",\"rating\":null,\"confidence\":\"high\"},{\"tag\":\"FT-201\",\"type\":\"flow_transmitter\",\"size\":null,\"rating\":null,\"confidence\":\"high\"},{\"tag\":\"PD-201\",\"type\":\"pulsation_dampener\",\"size\":null,\"rating\":null,\"confidence\":\"high\"},{\"tag\":\"V-208\",\"type\":\"ball_valve\",\"size\":\"DN15\",\"rating\":null,\"confidence\":\"high\"},{\"tag\":\"INJ-201\",\"type\":\"injection_quill\",\"size\":\"DN15\",\"rating\":null,\"confidence\":\"high\"}]}"
+}
