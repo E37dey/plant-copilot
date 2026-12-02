@@ -265,6 +265,8 @@ def build_history(path: Path | None = None, days: int | None = None, offline: bo
     sim.run_until(end)
     if new_pointer:
         (config.DATA_DIR / "current_db.txt").write_text(path.name, encoding="utf-8")
+        from . import historian
+        historian.set_own(path)
         for old in config.DATA_DIR.glob("historian-*.db*"):  # tidy old runs nobody holds open
             if not old.name.startswith(path.name):
                 try:

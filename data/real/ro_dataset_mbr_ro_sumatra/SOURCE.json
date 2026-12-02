@@ -1,0 +1,40 @@
+{
+  "dataset_title": "MBR_RO_AIOT_daily_flow_540d",
+  "repository": "Mendeley Data",
+  "landing_page": "https://data.mendeley.com/datasets/53g7p9mv4c/1",
+  "doi": "10.17632/53g7p9mv4c.1",
+  "contributor": "Feli Zulhendri",
+  "published": "2026-09-11 (version 1)",
+  "licence": "CC BY 4.0 (Creative Commons Attribution 4.0 International), as stated in the Mendeley Data public API record",
+  "suggested_citation": "Zulhendri, F. (2026). MBR_RO_AIOT_daily_flow_540d [Data set], Version 1. Mendeley Data. https://doi.org/10.17632/53g7p9mv4c.1",
+  "accessed": "2026-12-01",
+  "plant": "Full-scale membrane bioreactor - reverse osmosis (MBR-RO) oleochemical wastewater reclamation plant, North Sumatra, Indonesia. NOT seawater desalination. Capacity not stated by the source.",
+  "files": [
+    {
+      "name": "MBR_RO_AIOT_daily_flow_540d.xlsx",
+      "downloaded_from": "https://data.mendeley.com/public-files/datasets/53g7p9mv4c/files/fb27f126-5d4f-4e18-bee0-702f5af83e78/file_downloaded",
+      "size_bytes": 45415,
+      "sha256": "69f63660d1f1d3c5f85e0123a701c45b7a3735fc1b18a95f4b950c5f7d9c89d9",
+      "sha256_matches_repository_record": true,
+      "content": "sheet README (field dictionary) and Sheet1 (Table S5, 540 daily rows)"
+    },
+    {
+      "name": "mbr_ro_daily_flow_clean.csv",
+      "derived": "Created locally from Sheet1 of the xlsx: header renamed to snake_case, date as YYYY-MM-DD, 'Month' helper column dropped. No values changed."
+    }
+  ],
+  "variables": {
+    "study_day": "integer 1-540",
+    "date": "YYYY-MM-DD",
+    "iw_m3_per_day": "externally procured industrial-water volume, m3/day (header in xlsx says 'IW (m3)'; README says m3 d-1)",
+    "mbr_product_m3_per_day": "MBR product-water volume, m3/day",
+    "ro_product_m3_per_day": "RO product-water volume, m3/day",
+    "phase": "Commissioning (days 1-90), Handover (91-457), Recommissioning (458-540)"
+  },
+  "sampling_interval": "daily",
+  "time_range": "2024-01-04 to 2025-06-26 (540 consecutive days)",
+  "conventions_from_source": "Zero = observed zero flow / full production interruption, not missing. NaN = unavailable (none present in this file).",
+  "observed_in_file": {"rows": 540, "days_with_zero_RO_product": 19, "max_RO_product_m3_per_day": 1021.08, "median_RO_product_m3_per_day": 971.12},
+  "limitations": "Flows only. No pressures, conductivities, temperatures, differential pressure or energy. Not seawater.",
+  "notes": "The xlsx README lists 'Repository: Figshare' and an archived CSV name, while the record is on Mendeley Data. Recorded as-is. The Mendeley site footer reserves text and data mining rights for site content; the dataset itself carries CC BY 4.0."
+}

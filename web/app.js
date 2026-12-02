@@ -1,7 +1,7 @@
 /* Dashboard logic: polls the read-only API, draws charts, runs the assistant, handles approvals. */
 (function () {
   const $ = id => document.getElementById(id);
-  const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   // Session token from POST /api/login. sessionStorage is a convenience only; the server holds the session.
   let token = null, me = { name: "אורח", role: "viewer" };
   try { token = sessionStorage.getItem("pc_token"); } catch (e) { /* private mode */ }
@@ -430,7 +430,14 @@
         const r = await api("/api/decisions/choose", { method: "POST", headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ decision: id, option: +i }) });
         chosen[id] = +i;
-        toast(r.order && !r.order.duplicate ? `נבחר: ${r.chosen}` : `נבחר: ${r.chosen}`, r.note, "green");
+        if (window.Hub && Hub.outcome) {  // show what the choice set in motion, not only that it was saved
+          const made = r.order && !r.order.duplicate; Hub.bell();
+          Hub.outcome("ההחלטה נרשמה. זה מה שקרה", [{ l: `נבחר: ${r.chosen}`, note: `על ידי ${me.name}, נרשם ביומן החתום`, state: "done" }].concat(r.order
+            ? [{ l: `${made ? "נפתחה" : "כבר קיימת"} הזמנת עבודה #${r.order.id}`, note: "הבחירה הפכה להצעת הזמנה", state: "done" },
+               { l: "הסוכן המבקר בודק אותה", note: "", state: "done" }, { l: "ממתינה למהנדס שלא הציע", note: "במרכז האישורים", state: "now" }]
+            : [{ l: "אין פעולה לביצוע", note: r.note || "הבחירה לא דורשת הזמנה", state: "now" }]),
+            "", r.order ? [{ href: "#/approvals", focus: "wo-" + r.order.id, label: "פתח את ההזמנה במרכז האישורים" }] : []);
+        } else toast(`נבחר: ${r.chosen}`, r.note, "green");
         refreshDecisions(); refreshOps(); setTimeout(() => { refreshAgents(); refreshDecisions(); }, 1500);
       } catch (err) { toast("לא נשמר", err.message, "amber"); pk.disabled = false; }
       return;

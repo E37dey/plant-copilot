@@ -76,6 +76,7 @@ class Doc:
 
     def h1(self, text):
         p = _bidi(self.d.add_paragraph(), 6, 14)
+        p.paragraph_format.keep_with_next = True
         add_text(p, text, 16, True, TEAL)
         pPr = p._p.get_or_add_pPr(); b = OxmlElement("w:pBdr"); bt = OxmlElement("w:bottom")
         for k, v in (("w:val", "single"), ("w:sz", "6"), ("w:space", "1"), ("w:color", "9DB3C8")):
@@ -83,7 +84,9 @@ class Doc:
         b.append(bt); pPr.append(b)
 
     def h2(self, text):
-        add_text(_bidi(self.d.add_paragraph(), 3, 8), text, 13, True, INK)
+        p = _bidi(self.d.add_paragraph(), 3, 8)
+        p.paragraph_format.keep_with_next = True
+        add_text(p, text, 13, True, INK)
 
     def p(self, text, bold=False, color=INK, italic=False, size=11):
         add_text(_bidi(self.d.add_paragraph()), text, size, bold, color, italic)
@@ -119,6 +122,10 @@ class Doc:
                 cells[i].text = ""
                 add_text(_bidi(cells[i].paragraphs[0], 0), str(v), 10)
         if widths:
+            t.autofit = False  # fixed layout, so LibreOffice and Word both keep the column widths
+            lay = OxmlElement("w:tblLayout"); lay.set(qn("w:type"), "fixed"); tblPr.append(lay)
+            for i, w in enumerate(widths):
+                t.columns[i].width = Cm(w)
             for row in t.rows:
                 for i, w in enumerate(widths):
                     row.cells[i].width = Cm(w)
@@ -133,6 +140,18 @@ class Doc:
         for ln in lines[1:]:
             add_text(_bidi(c.add_paragraph(), 2), ln, 11)
         self.d.add_paragraph()
+
+    def img(self, path, width_cm=17.0, caption=None):
+        """A picture on its own centred line, with an optional gray caption under it."""
+        from docx.enum.text import WD_ALIGN_PARAGRAPH
+        p = self.d.add_paragraph()
+        p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        p.paragraph_format.space_before = Pt(4); p.paragraph_format.space_after = Pt(2)
+        p.add_run().add_picture(str(path), width=Cm(width_cm))
+        if caption:
+            c = _bidi(self.d.add_paragraph(), 8)
+            c.alignment = WD_ALIGN_PARAGRAPH.CENTER
+            add_text(c, caption, 9, False, GRAY)
 
     def page_break(self):
         from docx.enum.text import WD_BREAK

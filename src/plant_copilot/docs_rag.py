@@ -23,6 +23,8 @@ two excerpts, verbatim, with their citations. The model never computes values.
 
 from __future__ import annotations
 
+import contextvars
+
 import json
 import math
 import os
@@ -384,10 +386,19 @@ def search(query: str, role: str | None = "viewer", tag: str | None = None, k: i
     return {"query": query, "tag": tag, "found": True, "results": results}
 
 
+# who is asking, set by the assistant before it calls a tool; None for the MCP server and the agents
+CALLER_ROLE: contextvars.ContextVar = contextvars.ContextVar("docs_caller_role", default=None)
+_RANK = {"viewer": 0, "operator": 1, "engineer": 2}
+
+
 def tool_search(query: str, tag: str | None = None) -> dict:
-    """For the chat assistant's tool: up to the server's data level, chunks with ready citations."""
+    """For the chat assistant's tool: chunks with ready citations, up to the server's data level and
+    never above what the person who asked may read themselves."""
     lvl = config.MAX_LEVEL if config.MAX_LEVEL in governance.LEVELS else "internal"
     role = "engineer" if lvl == "confidential" else "operator"
+    asker = CALLER_ROLE.get()
+    if asker in _RANK and _RANK[asker] < _RANK[role]:
+        role = asker
     r = search(query, role=role, tag=tag, k=5)
     if not r["found"]:
         return {"query": query, "found": False, "answer": NOT_FOUND,

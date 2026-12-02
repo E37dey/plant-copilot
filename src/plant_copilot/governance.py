@@ -9,7 +9,8 @@ audit log: who asked, which tool, which arguments, how much came back. Each
 record carries the hash of the previous one, so an edited or deleted line is
 detectable (verify_chain). This is tamper-evident, not tamper-proof: whoever
 controls the machine can rewrite the whole file; production would ship records
-to a write-once store.
+to a write-once store. With PLANT_AUDIT_SYSLOG set, each record is also copied to a
+SIEM over syslog (siem.py), without touching the local chain.
 """
 
 from __future__ import annotations
@@ -101,12 +102,17 @@ def audit(tool: str, args: dict, result: Any, caller: str, ms: float, path: Path
         rec["sig"] = _sig(rec["hash"])
         with p.open("a", encoding="utf-8") as f:
             f.write(json.dumps(rec, ensure_ascii=False, default=str) + "\n")
+        _write_head(p, rec["hash"])
+    from . import siem
+
+    siem.forward(rec)  # optional copy to a SIEM (PLANT_AUDIT_SYSLOG); after the write, outside the lock, never raises
     return rec
 
 
 def _key() -> bytes:
     """Signing key for audit records: PLANT_AUDIT_KEY or data/audit_key (git-ignored).
-    Without the key, rewriting the whole chain with fresh hashes still fails verification."""
+    Without the key, rewriting the chain with fresh hashes fails verification: every record after
+    the first signed one must carry a valid signature (see verify_chain)."""
     import os
     import secrets
 
@@ -131,6 +137,34 @@ def _hash(rec: dict) -> str:
     return hashlib.sha256(json.dumps(body, ensure_ascii=False, sort_keys=True, default=str).encode("utf-8")).hexdigest()
 
 
+def _head_path(p: Path) -> Path:
+    return p.with_name(p.name + ".head")
+
+
+def _write_head(p: Path, h: str) -> None:
+    """A signed note of the newest record, next to the log. Cutting records off the end of the log
+    leaves a head that is no longer in it, and the head cannot be re-signed without the key."""
+    try:
+        _head_path(p).write_text(json.dumps({"hash": h, "sig": _sig("head|" + h)}), encoding="utf-8")
+    except OSError:
+        pass
+
+
+def _read_head(p: Path) -> str | None:
+    """The anchored hash if the head file is present and correctly signed, "invalid" if it is present
+    and not, None if there is none yet (a log written before the anchor existed)."""
+    import hmac
+
+    try:
+        d = json.loads(_head_path(p).read_text(encoding="utf-8"))
+    except OSError:
+        return None
+    except ValueError:
+        return "invalid"
+    h = str(d.get("hash", ""))
+    return h if h and hmac.compare_digest(str(d.get("sig", "")), _sig("head|" + h)) else "invalid"
+
+
 def _last_hash(p: Path) -> str:
     if not p.exists() or p.stat().st_size == 0:
         return "genesis"
@@ -149,7 +183,12 @@ _VERIFIED: dict = {}  # path -> what was already checked: byte length, digest of
 def verify_chain(path: Path | None = None) -> dict:
     """Walk the log; report the first record whose hash or link does not match.
 
-    Records written before the chain existed (no hash) are counted as legacy, not as tampering.
+    Records written before the chain existed (no hash) are counted as legacy, not as tampering, but
+    only before the first chained record. Once records carry a signature every later one must, and
+    a signed head file (written with each record) shows when the end of the log was cut off. What
+    this still cannot catch: someone who holds the signing key, or who deletes the head file of a
+    log together with its tail. That is what the copy to a SIEM is for (PLANT_AUDIT_SYSLOG), and
+    why the key can be kept outside the data directory (PLANT_AUDIT_KEY).
     The log only grows, so a part that was already checked is not re-checked record by record:
     its bytes are hashed in one pass (sha256, milliseconds), and if they are unchanged only the
     new records are verified. Any edit to an old line changes that digest and forces a full walk."""
@@ -158,11 +197,13 @@ def verify_chain(path: Path | None = None) -> dict:
     p = Path(path or config.AUDIT_PATH)
     if not p.exists():
         return {"ok": True, "records": 0, "legacy": 0}
+    head = _read_head(p)  # before the log: a record written meanwhile is then in the log but not yet the head
     data = p.read_bytes()
     st = _VERIFIED.get(str(p))
-    start, prev, n, legacy, line0 = 0, None, 0, 0, 0
+    start, prev, n, legacy, line0, chained, signed = 0, None, 0, 0, 0, False, False
     if st and len(data) >= st["size"] and hashlib.sha256(data[:st["size"]]).hexdigest() == st["digest"]:
         start, prev, n, legacy, line0 = st["size"], st["prev"], st["n"], st["legacy"], st["lines"]
+        chained, signed = st.get("chained", False), st.get("signed", False)
     body = data[start:]
     cut = body.rfind(b"\n") + 1  # check only whole lines; a line still being written waits for the next call
     lines = body[:cut].decode("utf-8").split("\n")[:-1] if cut else []
@@ -177,17 +218,28 @@ def verify_chain(path: Path | None = None) -> dict:
             return {"ok": False, "records": n, "legacy": legacy, "broken_at_line": i, "reason": "unreadable line"}
         n += 1
         if "hash" not in rec:
+            if chained:  # legacy lines exist only before the chain began; later one is an inserted record
+                return {"ok": False, "records": n, "legacy": legacy, "broken_at_line": i, "reason": "record without a hash inside the chain"}
             legacy += 1
             prev = "legacy"
             continue
+        chained = True
         if rec["hash"] != _hash(rec) or (prev is not None and rec["prev"] not in (prev, "legacy") and prev != "legacy"):
             return {"ok": False, "records": n, "legacy": legacy, "broken_at_line": i}
-        if "sig" in rec and rec["sig"] != _sig(rec["hash"]):
-            return {"ok": False, "records": n, "legacy": legacy, "broken_at_line": i, "reason": "signature"}
+        if "sig" in rec:
+            if rec["sig"] != _sig(rec["hash"]):
+                return {"ok": False, "records": n, "legacy": legacy, "broken_at_line": i, "reason": "signature"}
+            signed = True
+        elif signed:  # once records are signed, every later one must be: stripping signatures is tampering
+            return {"ok": False, "records": n, "legacy": legacy, "broken_at_line": i, "reason": "unsigned record after signed ones"}
         prev = rec["hash"]
     size = start + cut
+    if head == "invalid":
+        return {"ok": False, "records": n, "legacy": legacy, "reason": "head anchor is not signed with the audit key"}
+    if head and head.encode() not in data:  # the newest record the log ever had is gone: the end was cut off
+        return {"ok": False, "records": n, "legacy": legacy, "reason": "the log is shorter than its signed head"}
     _VERIFIED[str(p)] = {"size": size, "digest": hashlib.sha256(data[:size]).hexdigest(), "prev": prev,
-                         "n": n, "legacy": legacy, "lines": i}
+                         "n": n, "legacy": legacy, "lines": i, "chained": chained, "signed": signed}
     return {"ok": True, "records": n, "legacy": legacy}
 
 

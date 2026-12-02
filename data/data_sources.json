@@ -1,0 +1,203 @@
+{
+ "_note": "Company data repositories as the Hub sees them. status: live = connected in this demo, demo = simulated stand-in for the real system, planned = not connected yet. Nothing here is a real company system.",
+ "sources": [
+  {
+   "id": "historian",
+   "name": "Historian של המתקן",
+   "what": "לחצים, ספיקות, מוליכות, הספק ורעידות, שעה אחרי שעה",
+   "owner": "תפעול",
+   "level": "internal",
+   "connection": "קריאה בלבד: OPC UA HistoryRead ועותק SQLite במצב ro",
+   "readers": [
+    "עוזר המתקן",
+    "סוכנים",
+    "אנליטיקה"
+   ],
+   "pii": false,
+   "hosting": "מקומי, ברשת הביניים",
+   "status": "demo",
+   "status_note": "מתקן מדומה, אותו מבנה תגיות כמו במתקן אמיתי"
+  },
+  {
+   "id": "sea",
+   "name": "נתוני ים (Open-Meteo)",
+   "what": "טמפרטורת מי הים וגובה הגלים מול החוף",
+   "owner": "ציבורי",
+   "level": "public",
+   "connection": "קריאה בלבד: API ציבורי, נשמר במטמון",
+   "readers": [
+    "סימולציה",
+    "אנליטיקה"
+   ],
+   "pii": false,
+   "hosting": "שירות ציבורי",
+   "status": "live",
+   "status_note": "נתון אמיתי"
+  },
+  {
+   "id": "cmms",
+   "name": "מערכת האחזקה (CMMS)",
+   "what": "הזמנות עבודה וסטטוס ביצוע",
+   "owner": "אחזקה",
+   "level": "internal",
+   "connection": "הצעה בלבד. כתיבה רק אחרי אישור אדם",
+   "readers": [
+    "סוכן הזמנות עבודה",
+    "סוכן מבקר"
+   ],
+   "pii": false,
+   "hosting": "מקומי",
+   "status": "demo",
+   "status_note": "קובץ מקומי. מתאם ל-SAP PM כתוב, לא נבדק מול מערכת אמיתית"
+  },
+  {
+   "id": "docs",
+   "name": "ספריית מסמכים הנדסיים",
+   "what": "גיליונות נתונים, נהלים, מפרטים וסיכומי חוזים",
+   "owner": "הנדסה",
+   "level": "confidential",
+   "connection": "קריאה בלבד, סינון לפי הרשאה לפני החיפוש",
+   "readers": [
+    "עוזר מסמכים (RAG)",
+    "עוזר המתקן"
+   ],
+   "pii": false,
+   "hosting": "מקומי",
+   "status": "demo",
+   "status_note": "חמישה מסמכים סינתטיים. העלאת PDF פתוחה למהנדס"
+  },
+  {
+   "id": "procurement",
+   "name": "רכש וחוזים",
+   "what": "בקשות להצעות מחיר, הצעות ספקים, חוזי שירות ומדיניות",
+   "owner": "רכש ומשפטי",
+   "level": "confidential",
+   "connection": "קריאה בלבד. המלצה עוברת לאישור",
+   "readers": [
+    "השוואת הצעות ספק",
+    "בדיקת חוזה"
+   ],
+   "pii": false,
+   "hosting": "מקומי",
+   "status": "demo",
+   "status_note": "נתונים סינתטיים, כולל סעיף הטעיה לבדיקה"
+  },
+  {
+   "id": "users",
+   "name": "משתמשים ותפקידים",
+   "what": "שם, תפקיד וקוד כניסה מוצפן",
+   "owner": "IT",
+   "level": "confidential",
+   "connection": "השרת בלבד. הקוד נשמר כ-PBKDF2 עם salt",
+   "readers": [
+    "שרת הכניסה"
+   ],
+   "pii": true,
+   "hosting": "מקומי",
+   "status": "demo",
+   "status_note": "בפריסה: SSO של הארגון במקום קובץ"
+  },
+  {
+   "id": "audit",
+   "name": "יומן ביקורת",
+   "what": "מי, מתי, איזה כלי, אילו פרמטרים",
+   "owner": "אבטחת מידע",
+   "level": "internal",
+   "connection": "הוספה בלבד, חתום ומשורשר ב-hash",
+   "readers": [
+    "מסך הממשל (מפעיל ומעלה)"
+   ],
+   "pii": true,
+   "hosting": "מקומי",
+   "status": "live",
+   "status_note": "בפריסה: שליחה ל-SIEM ואחסון שלא ניתן למחוק"
+  },
+  {
+   "id": "asklog",
+   "name": "יומן קריאות למודל",
+   "what": "שאלה, מודל, עלות וזמן",
+   "owner": "צוות AI",
+   "level": "internal",
+   "connection": "השרת בלבד",
+   "readers": [
+    "מסך הממשל",
+    "eval"
+   ],
+   "pii": true,
+   "hosting": "מקומי",
+   "status": "live",
+   "status_note": "שאלות עלולות לכלול שמות. בפריסה: מדיניות שמירה ומחיקה"
+  },
+  {
+   "id": "erp",
+   "name": "ERP וכספים",
+   "what": "עלויות, תקציבים, ספקים",
+   "owner": "כספים",
+   "level": "confidential",
+   "connection": "לא מחובר",
+   "readers": [],
+   "pii": false,
+   "hosting": "-",
+   "status": "planned",
+   "status_note": "שלב מאוחר, אחרי שהפיילוטים הראשונים מוכיחים ערך"
+  },
+  {
+   "id": "hr",
+   "name": "משאבי אנוש ושכר",
+   "what": "נתוני עובדים",
+   "owner": "משאבי אנוש",
+   "level": "confidential",
+   "connection": "לא מחובר, בכוונה",
+   "readers": [],
+   "pii": true,
+   "hosting": "-",
+   "status": "planned",
+   "status_note": "מחוץ לתחום. אין צורך בו למקרי השימוש של התפעול"
+  },
+  {
+   "id": "tariff",
+   "name": "תעריף חשמל רשמי (תעו\"ז)",
+   "what": "מחיר לקוט\"ש לפי עונה ושעות פסגה, לפי רמת מתח",
+   "owner": "ציבורי",
+   "level": "public",
+   "connection": "עותק מקומי של לוח 5.2-1 מספר התעריפים של רשות החשמל",
+   "readers": [
+    "מחשבון האנרגיה"
+   ],
+   "pii": false,
+   "hosting": "מקומי",
+   "status": "live",
+   "status_note": "נתון אמיתי, נקרא ב-1.12.2026. לעדכן בכל עדכון תעריף"
+  },
+  {
+   "id": "sector",
+   "name": "נתוני התפלה ציבוריים",
+   "what": "אירועי השבתה, כושר ייצור וכמויות, ברמה הארצית",
+   "owner": "ציבורי",
+   "level": "public",
+   "connection": "עותק מקומי מפרסומי רשות המים ומבקר המדינה, עם קישור לכל מקור",
+   "readers": [
+    "מסך התפעול"
+   ],
+   "pii": false,
+   "hosting": "מקומי",
+   "status": "live",
+   "status_note": "נתון אמיתי, נקרא ב-1.12.2026. לא מתאר את המתקן המדומה"
+  },
+  {
+   "id": "byod",
+   "name": "קובצי Historian שהועלו",
+   "what": "ייצוא CSV של מתקן, לניתוח באותו קוד",
+   "owner": "הנדסה",
+   "level": "internal",
+   "connection": "העלאה של מהנדס בלבד. נשאר בשרת, לא נשלח למודל",
+   "readers": [
+    "מסך הנתונים שלך"
+   ],
+   "pii": false,
+   "hosting": "מקומי",
+   "status": "live",
+   "status_note": "בהדגמה: קובצי דוגמה מהמתקן המדומה. הסרה מעבירה לגיבוי"
+  }
+ ]
+}

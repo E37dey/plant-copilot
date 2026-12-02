@@ -14,6 +14,8 @@ dependencies = ["mcp>=1.27,<2", "fastapi>=0.110", "uvicorn>=0.30", "anthropic>=1
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "httpx>=0.27"]
+# browser tests in tests/ui (then: python -m playwright install chromium)
+ui = ["pytest>=8", "playwright>=1.45"]
 
 [project.scripts]
 plant-copilot = "plant_copilot.__main__:main"
@@ -24,3 +26,6 @@ packages = ["src/plant_copilot"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
+# Plain `pytest -q` runs the fast backend tests only; the browser suite is opt-in: `pytest -m ui tests/ui`.
+addopts = "-m 'not ui'"
+markers = ["ui: browser tests against a throwaway server (need Playwright and Chromium); select with -m ui"]

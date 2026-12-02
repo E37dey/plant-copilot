@@ -340,8 +340,10 @@ def review_order(order_id: int, sim_time: str | None = None) -> dict:
         checks.append({"name": "אין התנגשות עם ניקוי", "ok": not cleaning,
                        "note": "הקו בניקוי עכשיו" if cleaning else ""})
     checks.append({"name": "ה-AI לא מושבת", "ok": not guard.killed(), "note": ""})
-    checks.append({"name": "הפרדת תפקידים", "ok": True,
-                   "note": f"הציע: {o.get('proposed_by') or o['source']}. המאשר חייב להיות מהנדס אחר"})
+    proposer = o.get("proposed_by")
+    checks.append({"name": "הפרדת תפקידים", "ok": bool(proposer),
+                   "note": (f"הציע: {proposer}. המאשר חייב להיות מהנדס אחר, וזה נאכף בקוד בזמן האישור" if proposer
+                            else "לא נרשם מי הציע, ולכן אי אפשר לאכוף שמאשר אחר יחליט")})
     passed = sum(1 for c in checks if c["ok"])
     rv = {"passed": passed, "total": len(checks), "checks": checks, "by": "wo_critic",
           "sim_time": sim_time, "verdict": "ok" if passed == len(checks) else "attention"}
@@ -354,6 +356,18 @@ def review_order(order_id: int, sim_time: str | None = None) -> dict:
 
 
 # ---------------------------------------------------------------- scheduler hook
+def _escalations(sim: str) -> None:
+    """The approved automation for the waiting step: requests that wait too long are escalated (automations.tick)."""
+    from . import approvals, automations, governance
+
+    q = approvals.queue()
+    for esc in automations.tick(sim, q["pending"], automations.wait_pilot_active(q["pending"] + q["history"])):
+        governance.audit("approval_escalated", {"item": esc["item"], "waiting_since": esc["since"], "sim_time": sim},
+                         None, "automation:escalation", 0)
+        _event("escalation", f"הסלמה: {esc['title']}",
+               f"מחכה להחלטה יותר מ-{automations.ESCALATE_AFTER_H} שעות. הבקשה סומנה ועלתה לממונה", sim=sim, item=esc["item"])
+
+
 def on_tick(clock: datetime) -> None:
     """Called by the dashboard ticker after every simulated hour. Never raises."""
     if os.environ.get("PLANT_AGENTS", "1") != "1":
@@ -370,6 +384,7 @@ def on_tick(clock: datetime) -> None:
         for o in workorders.list_orders("PENDING"):
             if not o.get("review"):
                 review_order(o["id"], sim)
+        _escalations(sim)
     except Exception as e:  # an agent failure is shown, never stops the plant view
         _event("system", "שגיאת סוכן", f"{type(e).__name__}: {str(e)[:200]}", status="error", sim=sim)
 

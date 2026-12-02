@@ -1,4 +1,4 @@
-"""One-page summary to leave with the interviewers (Hebrew, A4, PDF).
+"""One-page summary of the AI Intelligence Hub to leave with the interviewers (Hebrew, A4, PDF).
 
   python docs/build_onepager.py   ->  docs/Plant_Copilot_דף_אחד.pdf
 
@@ -11,6 +11,7 @@ from __future__ import annotations
 import html
 import json
 import subprocess
+import sys
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
@@ -42,7 +43,12 @@ n_scen = len(EV["results"])
 repo = PUBLIC_REPO or repo_url()
 
 M = BT.get("many_cycles") or BT
-N_TESTS = (ROOT / "tests" / "test_plant.py").read_text(encoding="utf-8").count("\ndef test_")
+N_TESTS = sum(f.read_text(encoding="utf-8").count("\ndef test_") for f in (ROOT / "tests").glob("test_*.py"))
+sys.path.insert(0, str(HERE))
+from hub_content import SCREENS, roadmap  # noqa: E402
+N_SCREENS = len(SCREENS)
+PHASES, _, GATES = roadmap()
+N_SRC = len(json.loads((ROOT / "data" / "data_sources.json").read_text(encoding="utf-8"))["sources"])
 BL = json.loads((ROOT / "evals" / "blind_test.json").read_text(encoding="utf-8"))
 RT = EV.get("routing", {})
 cost_tile = (f"{RT['avg_cost_per_question_usd'] * 100:.1f} סנט", "עלות ממוצעת לשאלה, עם ניתוב: מודל קטן כברירת מחדל, גדול רק כשצריך") \
@@ -60,6 +66,8 @@ TILES = [
     cost_tile,
     (f"{N_TESTS} בדיקות", "אוטומטיות, כולל זיוף תפקיד, עריכת יומן חתום, וקריאת היסטוריה ב-OPC UA"),
 ]
+
+PLAN = "".join(f"<div><b>{e(p[0])}: {e(p[1])}</b>{e(p[3])}. שער {e(g[0])}: {e(g[1])}.</div>" for p, g in zip(PHASES, GATES))
 
 PAGE = f"""<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8">
 <link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700;800&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
@@ -91,19 +99,19 @@ footer {{ margin-top: auto; border-top: 1px solid #D5E0E2; padding-top: 2.4mm; d
 .mono {{ font-family: "IBM Plex Mono", monospace; direction: ltr; unicode-bidi: isolate; }}
 </style></head><body><div class="page">
 <header>
-  <h1>Plant Copilot <span>· עוזר AI לתפעול מתקן התפלה</span></h1>
-  <div class="sub">איליה נודלמן · הוכחת היתכנות שבניתי לקראת תפקיד מוביל AI וחדשנות דיגיטלית ב-BlueGen</div>
+  <h1>AI Intelligence Hub <span>· מרכז AI לחברת תשתיות מים</span></h1>
+  <div class="sub">איליה נודלמן · הוכחת היתכנות שבניתי לקראת תפקיד מוביל AI וחדשנות דיגיטלית ב-BlueGen · {N_SCREENS} מסכים על מתקן התפלה מדומה</div>
 </header>
 
 <div class="two">
   <div class="box"><h2>הבעיה</h2>
-    <p>מהנדס תפעול מבזבז שעות בשבוע על ייצוא נתונים, נרמול ידני וחיפוש בנהלים, כדי להחליט מתי לנקות ממברנות ומה לעשות בחריגה. ההחלטות מגיעות באיחור או לפי תחושה.</p>
-    <p class="note" style="margin-top:1.5mm">את הזמן האמיתי מודדים בשבועיים הראשונים, לפני כל החלטה.</p></div>
-  <div class="box"><h2>מה הכלי עושה</h2><ul>
-    <li>חיזוי מתי כל קו יצטרך ניקוי CIP, מנתונים מתוקנים, עם חלון וביטחון</li>
-    <li>זיהוי חריגות: נצילות משאבה, סטיית חיישן, עכירות ביניקה</li>
-    <li>שאלות בעברית עם סעיף בנוהל. כל מספר מחושב בקוד, Claude רק בוחר כלי ומסביר</li>
-    <li>בשפה של בעל זיכיון: ייצור מול כמות מחייבת, תמלחת מול ההיתר, ועלות תקלה בשקלים (מספרים לדוגמה)</li></ul></div>
+    <p>ההחלטות של חברת מים מפוזרות בין מערכות, קבצים ומיילים: מתי לנקות ממברנות, מה לעשות במשאבה שצורכת יותר, איזה ספק, איזה סעיף בחוזה, ואיזו יוזמת AI שווה פיילוט. בקשה לאישור נתקעת בתור, ואף אחד לא רואה איפה הזמן הולך.</p>
+    <p class="note" style="margin-top:1.5mm">את הזמנים האמיתיים מודדים בשבועיים הראשונים, לפני כל החלטה.</p></div>
+  <div class="box"><h2>מה ה-Hub עושה</h2><ul>
+    <li>מרכז קבלת החלטות: כל מה שמחכה לאדם, בשישה שלבים, משאלה ועד החלטה ביומן</li>
+    <li>החלטות משאבה וניקוי עם אפשרויות ומספרים, ועוזר מסמכים עם מסמך ועמוד</li>
+    <li>רכש, חוזה, תיק יוזמות וערך עסקי. ממשל AI ו-{N_SRC} מאגרי מידע עם הרשאות</li>
+    <li>שלושה סוכנים לפי שעון המתקן, וגלאי צווארי בקבוק שמציע אוטומציה לאישור</li></ul></div>
 </div>
 
 <div><h2>מה נבדק ונמדד</h2><div class="tiles">
@@ -114,22 +122,20 @@ footer {{ margin-top: auto; border-top: 1px solid #D5E0E2; padding-top: 2.4mm; d
 <div class="two">
   <div class="box"><h2>בקרות (Trusted AI)</h2><ul>
     <li>קריאה בלבד: מסד הנתונים ו-OPC UA דוחים כתיבה. אין נתיב לבקרה</li>
-    <li>ה-AI רק מציע הזמנת עבודה. מהנדס אחר מאשר, מי שהציע לא יכול</li>
+    <li>ה-AI רק מציע. כל הצעה, כולל אוטומציה, עוברת למרכז האישורים. מהנדס אחר מאשר, מי שהציע לא יכול</li>
     <li>יומן ביקורת לכל קריאה, עם שרשרת hash שמגלה עריכה</li>
-    <li>השבתת AI, תקרת עלות יומית, הסתרת שמות עובדים, סינון עקיפה גם בתוך מסמכים</li></ul></div>
+    <li>רשימת כלים סגורה לכל סוכן, השבתת AI, תקרת עלות יומית, סיווג לפני חיפוש, סינון עקיפה גם בתוך מסמכים</li></ul></div>
   <div class="box"><h2>מה אמיתי ומה מדומה</h2>
     <p>טמפרטורת הים והגלים מול פלמחים אמיתיים, מ-<bdi style="white-space:nowrap">Open-Meteo</bdi>. המתקן, הנתונים התפעוליים, שלוש התקלות, ההצעות והחוזה מדומים. ההתחברות בקוד PIN, וביישום אמיתי SSO.</p>
-    <p class="note" style="margin-top:1.5mm">בכוונה מחוץ ל-MVP: חיבור ל-Historian אמיתי, חיפוש וקטורי בנהלים, מעבר שני ובורון.</p></div>
+    <p class="note" style="margin-top:1.5mm">בפריסה אמיתית: SSO, HTTPS, יומן ל-SIEM, ו-Historian ו-CMMS אמיתיים לקריאה בלבד, אחרי סקר סיכונים לפי IEC 62443.</p></div>
 </div>
 
 <div><h2>איך הייתי מתחיל אצלכם: 90 יום</h2><div class="plan">
-  <div><b>ימים 1 עד 30: להבין</b>פגישות עם הנדסה, תפעול, רכש, כספים ומשפטי. איפה הולך הזמן, איזה מידע ומערכות יש, ומה כבר נוסה.</div>
-  <div><b>ימים 31 עד 60: להוכיח</b>מקרה שימוש אחד שכואב. פיילוט של 6 שבועות בקו אחד, מספיק למחזור ניקוי שלם, עם מדידה לפני ואחרי.</div>
-  <div><b>ימים 61 עד 90: להרחיב או לעצור</b>תוצאות להנהלה מול שערים שנקבעו מראש. מדיניות שימוש ואבטחה, ותוכנית לרבעון הבא.</div>
+  {PLAN}
 </div></div>
 
 <footer>
-  <span>נבנה עם Claude Code (Claude Opus 5.5, MCP, Python). חוברת הטמעה, מדריך משתמש ומצגת הדרכה מצורפים לפרויקט.</span>
+  <span>נבנה עם Claude Code (Claude Opus 5.5, MCP, Python, FastAPI). חוברת הטמעה, מדריך משתמש ומצגת הדרכה מצורפים לפרויקט.</span>
   {f'<span class="mono">{e(repo)}</span>' if repo else ''}
 </footer>
 </div></body></html>"""

@@ -703,3 +703,42 @@ def test_documents_answer_is_cached_for_the_same_question(monkeypatch):
         assert second["answer"] == first["answer"]
         noa = {"Authorization": "Bearer " + c.post("/api/login", json={"user": "noa", "pin": "4444"}).json()["token"]}
         assert not c.post("/api/docs/ask", json=q, headers=noa).json().get("cached")  # the cache is kept per role
+
+
+def test_bottleneck_detector_and_proposal():
+    from plant_copilot import automations
+
+    b = automations.bottlenecks()
+    assert b["bottleneck"]["n"] == 8 and b["bottleneck"]["fix"]["name"].startswith("תור אישורים")  # 480 min waiting
+    assert abs(sum(s["share_pct"] for s in b["steps"]) - 100) < 1
+    assert [r["score"] for r in b["ranked"]] == sorted((r["score"] for r in b["ranked"]), reverse=True)
+    p = automations.proposal(6)  # a judgment step gets support, not a robot
+    assert p["kind"] == "automation" and "אבחון" in p["title"] and any("הערכה" in x for x in p["evidence"])
+    with pytest.raises(KeyError):
+        automations.proposal(99)
+
+
+def test_new_screens_endpoints(monkeypatch):
+    from fastapi.testclient import TestClient
+    from plant_copilot import web
+    from plant_copilot.simulator import build_history
+
+    monkeypatch.setenv("PLANT_TICKER", "0")
+    monkeypatch.setenv("PLANT_OPCUA", "0")
+    web.build_history = lambda offline=False: build_history(path=config.DATA_DIR / "web_sim4.db", offline=True, end=END)
+    with TestClient(web.app) as c:
+        h = lambda u, pin: {"Authorization": "Bearer " + c.post("/api/login", json={"user": u, "pin": pin}).json()["token"]}  # noqa: E731
+        dana, noa = h("dana", "1111"), h("noa", "4444")
+        a = c.get("/api/automations", headers=dana).json()
+        assert a["process"]["bottleneck"]["n"] == 8 and len(a["catalog"]) >= 5 and a["to_be"]
+        assert c.post("/api/automations/propose", json={"step": 8}, headers=noa).status_code == 403   # a viewer cannot propose
+        r = c.post("/api/automations/propose", json={"step": 8}, headers=dana).json()
+        assert r["id"].startswith("ap-")
+        assert c.post("/api/automations/propose", json={"step": 8}, headers=dana).json().get("duplicate")  # once per step
+        dc = c.get("/api/decision-center", headers=dana).json()
+        ids = [x["id"] for x in dc["items"]]
+        assert len(dc["steps"]) == 6 and r["id"] in ids and not any(i.startswith("wo_") for i in ids)
+        assert all(x["options"] and 0 <= x["recommend"] < len(x["options"]) for x in dc["items"])
+        ds = c.get("/api/datasec", headers=dana).json()
+        assert len(ds["sources"]) >= 8 and all(ch["name"] for ch in ds["checks"]) and ds["gaps"]
+        assert c.get("/api/datasec").status_code == 401

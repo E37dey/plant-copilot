@@ -1,0 +1,79 @@
+# Plant Copilot pilot: the app behind Caddy, which terminates TLS.
+#   cp deploy/env.example deploy/.env       (fill it in; never commit deploy/.env)
+#   docker compose -f deploy/docker-compose.yml up -d --build
+# Only Caddy publishes ports. The app listens on the internal network only, so the identity
+# headers (SSO) can reach it from Caddy and from nowhere else.
+# Written and checked with `docker compose config`; not run yet (see docs/DEPLOYMENT.md).
+name: plant-copilot
+
+services:
+  app:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    image: plant-copilot:pilot
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    expose:
+      - "8600"
+    volumes:
+      - plant-var:/app/var            # historian copy, audit log, sessions, keys, ask log
+      - plant-docs:/app/data/docs     # engineering documents, including uploads
+      - plant-backups:/app/backups    # retention archives
+    networks:
+      - internal
+
+  caddy:
+    image: caddy:2.8.4-alpine
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    ports:
+      - "443:443"
+      - "80:80"
+    environment:
+      PLANT_DOMAIN: ${PLANT_DOMAIN:-plant.localhost}
+      # the same value the app has; Caddy adds it to every request it forwards
+      PLANT_TRUSTED_PROXY_SECRET: ${PLANT_TRUSTED_PROXY_SECRET:-sso-off}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    networks:
+      - internal
+
+  # ---- SSO (optional). Uncomment together with the SSO block in the Caddyfile, and set
+  # ---- PLANT_TRUSTED_PROXY_SECRET and PLANT_SSO_GROUP_ROLES in deploy/.env.
+  # oauth2-proxy:
+  #   image: quay.io/oauth2-proxy/oauth2-proxy:v7.6.0
+  #   restart: unless-stopped
+  #   environment:
+  #     OAUTH2_PROXY_PROVIDER: oidc
+  #     OAUTH2_PROXY_OIDC_ISSUER_URL: ${OIDC_ISSUER_URL}
+  #     OAUTH2_PROXY_CLIENT_ID: ${OIDC_CLIENT_ID}
+  #     OAUTH2_PROXY_CLIENT_SECRET: ${OIDC_CLIENT_SECRET}
+  #     OAUTH2_PROXY_COOKIE_SECRET: ${OAUTH2_PROXY_COOKIE_SECRET}
+  #     OAUTH2_PROXY_COOKIE_SECURE: "true"
+  #     OAUTH2_PROXY_EMAIL_DOMAINS: "*"
+  #     OAUTH2_PROXY_REDIRECT_URL: https://${PLANT_DOMAIN}/oauth2/callback
+  #     OAUTH2_PROXY_HTTP_ADDRESS: 0.0.0.0:4180
+  #     OAUTH2_PROXY_REVERSE_PROXY: "true"
+  #     OAUTH2_PROXY_SET_XAUTHREQUEST: "true"
+  #     OAUTH2_PROXY_UPSTREAMS: static://202
+  #     OAUTH2_PROXY_OIDC_GROUPS_CLAIM: groups
+  #     OAUTH2_PROXY_SKIP_PROVIDER_BUTTON: "true"
+  #   networks:
+  #     - internal
+
+networks:
+  internal: {}
+
+volumes:
+  plant-var: {}
+  plant-docs: {}
+  plant-backups: {}
+  caddy-data: {}
+  caddy-config: {}

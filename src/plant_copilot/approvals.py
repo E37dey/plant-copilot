@@ -24,7 +24,7 @@ CREATE TABLE IF NOT EXISTS approvals (
   reviewer TEXT, decided_at TEXT, ref TEXT);
 CREATE TABLE IF NOT EXISTS comments (item TEXT, who TEXT, text TEXT, at TEXT);
 """
-KIND_HE = {"work_order": "הזמנת עבודה", "procurement": "המלצת ספק", "doc_update": "עדכון מסמך"}
+KIND_HE = {"work_order": "הזמנת עבודה", "procurement": "המלצת ספק", "doc_update": "עדכון מסמך", "automation": "הצעת אוטומציה"}
 STATUS_HE = {"PENDING": "ממתינה", "APPROVED": "אושרה", "REJECTED": "נדחתה", "RETURNED": "הוחזרה לבדיקה"}
 
 
@@ -99,6 +99,13 @@ def queue(path: Path | None = None) -> dict:
                        "rejected": sum(x["status"] == "REJECTED" for x in items)}}
 
 
+def same_person(proposed_by: str | None, who: str | None) -> bool:
+    """Separation of duties. An order the assistant opened at a person's request is recorded as
+    "AI לבקשת <name>": that person asked for it, so that person may not decide it either."""
+    p, w = (proposed_by or "").strip(), (who or "").strip()
+    return bool(p and w and (p == w or w in p))
+
+
 def decide(item: str, verdict: str, who: str, note: str = "", path: Path | None = None) -> dict:
     """verdict: approve | reject | return. Whoever proposed an item cannot decide it."""
     if verdict not in ("approve", "reject", "return"):
@@ -106,11 +113,13 @@ def decide(item: str, verdict: str, who: str, note: str = "", path: Path | None 
     if note:
         add_comment(item, who, note, path)
     if item.startswith("wo-"):
+        if not item[3:].isdigit():
+            raise KeyError(item)
         oid = int(item[3:])
         if verdict == "return":
             return workorders.return_for_review(oid, who)
         return workorders.decide(oid, verdict == "approve", who)
-    if not item.startswith("ap-"):
+    if not item.startswith("ap-") or not item[3:].isdigit():
         raise KeyError(item)
     with _lock:
         con = _db(path)
@@ -119,7 +128,7 @@ def decide(item: str, verdict: str, who: str, note: str = "", path: Path | None 
             raise KeyError(item)
         if r["status"] not in ("PENDING", "RETURNED"):
             return _from_row(r)
-        if r["proposed_by"] == who:
+        if same_person(r["proposed_by"], who):
             raise PermissionError("הפרדת תפקידים: מי שהציע לא יכול להחליט על אותה בקשה")
         status = {"approve": "APPROVED", "reject": "REJECTED", "return": "RETURNED"}[verdict]
         con.execute("UPDATE approvals SET status=?, reviewer=?, decided_at=? WHERE id=?",
@@ -128,10 +137,16 @@ def decide(item: str, verdict: str, who: str, note: str = "", path: Path | None 
         return _from_row(con.execute("SELECT * FROM approvals WHERE id=?", (r["id"],)).fetchone())
 
 
-def reset(path: Path | None = None) -> int:
+def reset(path: Path | None = None, keep: Path | None = None) -> int:
+    """Empty the approvals center (demo reset). The rows and their comments are written to `keep`
+    first, so nothing a person decided is lost without a copy."""
     with _lock:
         con = _db(path)
         n = con.execute("SELECT COUNT(*) FROM approvals").fetchone()[0]
+        if keep is not None:
+            dump = {"approvals": [dict(r) for r in con.execute("SELECT * FROM approvals")],
+                    "comments": [dict(r) for r in con.execute("SELECT * FROM comments")]}
+            (Path(keep) / "approvals.json").write_text(json.dumps(dump, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
         con.execute("DELETE FROM approvals")
         con.execute("DELETE FROM comments")
         con.execute("DELETE FROM sqlite_sequence WHERE name='approvals'")

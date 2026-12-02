@@ -2,7 +2,7 @@
 
 **AI operations copilot for a simulated seawater desalination plant.** Real sea data (Open-Meteo), a simulated SWRO plant, a read-only MCP server with 15 tools (14 read, 1 proposes), OPC UA live tags and HistoryRead, a CIP (cleaning) forecast, anomaly detection, procurement and contract checks, decision cards with options and their numbers, three agents that act on plant time, and a Hebrew dashboard. Every number comes from deterministic code; the model only picks tools and explains. The AI proposes work orders; a signed-in engineer who did not propose them approves them.
 
-**AI Intelligence Hub (December 2026).** The dashboard is now a 15-screen RTL hub for an AI lead at a water-infrastructure company, on the same server and the same audited tools:
+**AI Intelligence Hub (December 2026).** The dashboard is now a 19-screen RTL hub for an AI lead at a water-infrastructure company, on the same server and the same audited tools:
 
 | Screen | What it shows |
 |---|---|
@@ -14,11 +14,19 @@
 | Procurement | weighted score, 5-year TCO, a critical-gap gate that blocks the cheapest offer, approval request |
 | Legal | a contract against a written playbook; clause 12.2, which speaks to an AI system, is flagged and has no effect |
 | Approvals | every proposal with evidence and the critic's checks; approve, reject, return; rejection rate |
+| Decision center | every decision waiting for a person in one inbox, walked through six steps: question, options, numbers, risks, recommendation, your decision (recorded in the signed log) |
+| Automations & flows | the as-is process map with work and wait minutes, a bottleneck detector ranked by share of cycle time, and a "propose automation" button that sends the fix to the approvals center; the to-be flow by AI level |
+| Data security | the company's data repositories with owner, classification, connection, readers and personal data, marked live / simulated / planned; security controls computed from the running system |
+| Your data | upload a historian CSV export (comma, semicolon or tab, cp1255 or UTF-8, wide or long layout), confirm the column and unit mapping, and the same analytics that run on the simulated plant run on the file, with no language model; every analysis that cannot run names the missing column and why |
 | AI governance | human-approval flow, permissions by role and by agent, cost by model, data classification, filterable signed audit log |
 | ROI · Innovation · 90-day plan | three scenarios; kanban, impact matrix and idea submission scored by one written formula; weekly gantt and decision gates |
 | Settings | model routing rules, daily budget, users and roles, demo reset |
 
-Interview mode (90 s / 3 min / 5 min) and offline mode with prerecorded answers. Demo script: [`docs/DEMO_SCRIPT_HE.md`](docs/DEMO_SCRIPT_HE.md). Why FastAPI and plain JS rather than Next.js: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+Real public data, each figure with its source (`docs/REAL_DATA.md`): the official time-of-use electricity tariff (Electricity Authority, table 5.2-1) feeds the energy calculator as a flat-load average, and national desalination facts (State Comptroller, Water Authority) give the context for intake early warning. Pilot deployment layer, off by default (`docs/DEPLOYMENT.md`): SSO through a reverse proxy, `/healthz` and `/readyz`, security headers, audit copy to a SIEM over syslog, retention, Docker and Caddy. Security review with fixes and regression tests (`docs/SECURITY_REVIEW.md`). Tests: 124 backend (`pytest -q`) and 58 browser tests (`pytest -m ui tests/ui`).
+
+Walkthrough films, silent with Hebrew captions: [`docs/video/hub_90s_silent.mp4`](docs/video/hub_90s_silent.mp4) (90 s) and [`docs/video/hub_walkthrough_silent.mp4`](docs/video/hub_walkthrough_silent.mp4) (4:21), built from stills with HyperFrames (`docs/video/capture_hub.py`, `docs/video/hf/build.py`).
+
+Interview mode (90 s / 3 min / 5 min / focus on 3 use cases) and offline mode with prerecorded answers. Demo script: [`docs/DEMO_SCRIPT_HE.md`](docs/DEMO_SCRIPT_HE.md). Why FastAPI and plain JS rather than Next.js: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 What was done against the usual weaknesses of a demo, with open-source tools where they exist:
 
@@ -59,7 +67,7 @@ Only the sea data is real. The plant and its faults are simulated; no company da
 | ניתוח (`analytics.py`, `blind_test.py`) | מדדים, נרמול לפי נוסחאות היצרן (FilmTec ו-Hydranautics), חיזוי ניקוי עם חלון וביטחון, וזיהוי חריגות בכללים ובגלאי כללי בקוד פתוח (PyOD). המודל לא מחשב אף מספר, והניתוח לא מייבא כלום מהסימולטור. |
 | נוהל הפעלה (`procedures.py`) | חיפוש בנוהל ההפעלה, עם מספר סעיף לכל תשובה (למשל OM-3.1). כשהנוהל לא מכסה את השאלה, המערכת אומרת שאין לה מקור, ולא מנחשת. |
 | ממשל (`governance.py`) | סיווג מידע (שמות עובדים מוסתרים), ויומן ביקורת לכל קריאה עם שרשרת hash וחתימה במפתח, כך שעריכה מתגלה גם אם מחשבים מחדש את כל ה-hash. |
-| שרת MCP (`mcp_server.py`) | 14 כלים ל-Claude Desktop או Claude Code. 13 קוראים בלבד, ואחד רק מציע הזמנת עבודה. |
+| שרת MCP (`mcp_server.py`) | 15 כלים ל-Claude Desktop או Claude Code. 14 קוראים בלבד, ואחד רק מציע הזמנת עבודה. |
 | החלטות (`decisions.py`) | ההחלטות הפתוחות של היום, כל אחת עם אפשרויות ומספרים: ייצור שאבד, שקלים, אנרגיה עודפת עד אז וממוצע שבועי מול ההתחייבות. המלצה, ביטחון, וסליידר "ומה אם" לתאריך הניקוי. הכול מחושב בקוד. |
 | סוכנים (`agents.py`) | שלושה סוכנים לפי שעון המתקן: תדריך משמרת (Haiku כותב 4 שורות מעובדות בלבד, מספר שלא בעובדות מחזיר לתבנית), מכין טיוטת הזמנת עבודה לחריגה חמורה שנמשכת יום, וסוכן מבקר שבודק כל הזמנה חדשה (כפילות, מספרים מול הכלים, התנגשות עם ניקוי). קוראים דרך אותם כלים, נרשמים ביומן, ולא יכולים לשנות את המתקן או לאשר. |
 | דשבורד (`web/`) | החלטות ופיד סוכנים בראש המסך, סיור מודרך ודף "איך זה עובד" עם חמישה תרשימים. תצוגת תהליך בתלת-ממד (three.js), גרפים, חריגות, "שאל את המתקן" עם מחיר לכל שאלה, אישור הזמנות עבודה ויומן ביקורת. |
@@ -113,7 +121,7 @@ python -m venv .venv
 .\.venv\Scripts\python -m pytest -q
 ```
 
-15 בדיקות. ביניהן: לולאת העוזר מול לקוח מדומה, בדיקת ארגומנטים לכל כלי, חודש של ריצה חיה, ההיסטוריה לקריאה בלבד ברמת מסד הנתונים, שלוש התקלות מזוהות, הנוהל מסרב כשאין לו מקור, שמות העובדים מוסתרים, כל קריאה נרשמת ביומן, והזמנת עבודה לא עוברת בלי אישור של אדם.
+124 בדיקות שרת ו-58 בדיקות דפדפן. ביניהן: לולאת העוזר מול לקוח מדומה, בדיקת ארגומנטים לכל כלי, חודש של ריצה חיה, ההיסטוריה לקריאה בלבד ברמת מסד הנתונים, שלוש התקלות מזוהות, הנוהל מסרב כשאין לו מקור, שמות העובדים מוסתרים, כל קריאה נרשמת ביומן, והזמנת עבודה לא עוברת בלי אישור של אדם.
 
 ## מגבלות
 

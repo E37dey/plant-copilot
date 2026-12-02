@@ -14,8 +14,22 @@ from pathlib import Path
 from . import config
 
 
+_OWN: Path | None = None  # the historian this process built; it wins over the shared pointer file
+
+
+def set_own(path: Path | None) -> None:
+    """Called by the process that builds a historian. A second server started on the same data
+    directory rewrites data/current_db.txt; without this the first server would follow the pointer
+    and silently start reading the other server's history."""
+    global _OWN
+    _OWN = Path(path) if path else None
+
+
 def current_path() -> Path:
-    """The historian the live simulator is writing now (data/current_db.txt), else config.DB_PATH."""
+    """This process's own historian if it built one, else the one data/current_db.txt points at
+    (how a separate reader such as the MCP server finds the live file), else config.DB_PATH."""
+    if config.DB_PATH.name == "historian.db" and _OWN and _OWN.parent == config.DATA_DIR and _OWN.exists():
+        return _OWN
     ptr = config.DATA_DIR / "current_db.txt"
     if config.DB_PATH.name == "historian.db" and ptr.exists():
         p = config.DATA_DIR / ptr.read_text(encoding="utf-8").strip()

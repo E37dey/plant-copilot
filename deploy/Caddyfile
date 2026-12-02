@@ -1,0 +1,48 @@
+# Caddy in front of Plant Copilot: TLS, header hygiene, optional SSO.
+# Written, not run yet (see docs/DEPLOYMENT.md).
+{
+	admin off
+}
+
+{$PLANT_DOMAIN:plant.localhost} {
+	# Caddy's own internal CA. With a company certificate instead:
+	#   tls /certs/fullchain.pem /certs/privkey.pem   (and mount /certs in docker-compose.yml)
+	tls internal
+
+	# The browser may never set identity headers or the proxy secret itself.
+	request_header -X-Forwarded-User
+	request_header -X-Forwarded-Preferred-Username
+	request_header -X-Forwarded-Groups
+	request_header -X-Forwarded-Email
+	request_header -X-Plant-Proxy-Secret
+
+	encode gzip
+
+	# ---- SSO (optional): uncomment with the oauth2-proxy service in docker-compose.yml ----
+	# handle /oauth2/* {
+	# 	reverse_proxy oauth2-proxy:4180 {
+	# 		header_up X-Real-IP {remote_host}
+	# 		header_up X-Forwarded-Uri {uri}
+	# 	}
+	# }
+
+	handle {
+		route {
+			# ---- SSO (optional), continued: every request is checked by oauth2-proxy first ----
+			# forward_auth oauth2-proxy:4180 {
+			# 	uri /oauth2/auth
+			# 	copy_headers X-Auth-Request-User>X-Forwarded-User X-Auth-Request-Preferred-Username>X-Forwarded-Preferred-Username X-Auth-Request-Groups>X-Forwarded-Groups
+			# 	@unauth status 401
+			# 	handle_response @unauth {
+			# 		redir * /oauth2/sign_in?rd={scheme}://{host}{uri}
+			# 	}
+			# }
+
+			reverse_proxy app:8600 {
+				# The shared secret that makes the app believe the identity headers.
+				# Without SSO the app ignores both, so the placeholder default is harmless.
+				header_up X-Plant-Proxy-Secret {$PLANT_TRUSTED_PROXY_SECRET:sso-off}
+			}
+		}
+	}
+}

@@ -1,0 +1,82 @@
+<template>
+  <style>
+    
+@font-face{font-family:"Heebo";src:url("assets/fonts/heebo-hebrew.woff2") format("woff2");font-weight:100 900;
+  unicode-range:U+0307-0308,U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F}
+@font-face{font-family:"Heebo";src:url("assets/fonts/heebo-latin.woff2") format("woff2");font-weight:100 900;
+  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+
+    #root{position:absolute;inset:0;overflow:hidden;background:#060f19;font-family:"Heebo",sans-serif}
+    #h06_docs-stage{position:absolute;inset:0;transform-origin:50% 50%}
+    #h06_docs-world{position:absolute;left:0;top:0;width:1920px;height:1199px;transform-origin:0 0}
+    #root .st{position:absolute;left:0;width:1920px;display:block}
+    #root .typed{position:absolute;direction:rtl;white-space:nowrap;overflow:hidden;opacity:0;font-family:"Heebo",sans-serif;box-sizing:border-box}
+    #h06_docs-cur{position:absolute;left:0;top:0;width:28px;height:32px;opacity:0;transform-origin:0 0;filter:drop-shadow(0 3px 6px rgba(0,0,0,.45))}
+    #h06_docs-curi{width:28px;height:32px;transform-origin:4px 4px}
+    #root .toast{position:absolute;right:56px;bottom:150px;min-width:460px;max-width:760px;direction:rtl;background:rgba(10,22,34,.96);
+      border:1px solid rgba(80,190,230,.35);border-inline-start:4px solid #22c3e6;border-radius:12px;padding:16px 22px;color:#eef6fb;
+      box-shadow:0 18px 50px rgba(0,0,0,.5);opacity:0;display:flex;flex-direction:column;gap:5px}
+    #root .toast b{font-size:30px;font-weight:700}
+    #root .toast span{font-size:28px;color:rgba(226,238,246,.78);line-height:1.35}
+    #root .chip{position:absolute;right:56px;top:40px;direction:rtl;display:flex;gap:10px;align-items:center;background:rgba(6,15,25,.86);
+      border:1px solid rgba(34,195,230,.45);border-radius:999px;padding:10px 22px 10px 24px;color:#eef6fb;font-size:30px;font-weight:600;opacity:0}
+    #root .chip i{font-style:normal;color:#22c3e6;font-weight:700;font-variant-numeric:tabular-nums;margin-inline-end:4px}
+  </style>
+  <div id="root" data-composition-id="h06_docs" data-width="1920" data-height="1080">
+    <div id="h06_docs-stage">
+      <div id="h06_docs-world">
+      <img id="h06_docs-s0" class="st" src="assets/shots/h06_docs_00.jpg" style="top:0px;height:1199px;opacity:1" alt="">
+      <img id="h06_docs-s1" class="st" src="assets/shots/h06_docs_01.jpg" style="top:0px;height:1199px;opacity:0" alt="">
+      <img id="h06_docs-s2" class="st" src="assets/shots/h06_docs_02.jpg" style="top:0px;height:1199px;opacity:0" alt="">
+      <div id="h06_docs-ty0" class="typed" style="left:1017.25px;top:158.359375px;width:620.25px;height:38.25px;line-height:38.25px;background:rgb(13, 28, 45);color:rgb(248, 250, 252);font-size:15px;font-weight:400;padding-inline-start:10px;border-radius:6px"><span class="ch">מ</span><span class="ch">ה</span><span class="ch">ן</span><span class="ch">&nbsp;</span><span class="ch">ד</span><span class="ch">ר</span><span class="ch">י</span><span class="ch">ש</span><span class="ch">ו</span><span class="ch">ת</span><span class="ch">&nbsp;</span><span class="ch">ה</span><span class="ch">ב</span><span class="ch">ד</span><span class="ch">י</span><span class="ch">ק</span><span class="ch">ה</span><span class="ch">&nbsp;</span><span class="ch">ש</span><span class="ch">ל</span><span class="ch">&nbsp;</span><span class="ch">מ</span><span class="ch">ש</span><span class="ch">א</span><span class="ch">ב</span><span class="ch">ה</span><span class="ch">&nbsp;</span><span class="ch">P</span><span class="ch">-</span><span class="ch">1</span><span class="ch">0</span><span class="ch">1</span><span class="ch">?</span></div>
+        <div id="h06_docs-cur"><div id="h06_docs-curi"><svg viewBox="0 0 28 32" width="28" height="32"><path d="M2 2 L2 25 L8.2 19.4 L12.4 29 L16.6 27.2 L12.5 17.8 L20.8 17.6 Z" fill="#ffffff" stroke="#0a1622" stroke-width="1.8" stroke-linejoin="round"/></svg></div></div>
+      </div>
+    </div>
+    
+    <div id="h06_docs-chip" class="chip"><i>08</i><span class="cw">שאלה על המסמכים</span></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.set("#h06_docs-world", {x: 0, y: 0, scale: 1}, 0);
+    
+        tl.to("#h06_docs-world",{x:-1152.0,y:-0.0,scale:1.6,duration:0.9,ease:"power2.inOut"},0.24);
+    tl.to("#h06_docs-cur",{scale:0.625,duration:0.9,ease:"power2.inOut"},0.24);
+    tl.to("#h06_docs-world",{x:-606.475,y:-0.0,scale:1.6,duration:0.9,ease:"power2.inOut"},3.48);
+    tl.to("#h06_docs-cur",{scale:0.625,duration:0.9,ease:"power2.inOut"},3.48);
+    tl.to("#h06_docs-world",{x:-1111.475,y:-133.974,scale:1.6,duration:0.9,ease:"power2.inOut"},7.42);
+    tl.to("#h06_docs-cur",{scale:0.625,duration:0.9,ease:"power2.inOut"},7.42);
+    tl.to("#h06_docs-world",{x:-1111.475,y:-517.4,scale:1.6,duration:0.9,ease:"power2.inOut"},9.64);
+    tl.to("#h06_docs-cur",{scale:0.625,duration:0.9,ease:"power2.inOut"},9.64);
+    tl.to("#h06_docs-world",{x:-0.0,y:-170.306,scale:1.256,duration:0.9,ease:"power2.inOut"},13.08);
+    tl.to("#h06_docs-cur",{scale:0.796,duration:0.9,ease:"power2.inOut"},13.08);
+    tl.set("#h06_docs-cur",{x:1805.512,y:367.484},0);
+    tl.fromTo("#h06_docs-cur",{opacity:0},{opacity:1,duration:0.25,ease:"power1.out"},0);
+    tl.to("#h06_docs-cur",{x:1545.512,y:177.484,duration:0.64,ease:"power2.inOut"},0.0);
+    tl.to("#h06_docs-cur",{x:979.047,y:177.484,duration:0.65,ease:"power2.inOut"},3.26);
+    tl.to("#h06_docs-cur",{x:1329.105,y:351.109,duration:0.65,ease:"power2.inOut"},7.32);
+    tl.to("#h06_docs-cur",{x:1329.105,y:650.875,duration:0.65,ease:"power2.inOut"},9.54);
+    tl.to("#h06_docs-cur",{x:1294.672,y:628.875,duration:0.65,ease:"power2.inOut"},10.82);
+    tl.to("#h06_docs-cur",{x:77.5,y:265.594,duration:0.65,ease:"power2.inOut"},12.98);
+    tl.to("#h06_docs-curi",{scale:0.78,duration:0.07,ease:"power2.out"},0.74);
+    tl.to("#h06_docs-curi",{scale:1,duration:0.16,ease:"power2.out"},0.83);
+    tl.to("#h06_docs-curi",{scale:0.78,duration:0.07,ease:"power2.out"},3.98);
+    tl.to("#h06_docs-curi",{scale:1,duration:0.16,ease:"power2.out"},4.07);
+    tl.to("#h06_docs-curi",{scale:0.78,duration:0.07,ease:"power2.out"},11.54);
+    tl.to("#h06_docs-curi",{scale:1,duration:0.16,ease:"power2.out"},11.63);
+    tl.fromTo("#h06_docs-s1",{opacity:0},{opacity:1,duration:0.24,ease:"power1.out"},4.13);
+    tl.set("#h06_docs-s0",{opacity:0},4.39);
+    tl.fromTo("#h06_docs-s2",{opacity:0},{opacity:1,duration:0.24,ease:"power1.out"},11.69);
+    tl.set("#h06_docs-s1",{opacity:0},11.95);
+    tl.fromTo("#h06_docs-ty0",{opacity:0},{opacity:1,duration:0.08},0.94);
+    tl.fromTo("#h06_docs-ty0 .ch",{opacity:0},{opacity:1,duration:0.01,stagger:0.045},0.99);
+    tl.set("#h06_docs-ty0",{opacity:0},4.39);
+    tl.fromTo("#h06_docs-chip",{opacity:0},{opacity:1,duration:0.15},0.35);
+    tl.fromTo("#h06_docs-chip .cw",{opacity:0,filter:"blur(6px)"},{opacity:1,filter:"blur(0px)",duration:0.2,ease:"power2.out"},0.38);
+    tl.to("#h06_docs-chip",{opacity:0,filter:"blur(6px)",duration:0.22,ease:"power2.in"},4.2);
+    tl.fromTo("#h06_docs-stage",{opacity:0,filter:"blur(8px)"},{opacity:1,filter:"blur(0px)",duration:0.24,ease:"power2.out"},0);
+    tl.fromTo("#h06_docs-stage",{scale:1.035},{scale:1,duration:0.75,ease:"expo.out"},0);
+    tl.to("#h06_docs-stage",{opacity:0,filter:"blur(8px)",duration:0.18,ease:"power2.in"},15.011);
+    tl.set({}, {}, 15.211);
+    window.__timelines["h06_docs"] = tl;
+  </script>
+</template>

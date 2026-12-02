@@ -1,0 +1,44 @@
+{
+  "source": "Open-Meteo Marine Weather API (no API key)",
+  "docs_url": "https://open-meteo.com/en/docs/marine-weather-api",
+  "accessed": "2026-12-01",
+  "licence_as_stated_by_source": "Terms page (https://open-meteo.com/en/terms, read 2026-12-01): the free API is for non-commercial use only, under 10'000 calls/day, 5'000/hour, 600/minute, and the user accepts the CC-BY 4.0 licence (attribution to Open-Meteo). Commercial use requires a paid API plan per the same page.",
+  "point_requested": {"latitude": 31.93, "longitude": 34.69},
+  "files": {
+    "sst_wave_history.csv": "daily aggregates (UTC days) computed locally from hourly API values",
+    "sst_wave_hourly_recent.csv": "raw hourly values from the default (best_match) marine models, 2021-10-01 to 2026-11-30 UTC"
+  },
+  "series": {
+    "era5_*": {
+      "query_url_template": "https://marine-api.open-meteo.com/v1/marine?latitude=31.93&longitude=34.69&hourly=wave_height,wave_period,wave_direction&models=era5_ocean&timezone=GMT&start_date=YYYY-MM-DD&end_date=YYYY-MM-DD",
+      "fetched_in_chunks": "5-year chunks 1950-01-01 .. 2026-11-30",
+      "grid_cell_returned": {"latitude": 32.0, "longitude": 34.5},
+      "coverage_utc": {"first": "1950-01-01", "last": "2026-11-25", "days": 28088},
+      "note": "ERA5 ocean-wave reanalysis via Open-Meteo. Requests for 1940-1949 returned only nulls for this point. Latest ~5 days not yet available (reanalysis delay). Grid cell is about 20 km west-northwest of the requested point, so it represents open-sea conditions, not the surf zone."
+    },
+    "sst_* and om_wave_*": {
+      "query_url_template": "https://marine-api.open-meteo.com/v1/marine?latitude=31.93&longitude=34.69&hourly=sea_surface_temperature,wave_height,wave_period,wave_direction&timezone=GMT&start_date=YYYY-MM-DD&end_date=YYYY-MM-DD",
+      "fetched_in_chunks": "yearly chunks 2021-01-01 .. 2026-11-30",
+      "grid_cell_returned": {"latitude": 31.958336, "longitude": 34.625015},
+      "sst_coverage_utc": {"first_hour": "2022-11-23T06:00", "last_hour": "2026-11-30T23:00", "days_with_data": 1457, "gaps": "13-day gap ending 2025-02-11 (no values returned)"},
+      "wave_coverage_utc": {"first_hour": "2021-10-01T03:00", "last": "2026-11-30"},
+      "note": "Default best_match models. In a probe, models=meteofrance_currents returned SST with the same first hour (2022-11-23T06:00), consistent with SST coming from that model. These are stored model analyses/forecasts, not in-situ measurements. Requests for SST before 2022-11-23 returned nulls; the Open-Meteo historical weather archive (archive-api, ERA5) also returned nulls for sea_surface_temperature at this point (tried 1940, 1950, 1958, 1990 with cell_selection=sea)."
+    }
+  },
+  "daily_columns": {
+    "date_utc": "UTC calendar day",
+    "era5_wave_height_mean_m": "mean of 24 hourly significant wave height values, m",
+    "era5_wave_height_max_m": "max hourly significant wave height, m",
+    "era5_wave_period_mean_s": "mean wave period, s",
+    "era5_wave_direction_mean_deg": "circular mean of hourly mean wave direction, degrees (direction waves come from)",
+    "sst_mean_c / sst_min_c / sst_max_c": "daily mean/min/max of hourly sea surface temperature, deg C",
+    "sst_hours": "number of hourly SST values in that day",
+    "om_wave_height_mean_m / om_wave_height_max_m": "daily mean/max of best_match hourly wave height, m"
+  },
+  "derived_from_these_files_not_from_source": {
+    "sst_monthly_mean_c_2022_11_to_2026_11": {"1": 19.15, "2": 17.67, "3": 18.22, "4": 20.0, "5": 22.55, "6": 26.02, "7": 28.91, "8": 30.11, "9": 29.52, "10": 27.55, "11": 24.71, "12": 21.79},
+    "era5_monthly_mean_wave_height_m_1950_2026": {"1": 1.076, "2": 1.067, "3": 0.964, "4": 0.78, "5": 0.642, "6": 0.658, "7": 0.743, "8": 0.712, "9": 0.692, "10": 0.663, "11": 0.76, "12": 1.0},
+    "sst_hourly_extremes_c": {"max": 31.1, "max_date": "2024-08-19", "min": 16.0, "min_date": "2023-02-13"},
+    "era5_max_hourly_wave_height_m": {"value": 6.04, "date": "2018-01-19"}
+  }
+}

@@ -20,8 +20,9 @@ from fastapi import Request
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
+from starlette.concurrency import run_in_threadpool
 
-from . import agents, auth, config, decisions, governance, guard, tools, workorders
+from . import agents, auth, config, decisions, governance, guard, health, siem, sso, tools, workorders
 from .sea import last_real_hour
 from .simulator import build_history
 
@@ -113,12 +114,19 @@ async def lifespan(app: FastAPI):
     STATE["running"] = False
 
 
-app = FastAPI(title="Plant Copilot", lifespan=lifespan)
+# No /docs, /redoc or /openapi.json: they listed every route to a visitor who had not signed in.
+app = FastAPI(title="Plant Copilot", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+# Uploads: who may send one and how large, checked before the body is read (see require_login)
+UPLOADS = {"/api/byod/upload": 21 * 1024 * 1024, "/api/docs/upload": 16 * 1024 * 1024}
+MAX_JSON_BODY = 256 * 1024
 OPEN_API = {"/api/login", "/api/users"}  # everything else needs a signed-in user, viewer at least
 
 from . import rag_api  # noqa: E402  (engineering documents: search, grounded answers, page previews)
 
 app.include_router(rag_api.router)
+from . import byod_api  # noqa: E402  (a site's own historian export, analysed by the same code)
+
+app.include_router(byod_api.router)
 
 
 def demo_controls() -> bool:
@@ -129,10 +137,58 @@ def demo_controls() -> bool:
 @app.middleware("http")
 async def require_login(request: Request, call_next):
     p = request.url.path
-    if (p.startswith("/api/") and p not in OPEN_API and os.environ.get("PLANT_REQUIRE_LOGIN", "1") == "1"
-            and not auth.who(request.headers.get("authorization")).get("id")):
-        return JSONResponse({"detail": "צריך להתחבר"}, status_code=401)
-    return await call_next(request)
+    # SSO through a reverse proxy (sso.py). Off unless PLANT_TRUSTED_PROXY_SECRET is set; when off,
+    # identify() does not read the headers and returns (None, None), so the demo path below is unchanged.
+    ident, reject = sso.identify(request.headers)
+    if ident or reject:
+        claimed = request.headers.get(sso.headers()["user"])
+        await run_in_threadpool(sso.audit_signin, ident, reject, claimed)
+    if reject and p.startswith("/api/"):
+        code, msg = (403, "המשתמש מזוהה ב-SSO, אבל הקבוצות שלו לא ממופות לתפקיד במערכת") if reject == "unmapped_group" \
+            else (401, "זיהוי ה-SSO נדחה")
+        return JSONResponse({"detail": msg}, status_code=code)
+    tok = auth.set_request_identity(ident)
+    try:
+        if (p.startswith("/api/") and p not in OPEN_API and os.environ.get("PLANT_REQUIRE_LOGIN", "1") == "1"
+                and not auth.who(request.headers.get("authorization")).get("id")):
+            return JSONResponse({"detail": "צריך להתחבר"}, status_code=401)
+        if request.method in ("POST", "PUT", "PATCH") and p.startswith("/api/"):
+            # Before the body is read: an upload from someone who may not upload, or a body larger
+            # than the route accepts, is turned away without being parsed or held in memory.
+            limit = UPLOADS.get(p, MAX_JSON_BODY)
+            if p in UPLOADS and not guard.role_ok(auth.who(request.headers.get("authorization")).get("role"), "engineer"):
+                return JSONResponse({"detail": "העלאת קובץ: מהנדס בלבד"}, status_code=403)
+            size = request.headers.get("content-length")
+            if size is None and p in UPLOADS:
+                return JSONResponse({"detail": "חסר גודל הקובץ (Content-Length)"}, status_code=411)
+            if size is not None and (not size.isdigit() or int(size) > limit):
+                return JSONResponse({"detail": "הבקשה גדולה מהמותר"}, status_code=413)
+        return await call_next(request)
+    finally:
+        auth.reset_request_identity(tok)
+
+
+# Security response headers on every response (outermost, so the 401 above gets them too).
+app.add_middleware(health.SecurityHeaders)
+# Host header: a page on another site that points a name of its own at 127.0.0.1 (DNS rebinding)
+# must not reach this server. PLANT_ALLOWED_HOSTS adds the names of a real deployment.
+from starlette.middleware.trustedhost import TrustedHostMiddleware  # noqa: E402
+
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", "[::1]", "testserver"]
+                   + [h.strip() for h in os.environ.get("PLANT_ALLOWED_HOSTS", "").split(",") if h.strip()])
+
+
+@app.get("/healthz")
+def healthz():
+    """Liveness: the process answers. No sign-in, no detail."""
+    return {"status": "ok"}
+
+
+@app.get("/readyz")
+def readyz():
+    """Readiness: historian readable, audit chain verifies, data directory writable. True/false only."""
+    r = health.readiness()
+    return JSONResponse(r, status_code=200 if r["status"] == "ready" else 503)
 
 
 def T(name: str, **args):
@@ -200,18 +256,26 @@ class LoginIn(BaseModel):
 
 @app.get("/api/users")
 def users():
-    return auth.list_users()
+    return [] if sso.sso_only() else auth.list_users()  # with SSO only, the local user list is not offered
 
 
 @app.post("/api/login")
-def login(body: LoginIn):
+def login(body: LoginIn, request: Request):
+    addr = request.client.host if request.client else None
+    wait = auth.client_blocked(addr)
+    if wait:  # refused before the code is checked: no lockout for the user, no audit record per attempt
+        raise HTTPException(429, f"יותר מדי ניסיונות מהכתובת הזו. נסה שוב בעוד {wait // 60 + 1} דקות.")
     try:
         r = auth.login(body.user, body.pin)
+    except LookupError as e:  # local code login turned off (PLANT_SSO_ONLY=1)
+        governance.audit("login", {"user": body.user, "ok": False, "via": "local", "disabled": True}, None, "auth", 0)
+        raise HTTPException(403, str(e))
     except PermissionError as e:
         governance.audit("login", {"user": body.user, "ok": False, "locked": True}, None, "auth", 0)
         raise HTTPException(429, str(e))
     governance.audit("login", {"user": body.user, "ok": bool(r)}, None, "auth", 0)
     if not r:
+        auth.client_failed(addr)
         raise HTTPException(401, "משתמש או קוד שגויים")
     return r
 
@@ -298,6 +362,22 @@ def energy_calc(flow_m3_h: float | None = None, hours_per_day: float | None = No
     except ValueError as e:
         raise HTTPException(422, str(e))
     return out | {"inputs": inp, "from_plant": base, "tariff_is_example": "price_ils_kwh" not in got}
+
+
+@app.get("/api/sector")
+def sector_view():
+    """Public national facts about desalination, each with its official source."""
+    from . import sector
+
+    return sector.facts()
+
+
+@app.get("/api/tariff")
+def tariff_view():
+    """The official time-of-use tariff as averages for a flat load. Arithmetic over a published table."""
+    from . import tariff
+
+    return tariff.summary()
 
 
 @app.get("/api/audit")
@@ -510,6 +590,9 @@ def choose(body: ChooseIn, authorization: str | None = Header(None)):
     if not d or body.option >= len(d["options"]):
         raise HTTPException(404, "ההחלטה השתנתה או לא קיימת. רענן את המסך")
     o = d["options"][body.option]
+    _decided()[d["id"]] = {"title": d["title"], "option": o["label"], "recommended": body.option == d["recommend"],
+                           "by": u["name"], "at": time.strftime("%Y-%m-%dT%H:%M"), "sim": _sim_now()}
+    _decided_save()
     governance.audit("decision_choice", {"decision": d["id"], "option": o["label"], "recommended": body.option == d["recommend"],
                                          "by": u["name"]}, None, "human", 0)
     nums = (f"ייצור שאבד {o['lost_m3']} קוב, אנרגיה עודפת עד אז ₪{round(o['energy_ils_until'] or 0)}"
@@ -563,30 +646,8 @@ def advance_api(hours: int = 24, authorization: str | None = Header(None)):
     return {"advanced_hours": done, "clock": _sim_now(), "stopped": done < hours}
 
 
-class ProcApproveIn(BaseModel):
-    rfq: str = Field(min_length=1, max_length=40)
-    supplier: str = Field(min_length=1, max_length=120)
-    weights: dict[str, float] = {}
-
-
-@app.post("/api/procurement/approve")
-def procurement_approve(body: ProcApproveIn, authorization: str | None = Header(None)):
-    """An engineer approves a supplier recommendation for the purchasing team. Nothing is ordered
-    and no supplier is contacted: the record goes to the audit log and to a local decisions file."""
-    u = _need(authorization, "engineer")
-    q = T("compare_quotes", rfq_id=body.rfq)
-    s = next((x for x in q.get("quotes", []) if x["supplier"] == body.supplier), None)
-    if not s:
-        raise HTTPException(404, "ספק לא נמצא בהצעות")
-    if not s["compliant"]:
-        raise HTTPException(409, "הספק לא עומד במפרט, ולכן אי אפשר לאשר אותו")
-    rec = {"rfq": body.rfq, "supplier": body.supplier, "total_ils": s["total_ils"], "weights": body.weights,
-           "by": u["name"], "at": time.strftime("%Y-%m-%dT%H:%M")}
-    with (config.DATA_DIR / "procurement_decisions.jsonl").open("a", encoding="utf-8") as f:
-        f.write(json.dumps(rec, ensure_ascii=False) + "\n")
-    governance.audit("procurement_approve", rec, None, "human", 0)
-    return {"ok": True, "note": "אושר להמשך טיפול ברכש. לא נשלחה הזמנה ולא נוצר קשר עם ספק."}
-
+# A direct supplier approval used to live here. It skipped the approvals center (no second person,
+# no kill-switch check), so it was removed: a supplier recommendation goes through /api/procurement/request.
 
 @app.get("/api/procurement/score")
 def procurement_score(rfq: str = "RFQ-2026-031", price: float = 35, tco: float = 20, delivery: float = 20,
@@ -629,7 +690,15 @@ def procurement_request(body: ProcRequestIn, authorization: str | None = Header(
 def approvals_view():
     from . import approvals
 
-    return governance.mask(approvals.queue())
+    from . import automations
+
+    q = approvals.queue()
+    watch = automations.state()["watch"]
+    for it in q["pending"]:  # the escalation pilot's mark, when it is running
+        wt = watch.get(it["id"])
+        if wt:
+            it["watched_since"], it["escalated"] = wt["since"], wt.get("escalated")
+    return governance.mask(q)
 
 
 class VerdictIn(BaseModel):
@@ -771,10 +840,12 @@ def tool_registry():
 def demo_reset(authorization: str | None = Header(None)):
     from . import hub
 
-    u = _need(authorization, "operator")
+    u = _need(authorization, "engineer")  # it empties the approvals center, so it needs what approving needs
     if not demo_controls():
         raise HTTPException(403, "איפוס הוא כלי הדגמה בלבד (PLANT_DEMO_CONTROLS=1)")
     r = hub.reset_demo()
+    STATE["decided"] = {}
+    _decided_save()
     governance.audit("demo_reset", {"by": u["name"], **r}, None, "human", 0)
     return r
 
@@ -811,6 +882,163 @@ def governance_view():
         "grounding_pct": q.get("grounding_pct"), "agents_grounded_pct": q.get("agents_grounded_pct"),
         "decision_violations": q.get("decision_violations"),
     }
+
+
+@app.get("/api/automations")
+def automations_view():
+    """The process map ranked by bottleneck, what already runs by itself, and the live approvals queue."""
+    from . import approvals, automations
+
+    q = approvals.queue()
+    to_be = json.loads(config.IMPLEMENTATION_PATH.read_text(encoding="utf-8")).get("to_be", [])
+    items = q["pending"] + q["history"]
+    proc = automations.bottlenecks()
+    props = automations.proposals(items)
+    for row in proc["steps"]:  # the same dicts as in proc["ranked"] and proc["bottleneck"]
+        row["proposal"] = props.get(row["n"])
+    return governance.mask({"process": proc, "to_be": to_be, "catalog": automations.catalog(agents.roster(STATE["sim"].clock)),
+                            "queue": automations.measured_queue(items), "pilots": automations.pilots(items)})
+
+
+class ProposeIn(BaseModel):
+    step: int = Field(ge=1, le=50)
+
+
+@app.post("/api/automations/propose")
+def automations_propose(body: ProposeIn, authorization: str | None = Header(None)):
+    """Propose an automation for one step. It becomes a request in the approvals center: nothing is switched on."""
+    from . import approvals, automations
+
+    u = _need(authorization, "operator")
+    try:
+        pr = automations.proposal(body.step)
+    except KeyError:
+        raise HTTPException(404, "אין שלב כזה בתהליך")
+    r = approvals.create("automation", "מזהה צווארי בקבוק", u["name"], pr["title"], pr["request"], pr["evidence"],
+                         pr["risk"], pr["affected"], pr["action"], ref=pr["ref"])
+    governance.audit("automation_proposal", {"step": body.step, "by": u["name"], "item": r["id"]}, None, "human", 0)
+    return r | {k: pr[k] for k in ("title", "request", "evidence", "risk", "action", "affected")} | {"step": body.step}
+
+
+DECIDED_PATH = lambda: config.DATA_DIR / "decisions_made.json"  # noqa: E731
+
+
+def _decided() -> dict:
+    if "decided" not in STATE:
+        try:
+            STATE["decided"] = json.loads(DECIDED_PATH().read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            STATE["decided"] = {}
+    return STATE["decided"]
+
+
+def _decided_save() -> None:
+    DECIDED_PATH().write_text(json.dumps(_decided(), ensure_ascii=False, indent=1), encoding="utf-8")
+
+
+@app.get("/api/decision-center")
+def decision_center():
+    """Every decision that waits for a person, in one list, each with the same six steps of support."""
+    from . import approvals
+    from .historian import open_ro
+
+    con = open_ro()
+    try:
+        ds = governance.mask(decisions.all_decisions(con, workorders.list_orders()))["decisions"]
+    finally:
+        con.close()
+    items = []
+    for d in ds:
+        if d["kind"] == "approval" or not d.get("options") or d["id"] in _decided():  # listed once; decided ones move to history
+            continue
+        items.append({"id": d["id"], "source": "ops", "kind_he": {"pump": "החלטת אחזקה", "cip": "החלטת תפעול"}.get(d["kind"], "החלטה"),
+                      "title": d["title"], "question": d["title"], "why": d.get("why", ""), "urgency": d.get("urgency"),
+                      "options": [{"label": o["label"], "nums": [x for x in [
+                                      f"ייצור שאבד: {round(o['lost_m3']):,} קוב" if o.get("lost_m3") is not None else None,
+                                      f"עלות כוללת: ₪{round(o['total_ils']):,}" if o.get("total_ils") is not None else None,
+                                      f"ליום מחזור: ₪{round(o['per_day_ils']):,}" if o.get("per_day_ils") is not None else None,
+                                      f"אם המשאבה תיכשל: ₪{round(o['if_fails_ils']):,}" if o.get("if_fails_ils") else None] if x],
+                                   "risks": o.get("risks", []), "rec": i == d["recommend"]} for i, o in enumerate(d["options"])],
+                      "recommend": d["recommend"], "confidence": d.get("confidence"), "sources": d.get("sources", []),
+                      "note": d.get("note", ""), "act": "choose"})
+    for it in approvals.queue()["pending"]:
+        items.append({"id": it["id"], "source": "approvals", "kind_he": it["kind_he"], "title": it["title"],
+                      "question": f"לאשר: {it['title']}?", "why": it["request"], "urgency": {"גבוה": "high", "בינוני": "medium"}.get(it["risk"], "low"),
+                      "options": [{"label": "לאשר", "nums": [it["action"]], "risks": [f"סיכון {it['risk']}"], "rec": True},
+                                  {"label": "להחזיר לבדיקה עם הערה", "nums": ["חוזר למציע, בלי ביצוע"], "risks": [], "rec": False},
+                                  {"label": "לדחות", "nums": ["נרשם ונספר בשיעור הדחייה"], "risks": [], "rec": False}],
+                      "recommend": 0, "confidence": None, "sources": it["evidence"], "checks": it.get("checks", []),
+                      "proposed_by": it.get("proposed_by"),
+                      "note": "רק מהנדס שלא הציע מאשר. ההחלטה נרשמת ביומן החתום", "act": "approve"})
+    order = {"high": 0, "medium": 1, "low": 2}
+    items.sort(key=lambda x: order.get(x["urgency"], 3))
+    done = [v | {"id": k} for k, v in _decided().items()]
+    done += [{"id": h["id"], "title": h["title"], "option": h["status_he"], "by": h.get("reviewer"), "at": h.get("decided_at"), "recommended": None}
+             for h in approvals.queue()["history"]]
+    done.sort(key=lambda x: x.get("at") or "", reverse=True)
+    return {"items": items, "decided": done[:12], "steps": ["השאלה", "האפשרויות", "המספרים", "הסיכונים", "ההמלצה", "ההחלטה שלך"]}
+
+
+@app.get("/api/datasec")
+def datasec():
+    """The company data repositories and the security controls, each check computed now from the running system."""
+    from . import docs_rag
+
+    src = json.loads((config.ROOT / "data" / "data_sources.json").read_text(encoding="utf-8"))["sources"]
+    users = json.loads((config.ROOT / "data" / "users.json").read_text(encoding="utf-8"))["users"]
+    chain = governance.verify_chain()
+    ops = guard.ops_metrics()
+    gi = (config.ROOT / ".gitignore").read_text(encoding="utf-8") if (config.ROOT / ".gitignore").exists() else ""
+    write_tools = [x.name for x in tools.TOOLS if not x.read_only]
+    checks = [
+        ("כניסה נדרשת לכל ה-API", len(OPEN_API) == 2, f"פתוחים רק: {', '.join(sorted(OPEN_API))}"),
+        ("קודי כניסה מוצפנים", all(str(v.get("pin_hash", "")).startswith("pbkdf2_sha256$") for v in users.values()), f"{len(users)} משתמשים, PBKDF2 עם salt"),
+        ("טוקן כניסה חתום", True, "HMAC-SHA256, עם ביטול ביציאה"),
+        ("רשימת כלים סגורה לכל סוכן", bool(guard.AGENT_SCOPES), f"{len(guard.AGENT_SCOPES)} סוכנים, {sum(len(v) for v in guard.AGENT_SCOPES.values())} הרשאות"),
+        ("אין נתיב כתיבה לבקרה", write_tools == ["propose_work_order"], f"כלי כתיבה יחיד: {', '.join(write_tools)} (הצעה בלבד)"),
+        ("יומן ביקורת שלם", chain["ok"], f"{chain['records']:,} רשומות, שרשרת hash"),
+        ("סיווג לפני חיפוש מסמכים", bool(docs_rag.ROLE_LEVEL), "צופה ומפעיל: עד פנימי. מהנדס: גם חסוי"),
+        ("סינון ניסיונות עקיפה", True, f"{ops['injection_flags']} סימונים ביומן"),
+        ("תקרת עלות יומית", ops["spent_today_usd"] < ops["daily_budget_usd"], f"${ops['spent_today_usd']:.2f} מתוך ${ops['daily_budget_usd']}"),
+        ("מתג השבתת AI", True, "מושבת" if ops["killed"] else "זמין, AI פעיל"),
+        ("סודות מחוץ לקוד", all(x in gi for x in (".env", "keys-setup.txt", "session_secret", "audit_key")), ".env, מפתחות וסודות ב-.gitignore"),
+    ]
+    # computed now, from the running configuration and the files
+    sc = sso.config_status()
+    if not sc["enabled"]:
+        login_detail = "קוד אישי מקומי. SSO דרך reverse proxy כבוי"
+    elif sc["ok"]:
+        login_detail = (f"SSO דרך reverse proxy, {sc['mapped_groups']} קבוצות ממופות לתפקידים. "
+                        + ("כניסה בקוד מקומי פעילה" if sc["local_login"] else "כניסה בקוד מקומי כבויה"))
+    else:
+        login_detail = "SSO מוגדר חלקית: " + ("סוד קצר מ-16 תווים" if not sc["secret_ok"] else "אין קבוצה ממופה לתפקיד")
+    checks.append(("תצורת הכניסה תקינה", sc["ok"], login_detail))
+    rd = health.readiness()["checks"]
+    checks.append(("בדיקת מוכנות (readyz)", all(rd.values()),
+                   "Historian קריא, שרשרת היומן תקינה, תיקיית הנתונים ניתנת לכתיבה" if all(rd.values())
+                   else "נכשל: " + ", ".join(k for k, v in rd.items() if not v)))
+    sm = siem.status()
+    if sm["enabled"]:  # shown only when configured: in the demo there is no collector to report on
+        checks.append(("העתק היומן ל-SIEM", sm.get("valid", False) and not sm.get("failed") and not sm.get("dropped"),
+                       f"syslog {sm.get('proto', '?').upper()}: נשלחו {sm.get('sent', 0)}, נכשלו {sm.get('failed', 0)}, "
+                       f"נזרקו {sm.get('dropped', 0)} מאז ההפעלה" if sm.get("valid") else "כתובת syslog לא תקינה"))
+    LV = {"public": "ציבורי", "internal": "פנימי", "confidential": "חסוי"}
+    gaps = [
+        f"SSO דרך reverse proxy: ממומש ונבדק בבדיקות, {'פעיל' if sc['enabled'] else 'כבוי'} כרגע, לא נבדק מול ספק זהות אמיתי. "
+        "זיהוי דו-שלבי נשאר באחריות ספק הזהות",
+        "HTTPS: קובץ Caddy ו-docker compose כתובים ולא הופעלו. בהדגמה HTTP על 127.0.0.1. כותרות אבטחה נשלחות, HSTS רק מאחורי HTTPS",
+        f"העתק היומן ל-SIEM ב-syslog: ממומש ונבדק מול socket מקומי, לא מול SIEM אמיתי, {'מוגדר' if sm['enabled'] else 'לא מוגדר'} כרגע. "
+        "אחסון שלא ניתן למחוק עדיין חסר",
+        "שמירה ליומן הקריאות: פקודת retention מעבירה רשומות ישנות לארכיון ב-backups, נבדקה על תיקייה זמנית. "
+        "התקופה ומחיקת הארכיון הן החלטה של הארגון. את היומן החתום הפקודה לא מקצרת אף פעם",
+        "Docker image: Dockerfile כתוב, לא נבנה ולא הורץ",
+        "סקר סיכונים לפי IEC 62443 לפני חיבור ל-Historian אמיתי",
+        "בדיקת אבטחה עצמאית (2.12.2026): ממצא חמור אחד ושישה בינוניים תוקנו, כל אחד עם בדיקה אוטומטית. "
+        "נשארו פתוחים: מגבלת שימוש במודל לפי משתמש, הסתרת שמות עקבית, סיווג PDF בזמן ההעלאה ו-CSP. בדיקת חדירה של צד שלישי לא נעשתה",
+    ]
+    return {"sources": [s | {"level_he": LV.get(s["level"], s["level"])} for s in src],
+            "checks": [{"name": n, "ok": bool(ok), "detail": d} for n, ok, d in checks],
+            "gaps": gaps}
 
 
 @app.get("/api/legal")

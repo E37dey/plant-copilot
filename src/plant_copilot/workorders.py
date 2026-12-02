@@ -97,7 +97,7 @@ def decide(order_id: int, approve: bool, who: str, path: Path | None = None) -> 
             raise KeyError(order_id)
         if r["status"] not in ("PENDING", "RETURNED"):  # a returned order can be decided again
             return dict(r)
-        if r["proposed_by"] and r["proposed_by"] == who:
+        if r["proposed_by"] and who and (r["proposed_by"] == who or who in r["proposed_by"]):  # also "AI לבקשת <who>"
             raise PermissionError("הפרדת תפקידים: מי שהציע את ההזמנה לא יכול גם לאשר או לדחות אותה")
         status = "APPROVED" if approve else "REJECTED"
         con.execute("UPDATE work_orders SET status=?, decided_by=?, decided_at=? WHERE id=?",
@@ -146,7 +146,7 @@ def return_for_review(order_id: int, who: str, path: Path | None = None) -> dict
             raise KeyError(order_id)
         if r["status"] != "PENDING":
             return dict(r)
-        if r["proposed_by"] and r["proposed_by"] == who:
+        if r["proposed_by"] and who and (r["proposed_by"] == who or who in r["proposed_by"]):
             raise PermissionError("הפרדת תפקידים: מי שהציע את ההזמנה לא יכול להחליט עליה")
         con.execute("UPDATE work_orders SET status='RETURNED', decided_by=?, decided_at=? WHERE id=?",
                     (who[:80], time.strftime("%Y-%m-%dT%H:%M"), order_id))

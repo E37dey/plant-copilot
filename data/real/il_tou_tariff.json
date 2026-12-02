@@ -1,0 +1,93 @@
+{
+  "title": "Israel time-of-use electricity tariff (TAOZ) by supply voltage, IEC consumers",
+  "publisher": "Israel Electricity Authority (רשות החשמל)",
+  "source_document": "ספר התעריפים, פורסם ביולי 2026 (tariff book, published July 2026)",
+  "source_url": "https://www.gov.il/BlobFolder/generalpage/tarriffbook/he/sefer_tariff_07_2026.pdf",
+  "accessed": "2026-12-01",
+  "verification": "Numbers transcribed from the rendered PDF pages 53 and 55 (images checked visually) and cross-checked against the PDF text layer.",
+  "tables": {
+    "prices": "לוח 5.2-1: תעו\"ז לפי רמות מתח, page 55",
+    "hours": "לוח 5.1-1: מקבץ המש\"בים החדשים, page 53"
+  },
+  "price_table_metadata": {
+    "last_update_date": "01/07/2026",
+    "decisions": ["החלטה מספר 70004 מיום 25.12.2024", "החלטה מס' 72806 מיום 8/12/2025"],
+    "indexation": "לא רלוונטי",
+    "unit_energy": "agorot per kWh (אגורות לקוט\"ש)",
+    "unit_capacity": "ILS per kVA per year (₪ ל-KVA לשנה)",
+    "vat": "The table does not state whether VAT is included. Not verified; treat as unknown.",
+    "footnote": "* למעט צרכנים בתעריף מכירה מרוכזת (applies to the 'all IEC consumption' columns)"
+  },
+  "energy_component_agorot_per_kwh": {
+    "extra_high_voltage_מתח_עליון": {
+      "winter":     {"off_peak": 26.72, "peak": 82.13},
+      "transition": {"off_peak": 26.03, "peak": 29.13},
+      "summer":     {"off_peak": 29.81, "peak": 128.97}
+    },
+    "high_voltage_מתח_גבוה_all_IEC_consumption": {
+      "winter":     {"off_peak": 29.73, "peak": 85.77},
+      "transition": {"off_peak": 29.03, "peak": 32.17},
+      "summer":     {"off_peak": 32.86, "peak": 133.13}
+    },
+    "high_voltage_concentrated_sale_tariff": {
+      "winter":     {"off_peak": 28.03, "peak": 83.61},
+      "transition": {"off_peak": 27.33, "peak": 30.45},
+      "summer":     {"off_peak": 31.13, "peak": 130.59}
+    },
+    "high_voltage_concentrated_purchase_East_Jerusalem_Electric": {
+      "winter":     {"off_peak": 25.50, "peak": 76.07},
+      "transition": {"off_peak": 24.87, "peak": 27.70},
+      "summer":     {"off_peak": 28.32, "peak": 118.80}
+    },
+    "low_voltage_concentrated_sale_tariff": {
+      "winter":     {"off_peak": 34.39, "peak": 91.20},
+      "transition": {"off_peak": 33.68, "peak": 36.86},
+      "summer":     {"off_peak": 37.56, "peak": 139.22}
+    },
+    "low_voltage_all_IEC_consumption": {
+      "winter":     {"off_peak": 39.52, "peak": 97.20},
+      "transition": {"off_peak": 38.80, "peak": 42.02},
+      "summer":     {"off_peak": 42.73, "peak": 145.96}
+    }
+  },
+  "capacity_component_ils_per_kva_per_year": {
+    "extra_high_voltage_מתח_עליון": 18.82,
+    "high_voltage_concentrated_sale_tariff": 17.68,
+    "high_voltage_concentrated_purchase_East_Jerusalem_Electric": 17.68,
+    "high_voltage_all_IEC_consumption": 25.36,
+    "low_voltage_concentrated_sale_tariff": 4.60,
+    "low_voltage_all_IEC_consumption": 6.18
+  },
+  "blocks_note": "The 2023+ block scheme has only two blocks per season: peak (פסגה) and off-peak (שפל). There is no shoulder (גבע) block in table 5.2-1.",
+  "seasons": {
+    "winter_חורף": ["December", "January", "February"],
+    "transition_מעבר": ["March", "April", "May", "October", "November"],
+    "summer_קיץ": ["June", "July", "August", "September"]
+  },
+  "peak_hours_local_time": {
+    "winter": {
+      "weekday": "17:00-22:00",
+      "friday_and_holiday_eve": "17:00-22:00",
+      "saturday_and_holiday": "17:00-22:00"
+    },
+    "transition": {
+      "weekday": "17:00-22:00",
+      "friday_and_holiday_eve": "none (all off-peak)",
+      "saturday_and_holiday": "none (all off-peak)"
+    },
+    "summer": {
+      "weekday": "17:00-23:00",
+      "friday_and_holiday_eve": "none (all off-peak)",
+      "saturday_and_holiday": "none (all off-peak)"
+    },
+    "all_other_hours": "off-peak (שפל)",
+    "holidays_definition": "חגים כהגדרתם באמת מידה 1 לכללי משק החשמל (אמות מידה לרמה, לטיב ולאיכות השירות שנותן ספק שירות חיוני), התשע\"ח-2018",
+    "hours_table_metadata": "לוח 5.1-1, החלטה מס' 63609 מיום 27/7/2022, הוחל לראשונה ב-1/1/2023"
+  },
+  "applicability_from_source": "Per chapter text (page 12): TAOZ tariffs apply to IEC consumers at extra-high and high voltage, to low-voltage consumers connected at 3*200 A and above or consuming over 40,000 kWh in the last calendar year, and to voluntary TAOZ consumers.",
+  "not_in_source": [
+    "The table has one extra-high-voltage column (מתח עליון). It does not split 161 kV and 400 kV.",
+    "Which column applies to a specific desalination plant depends on its connection voltage and supply arrangement; not determined here.",
+    "Private-supplier (ספק פרטי) contract prices are not covered by this table."
+  ]
+}

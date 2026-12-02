@@ -97,9 +97,11 @@ ASK_LOG = lambda: Path(config.DATA_DIR) / "ask_log.jsonl"  # noqa: E731
 
 
 def log_ask(rec: dict) -> None:
+    """Append one model call. The cross-process lock is the one `retention` takes before it
+    rewrites the file, so a call logged during pruning is never lost."""
     p = ASK_LOG()
     p.parent.mkdir(parents=True, exist_ok=True)
-    with _lock, p.open("a", encoding="utf-8") as f:
+    with _lock, governance._FileLock(p), p.open("a", encoding="utf-8") as f:
         f.write(json.dumps(rec, ensure_ascii=False) + "\n")
 
 

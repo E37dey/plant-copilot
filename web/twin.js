@@ -222,7 +222,8 @@
     if (key === "A" || key === "B") fetch(`/api/forecast/${key}`, { headers: (window.pcAuth && window.pcAuth()) || {} }).then(r => r.json()).then(f => { if (selected === key) { forecast[key] = f; showPanel(key); } }).catch(() => {});
   }
   const forecast = {};
-  const n = (v, u = "") => v == null ? "-" : `<bdi dir="ltr">${v}${u}</bdi>`;
+  const tx = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));  // analysis text goes into the page as text
+  const n = (v, u = "") => v == null ? "-" : `<bdi dir="ltr">${tx(v)}${u}</bdi>`;
   function row(label, value) { return `<div class="tp-row"><span>${label}</span><b>${value}</b></div>`; }
   function showPanel(key) {
     if (!panel || !state.status) return;
@@ -235,10 +236,10 @@
       title = `משאבת לחץ גבוה ${t}`;
       body = row("לחץ הזנה", n(s.feed_pressure_bar, " bar")) + row("אנרגיה סגולית", n(s.sec_kwh_m3, " kWh/m³"));
       if (f) {
-        body += `<p class="tp-alarm">${f.title}</p><p>${f.evidence}</p>`;
+        body += `<p class="tp-alarm">${tx(f.title)}</p><p>${tx(f.evidence)}</p>`;
         if (f.cost_estimate) body += row("עלות משוערת", `₪${(f.cost_estimate.ils_per_month || 0).toLocaleString()} לחודש`) +
           `<p class="tp-note">תעריף לדוגמה ${f.cost_estimate.tariff_ils_per_kwh} ₪ לקוט"ש.</p>`;
-        body += `<p class="tp-act">${f.suggested_action}</p>`;
+        body += `<p class="tp-act">${tx(f.suggested_action)}</p>`;
       } else body += `<p class="tp-ok">המשאבה עובדת לפי המודל שלה.</p>`;
     } else if (key === "A" || key === "B") {
       const s = by[key] || {}, f = find(key, "sensor_drift"), fc = forecast[key];
@@ -246,13 +247,13 @@
       body = row("מצב", s.status === "CIP" ? "ניקוי CIP" : "פועל") + row("ספיקה מתוקנת מאז הניקוי", n(s.npf_change_pct, "%")) +
         row("הפרש לחצים", n(s.dp_change_pct, "%")) + row("שעות מאז הניקוי", n(s.hours_since_cip)) + row("דחיית מלחים", n(s.salt_rejection_pct, "%"));
       if (fc && fc.status === "ok") body += row("ניקוי צפוי", `${n(fc.cip_due)} <small>(${fc.window[0]} עד ${fc.window[1]}, ביטחון ${fc.confidence === "low" ? "נמוך" : fc.confidence})</small>`);
-      if (f) body += `<p class="tp-alarm">${f.title}</p><p>${f.evidence}</p>`;
+      if (f) body += `<p class="tp-alarm">${tx(f.title)}</p><p>${tx(f.evidence)}</p>`;
     } else if (key === "intake" || key === "pre") {
       const a = by.A || {}, f = find("*", "intake_event");
       title = key === "intake" ? "יניקת מי ים" : "טיפול מקדים";
       body = row("טמפרטורת ים", n(a.feed_temp_c, "°C")) + row("עכירות", n(a.turbidity_ntu, " NTU")) +
         `<p class="tp-note">טמפרטורת הים והגלים: נתונים אמיתיים מ-Open-Meteo.</p>`;
-      if (f) body += `<p class="tp-alarm">${f.title}</p><p>${f.evidence}</p>`;
+      if (f) body += `<p class="tp-alarm">${tx(f.title)}</p><p>${tx(f.evidence)}</p>`;
     } else if (key === "outfall") {
       title = "הזרמת תמלחת לים";
       const pmt = business && business.permit;

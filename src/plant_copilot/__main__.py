@@ -8,6 +8,11 @@
   python -m plant_copilot backtest  measure the CIP forecast against cleans that really happened
   python -m plant_copilot eval      run the 25-scenario eval (--repeat 3), write Go/No-Go
   python -m plant_copilot agent-eval  replay the decision engine over history, measure grounded agent writing
+  python -m plant_copilot retention --days N [--dry-run]
+                                    move model-call log records older than N days to backups/
+                                    (the signed audit log is never pruned)
+
+  web binds 127.0.0.1 unless PLANT_HOST is set (the container sets 0.0.0.0 behind Caddy)
 """
 
 from __future__ import annotations
@@ -37,8 +42,20 @@ def main(argv: list[str] | None = None) -> None:
     elif cmd == "web":
         import uvicorn
 
+        import os
+
         port = int(argv[1]) if len(argv) > 1 else 8600
-        uvicorn.run("plant_copilot.web:app", host="127.0.0.1", port=port, log_level="warning")
+        host = os.environ.get("PLANT_HOST", "127.0.0.1")
+        from . import auth
+
+        why = auth.exposed_with_demo_codes(host)
+        if why:
+            sys.exit(why)
+        uvicorn.run("plant_copilot.web:app", host=host, port=port, log_level="warning")
+    elif cmd == "retention":
+        from .retention import main as retention
+
+        sys.exit(retention(argv[1:]))
     elif cmd == "ask":
         from .agent import ask
 

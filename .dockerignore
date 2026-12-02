@@ -1,0 +1,37 @@
+# Allow-list: only what the image needs. Everything else stays out.
+*
+!pyproject.toml
+!src
+!web
+!evals
+!data
+
+# Secrets and runtime state. Excluded again explicitly, even inside an allowed folder.
+.env
+**/.env
+keys-setup.txt
+**/keys-setup.txt
+data/audit*
+data/*.db
+data/*.db-*
+data/*.lock
+data/session_secret
+data/audit_key
+data/ask_log.jsonl
+data/kill.json
+data/agent_feed.jsonl
+data/cmms_outbox.jsonl
+data/procurement_decisions.jsonl
+data/decisions_made.json
+data/ideas.json
+data/portfolio_stage.json
+data/current_db.txt
+data/sea_cache.json
+data/_reset
+data/docs/uploads
+backups/
+.venv
+.git
+**/__pycache__
+**/*.pyc
+evals/human_review.csv

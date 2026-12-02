@@ -19,6 +19,10 @@
     roadmap: "M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14m6-12v14",
     legal: "M12 3v18M5 7h14M5 7l-3 7h6zm14 0l-3 7h6zM8 21h8",
     kb: "M4 5c0-1.1 3.6-2 8-2s8 .9 8 2v14c0 1.1-3.6 2-8 2s-8-.9-8-2zm0 0c0 1.1 3.6 2 8 2s8-.9 8-2M4 12c0 1.1 3.6 2 8 2s8-.9 8-2",
+    decisions: "M12 3l9 9-9 9-9-9zM12 8v5m0 3h.01",
+    auto: "M4 6h6v4H4zM14 14h6v4h-6zM7 10v4h10M17 6h3M14 6h-1",
+    datasec: "M12 2l8 3v6c0 5-3.5 9.5-8 11-4.5-1.5-8-6-8-11V5zM9 12h6M9 9h6M9 15h4",
+    byod: "M12 15V3m0 0L8 7m4-4l4 4M4 14v5a2 2 0 002 2h12a2 2 0 002-2v-5",
     settings: "M12 8a4 4 0 110 8 4 4 0 010-8zm8 4l2-1-1-3-2 .2-1.5-1.5L17.7 4l-3-1-1 2h-3.4l-1-2-3 1 .2 2.7L5 8.2 3 8l-1 3 2 1v1l-2 1 1 3 2-.2 1.5 1.5-.2 2.7 3 1 1-2h3.4l1 2 3-1-.2-2.7 1.5-1.5 2 .2 1-3-2-1z",
   };
   const VIEWS = [
@@ -29,11 +33,15 @@
     ["proc", "רכש והשוואת הצעות ספקים", "השוואה, ניקוד משוקלל, חסימה של פער קריטי, ואישור אנושי"],
     ["maint", "ניטור ואחזקה חכמה", "אותות הציוד מול קו בסיס. זיהוי חריגה, לא חיזוי תקלה"],
     ["ops", "תפעול והתייעלות אנרגטית", "החלטות תפעול, ייצור מול אנרגיה, ופוטנציאל התייעלות מחושב"],
+    ["byod", "הנתונים שלך", "קובץ CSV מה-Historian של המתקן שלך, מנותח באותו קוד שמנתח את המתקן המדומה"],
     ["roi", "ערך עסקי והחזר השקעה", "שלושה תרחישים, עם הנחות גלויות. קיבולת אינה חיסכון בקופה"],
     ["legal", "משפטי ורגולציה", "תצוגה מקדימה: חוזה מול מדיניות, עם מקור לכל סעיף. לא ייעוץ משפטי"],
     ["portfolio", "ניהול חדשנות ויוזמות AI", "איזה מקרה שימוש מקבל עדיפות, ולמה, לפי נוסחה גלויה"],
+    ["decisions", "מרכז קבלת החלטות", "כל החלטה שמחכה לאדם, עם תמיכה בכל שלב: שאלה, אפשרויות, מספרים, סיכונים והמלצה"],
+    ["auto", "אוטומציות וזרימות", "מפת התהליך, צווארי בקבוק והצעת אוטומציה, ומה רץ לבד"],
     ["approvals", "מרכז אישורים ובקרה", "כל מה שסוכן או אדם מציעים, עם ראיות. אדם מחליט, והכול ביומן"],
     ["gov", "ממשל בינה מלאכותית ואבטחת מידע", "הרשאות, יומן ביקורת, עלויות ובקרות שנאכפות בשרת"],
+    ["datasec", "אבטחת מידע ומאגרי מידע", "מאגרי המידע של החברה, הרשאות, סיווג ובקרות שנבדקות עכשיו"],
     ["kb", "מאגר הידע הארגוני", "מסמכים, גרסאות, סיווג וקשרים לציוד ולסוכנים"],
     ["roadmap", "תוכנית העבודה ל-90 הימים הראשונים", "הצעה, בכפוף ללמידה בארגון"],
     ["settings", "הגדרות מערכת", "תצוגה, שפה ומצב ההדגמה"],
@@ -75,7 +83,7 @@
     const [x, st, b] = await Promise.all([P().api("/api/exec"), P().api("/api/status"), P().api("/api/business")]);
     const e = P().esc, n = P().num;
     $("execKpis").innerHTML = x.kpis.map(k => `<a class="kpi kx" href="#/${k.view}"><span class="ki">${svg(KICON[k.key] || KICON.value)}</span>
-      <div class="kl">${e(k.label)}</div><div class="kv">${n(fmt(k.value, k.unit))}</div><div class="kn">${e(k.note)}</div></a>`).join("");
+      <div class="kl">${e(k.label)}${k.key === "value" ? ' <span class="by-est">הערכה</span>' : ""}</div><div class="kv">${n(fmt(k.value, k.unit))}</div><div class="kn">${e(k.note)}</div></a>`).join("");
     // value by department: donut with the total in the middle
     const dl = Object.keys(x.depts).filter(k => x.depts[k]).sort((a2, c2) => x.depts[c2] - x.depts[a2]);
     const tot = dl.reduce((s2, k) => s2 + x.depts[k], 0);
@@ -186,7 +194,13 @@
         const r = await P().api("/api/workorders", { method: "POST", headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ train: d.train, kind: "pump_inspection", priority: "high", title: `בדיקת משאבה ${d.tag}`,
             details: `${f.evidence}. רעידות ${d.now.vib?.value} mm/s, מיסבים ${d.now.bearing?.value}°C.` }) });
-        $("pumpWoNote").textContent = r.note; P().toast(r.duplicate ? "כבר יש הזמנה פתוחה" : "נפתחה טיוטה", r.note, r.duplicate ? "amber" : "green");
+        $("pumpWoNote").textContent = r.note; ntfLoad().catch(() => {});
+        outcome(r.duplicate ? "כבר יש הזמנה פתוחה לנושא הזה" : "נפתחה טיוטת הזמנה. זה מה שקרה", [
+          { l: `${r.duplicate ? "קיימת" : "נוצרה"} הזמנה #${r.id}`, note: `בדיקת משאבה ${d.tag} · קו ${d.train}`, state: "done" },
+          { l: "הסוכן המבקר בודק אותה", note: "מספרים מול הכלים, כפילות, התנגשות עם ניקוי, הפרדת תפקידים", state: "done" },
+          { l: "ממתינה למהנדס שלא הציע", note: "במרכז האישורים, עם הראיות והבדיקות", state: "now" },
+          { l: "אחרי אישור: נשלחת למערכת האחזקה", note: "במצב הדגמה: לקובץ מקומי. שום פקודה לא נשלחת לציוד", state: "next" }],
+          `<h4>הראיה</h4><p>${P().esc(f.evidence)}</p>`, [{ href: "#/approvals", focus: "wo-" + r.id, label: "פתח את ההזמנה במרכז האישורים" }]);
         $("pumpWo").textContent = "ממתינה לאישור מהנדס";
       } catch (err) { $("pumpWoNote").textContent = err.message; e.target.disabled = false; }
     }
@@ -436,7 +450,13 @@
       e.target.disabled = true;
       try { const r = await P().api("/api/procurement/request", { method: "POST", headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ rfq: procData.rfq, weights: weights() }) });
-        P().toast(r.duplicate ? "כבר ממתינה בקשה" : "נשלחה לאישור", r.note, r.duplicate ? "amber" : "green");
+        ntfLoad().catch(() => {});
+        outcome(r.duplicate ? "כבר ממתינה בקשה ל-RFQ הזה" : "ההמלצה נשלחה לאישור. זה מה שקרה", [
+          { l: `${r.duplicate ? "קיימת" : "נוצרה"} בקשה ${r.id}`, note: "המלצת ספק, עם הציון והפערים של כל הצעה", state: "done" },
+          { l: "נכנסה למרכז האישורים", note: "ההמלצה היא קוד מול כללים כתובים", state: "done" },
+          { l: "ממתינה למהנדס שלא הציע", note: "", state: "now" },
+          { l: "אחרי אישור: עוברת לצוות הרכש", note: "בלי הזמנה ובלי פנייה לספק", state: "next" }],
+          "", [{ href: "#/approvals", focus: r.id, label: "פתח את הבקשה במרכז האישורים" }]);
         document.querySelectorAll("#procSteps li").forEach((li, i) => li.className = i < 3 ? "done" : "on");
       } catch (err) { P().toast("לא נשלחה", err.message, "amber"); e.target.disabled = false; }
     }
@@ -446,6 +466,7 @@
   let apKind = "";
   loaders.approvals = async () => {
     const q = await P().api("/api/approvals"), e = P().esc, n = P().num, eng = P().me.role === "engineer";
+    if (apFocus) apKind = "";  // the request we came to see must not be hidden by a filter
     const done = q.counts.approved + q.counts.rejected;
     const tile = (ic, l, v, note, tone = "") => `<div class="kpi kx ${tone}"><span class="ki">${svg(ic)}</span><div class="kl">${l}</div><div class="kv">${n(String(v))}</div><div class="kn">${note}</div></div>`;
     $("apKpis").innerHTML = tile(KICON.pending, "ממתינות להחלטה", q.counts.pending, "הזמנות עבודה, המלצות ספק ועדכוני מסמכים", q.counts.pending ? "warn" : "")
@@ -459,7 +480,7 @@
       return `<ol class="ap-steps">${S.map(([l, s]) => `<li class="${s === 1 ? "done" : s === 2 ? "now" : ""}">${l}</li>`).join("")}</ol>`; };
     $("apList").innerHTML = q.pending.filter(it => !apKind || it.kind_he === apKind).map(it => { const ev = it.evidence.filter(x => x !== it.request);
       return `<article class="card ap" data-item="${e(it.id)}">
-      <div class="ap-h"><span class="chip kind">${e(it.kind_he)}</span><b>${e(it.title)}</b><span class="chip ${riskTone(it.risk)}">סיכון ${e(it.risk)}</span><span class="chip">${e(it.status_he)}</span></div>
+      <div class="ap-h"><span class="chip kind">${e(it.kind_he)}</span><b>${e(it.title)}</b><span class="chip ${riskTone(it.risk)}">סיכון ${e(it.risk)}</span><span class="chip">${e(it.status_he)}</span>${it.escalated ? `<span class="chip warn" title="אוטומציית ההסלמה, לפי שעון המתקן">הוסלמה לממונה · מחכה יותר מ-4 שעות</span>` : it.watched_since ? '<span class="chip" title="אוטומציית ההסלמה עוקבת אחרי הבקשה">במעקב הסלמה</span>' : ""}</div>
       <div class="ap-meta small muted">מקור: ${e(it.origin)} · הוצע על ידי ${e(it.proposed_by)} · ${e((it.created || "").replace("T", " "))} · מחליט: מהנדס שלא הציע</div>
       ${steps(it)}
       <div class="ap-grid"><div><h4>בקשה</h4><p>${e(it.request)}</p><h4>פעולה מוצעת</h4><p>${e(it.action)}</p><h4>רשומות מושפעות</h4><p>${it.affected.map(x => `<span class="chip">${e(x)}</span>`).join(" ")}</p></div>
@@ -473,6 +494,12 @@
       q.history.map((it, hi) => `<tr class="row-click" data-aph="${hi}" tabindex="0"><td>${e((it.decided_at || it.created || "").replace("T", " "))}</td><td>${e(it.kind_he)}</td><td>${e(it.title)}</td><td>${e(it.status_he)}</td><td>${e(it.reviewer || "")}</td></tr>`).join("")
       + `</tbody></table>`;
     apHistData = q.history;
+    if (apFocus) {  // came here from "what just happened": show that request, and make it obvious which one
+      const id = apFocus; apFocus = null;
+      const card = document.querySelector(`.ap[data-item="${CSS.escape(id)}"]`);
+      if (card) { card.classList.add("ap-flash"); card.scrollIntoView({ block: "center", behavior: "smooth" }); }
+      else { const hi = q.history.find(x => x.id === id); if (hi) openHist(hi); }
+    }
   };
   let apHistData = [];
   function openHist(it) {
@@ -496,8 +523,9 @@
         if (!note) { P().toast("אין הערה", "כתוב הערה בשדה", "amber"); b.disabled = false; return; }
         await P().api(`/api/approvals/${item}/comment`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: note }) });
       } else {
-        await P().api(`/api/approvals/${item}/decide`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ verdict: v, note }) });
-        P().toast({ approve: "אושרה", reject: "נדחתה", return: "הוחזרה לבדיקה" }[v], "נרשם ביומן הביקורת", v === "approve" ? "green" : "amber");
+        const r = await P().api(`/api/approvals/${item}/decide`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ verdict: v, note }) });
+        if (v === "approve") approved(item, r).catch(() => {});
+        else P().toast({ reject: "נדחתה", return: "הוחזרה לבדיקה" }[v], "נרשם ביומן הביקורת", "amber");
       }
       loaders.approvals(); P().refresh.ops().catch(() => {}); P().refresh.agents().catch(() => {});
     } catch (err) { P().toast("לא בוצע", err.message, "amber"); b.disabled = false; }
@@ -506,6 +534,47 @@
   // ---------- shared modal ----------
   function modal(title, html) { $("mdlT").textContent = title; $("mdlB").innerHTML = html; $("mdl").hidden = false; $("mdlX").focus(); }
   function closeModal() { $("mdl").hidden = true; }
+  // What just happened: every action that only used to leave a toast now shows its consequence, step by
+  // step, with the thing it created and a way to open it. steps: [{l, note, state: done | now | next}]
+  let apFocus = null;
+  function outcome(title, steps, body, links) {
+    const e = P().esc;
+    modal(title, `<ol class="oc-steps">${steps.map((s2, i) => `<li class="${s2.state}" style="animation-delay:${i * 0.32}s"><span class="oc-dot" aria-hidden="true"></span>
+        <div><b>${e(s2.l)}</b>${s2.note ? `<span class="small muted">${e(s2.note)}</span>` : ""}</div></li>`).join("")}</ol>${body || ""}
+      <div class="oc-acts">${(links || []).map(l => `<a class="oc-btn" href="${e(l.href)}" data-oc-go="${e(l.focus || "")}">${e(l.label)}</a>`).join("")}
+        <button type="button" class="ghost" data-oc-close>סגור</button></div>`);
+  }
+  document.addEventListener("click", ev => {
+    if (ev.target.closest("[data-oc-close]")) { closeModal(); return; }
+    const go = ev.target.closest("[data-oc-go]"); if (!go) return;
+    apFocus = go.dataset.ocGo || null; closeModal();
+    if (go.getAttribute("href") === location.hash && loaders[current]) loaders[current]();  // already on that screen
+  });
+  const evList = (r, e) => `${r.request ? `<h4>הבקשה</h4><p>${e(r.request)}</p>` : ""}${(r.evidence || []).length ? `<h4>ראיות שצורפו</h4><ul>${r.evidence.map(x => `<li>${e(x)}</li>`).join("")}</ul>` : ""}`;
+  // after an approval: what the approval set in motion, by the kind of request
+  async function approved(item, r) {
+    const e = P().esc, me = P().me.name;
+    const base = [{ l: `אושרה על ידי ${me}`, note: "מהנדס שלא הציע את הבקשה", state: "done" }, { l: "נרשמה ביומן הביקורת החתום", note: "מי, מתי ומה הוחלט", state: "done" }];
+    if (r.kind === "automation") {
+      const a = await P().api("/api/automations").catch(() => null), p = a && a.pilots.find(x => x.item === item);
+      outcome("האוטומציה אושרה ופועלת כפיילוט", base.concat(p && p.runs
+        ? [{ l: `הפיילוט פעיל: ${p.name}`, note: p.does, state: "now" },
+           { l: `מעכשיו: בקשה שמחכה יותר מ-${p.after_hours} שעות מתקן מסומנת ועולה לממונה`, note: "כדי לראות את זה קורה: שלח בקשה כלשהי לאישור ולחץ על +24 שעות", state: "next" }]
+        : [{ l: `הפיילוט נפתח: ${p ? p.name : r.title}`, note: p ? p.does : "", state: "now" },
+           { l: "מדידה של שבועיים, לפני ואחרי", note: "היכולת עצמה כבר קיימת ב-Hub. הפיילוט בודק אותה על התהליך הזה", state: "next" }]),
+        "", [{ href: "#/auto", label: "פתח את מסך האוטומציות" }]);
+    } else if (String(item).startsWith("wo-")) {
+      outcome("ההזמנה אושרה ונשלחה", base.concat([
+        { l: "נשלחה למערכת האחזקה", note: `במצב הדגמה: נכתבה לקובץ מקומי${r.airtable_id ? " · מזהה " + r.airtable_id : ""}. בארגון: SAP PM או מערכת האחזקה שלכם`, state: "done" },
+        { l: "הביצוע בשטח", note: "מכאן זה אצל צוות האחזקה. ה-Hub לא שולח פקודה לציוד", state: "next" }]),
+        "", [{ href: "#/agents", label: "פתח את צינור ההזמנות" }]);
+    } else if (r.kind === "procurement") {
+      outcome("המלצת הספק אושרה", base.concat([
+        { l: "ההמלצה הועברה לצוות הרכש", note: "נרשמה בקובץ ההחלטות. לא נשלחה הזמנה ולא נוצר קשר עם ספק", state: "done" },
+        { l: "הזמנה בפועל", note: "נשארת אצל הרכש, בתהליך הרגיל שלו", state: "next" }]),
+        "", [{ href: "#/proc", label: "פתח את השוואת ההצעות" }]);
+    } else outcome("הבקשה אושרה", base, "", [{ href: "#/approvals", label: "פתח את היסטוריית ההחלטות" }]);
+  }
   document.addEventListener("click", ev => { if (ev.target.id === "mdl" || ev.target.closest("#mdlX")) closeModal(); });
   document.addEventListener("keydown", ev => { if (ev.key === "Escape" && !$("mdl").hidden) closeModal(); });
 
@@ -859,7 +928,8 @@
     if (!first) EN.forEach(([k]) => { const v = $("en_" + k).value; if (v !== "") q.set(k, v); });
     let r; try { r = await P().api("/api/energy?" + q); } catch (e) { $("enOut").innerHTML = `<p class="bad">${P().esc(e.message)}</p>`; return; }
     if (first) $("enIn").innerHTML = EN.map(([k, l, st]) => `<label class="ri"><span>${l}</span><input type="number" id="en_${k}" value="${r.inputs[k]}" min="0" step="${st}"></label>`).join("")
-      + `<button type="button" class="ghost" id="enReset">חזרה לנתוני המתקן</button>`;
+      + `<button type="button" class="ghost" id="enReset">חזרה לנתוני המתקן</button><div id="enTariff" class="en-tar"></div>`;
+    if (first) enTariff();
     const n = P().num, ils = P().ils;
     const box = (v, l, n2, tone = "") => `<div class="kpi ${tone}"><div class="kv">${v}</div><div class="kl">${l}</div><div class="kn">${n2}</div></div>`;
     $("enOut").innerHTML = box(n(r.m3_year.toLocaleString("he-IL")), "קוב בשנה", "ספיקה × שעות × 365") + box(n(r.kwh_year.toLocaleString("he-IL")), "קוט\"ש בשנה", "קוב × אנרגיה סגולית")
@@ -868,9 +938,454 @@
       + box(n(ils(r.per_1pct_ils_year)), "שווי של 1% שיפור", "באנרגיה הסגולית, בשנה");
     $("enNote").textContent = r.note;
   }
+  // the official tariff (a public table) next to the example one: one click puts it in the price field
+  async function enTariff() {
+    let t2; try { t2 = await P().api("/api/tariff"); } catch (e) { return; }
+    if (!t2.available || !$("enTariff")) return;
+    const e = P().esc, n = P().num;
+    $("enTariff").innerHTML = `<b class="small">תעריף רשמי (תעו"ז), ממוצע לעומס קבוע</b>
+      <div class="en-tar-b">${t2.levels.map(l => `<button type="button" class="ghost" data-en-tar="${l.flat_ils_kwh}">${e(l.level_he)} · ${n("₪" + l.flat_ils_kwh.toFixed(3))}</button>
+        <button type="button" class="ghost" data-en-tar="${l.off_peak_only_ils_kwh}" title="אם המתקן לא צורך בשעות הפסגה">${e(l.level_he)} בלי פסגה · ${n("₪" + l.off_peak_only_ils_kwh.toFixed(3))}</button>`).join("")}</div>
+      <p class="small muted">${e(t2.source)}, עדכון ${e(t2.updated)}. ${e(t2.method)} לא כולל: ${t2.not_included.map(e).join("; ")}. <a href="${e(t2.url)}" target="_blank" rel="noopener">המקור</a></p>`;
+  }
+  document.addEventListener("click", ev => { const b2 = ev.target.closest("[data-en-tar]"); if (!b2) return;
+    $("en_price_ils_kwh").value = (+b2.dataset.enTar).toFixed(3); document.querySelectorAll("[data-en-tar]").forEach(x => x.classList.toggle("on", x === b2)); energyCalc(false); });
   document.addEventListener("input", ev => { if (ev.target.id && ev.target.id.startsWith("en_")) { clearTimeout(enTimer); enTimer = setTimeout(() => energyCalc(false), 250); } });
   document.addEventListener("click", ev => { if (ev.target.id === "enReset") energyCalc(true); });
-  loaders.ops = async () => { if (!$("enIn").children.length) await energyCalc(true); };
+  async function sectorCard() {
+    let s2; try { s2 = await P().api("/api/sector"); } catch (e) { return; }
+    if (!s2.available) return;
+    const e = P().esc, n = P().num;
+    $("scCard").hidden = false;
+    $("scFacts").innerHTML = s2.facts.map(f => `<div class="sc-f"><b>${/[֐-׿]/.test(f.value) ? e(f.value) : n(e(f.value))}</b><div><span class="sc-l">${e(f.label)}</span><span class="small muted">${e(f.detail)}</span>
+      <a class="small" href="${e(f.url)}" target="_blank" rel="noopener">${e(f.source)}</a></div></div>`).join("");
+    $("scNote").textContent = `${s2.why} ${s2.note}`;
+  }
+  loaders.ops = async () => { if (!$("enIn").children.length) { await energyCalc(true); sectorCard(); } };
+
+  // ---------- decision center: every decision that waits for a person, six steps of support ----------
+  let dcData = null, dcSel = null, dcStep = 0, dcPick = null;
+  function dcRender() {
+    const e = P().esc, it = dcData.items.find(x => x.id === dcSel);
+    document.querySelectorAll("#dcList li").forEach(li => li.classList.toggle("on", li.dataset.dc === dcSel));
+    if (!it) { $("dcTitle").textContent = "אין החלטות פתוחות"; $("dcBody").innerHTML = '<p class="muted">כל מה שמחכה לאדם יופיע כאן.</p>'; $("dcSteps").innerHTML = ""; return; }
+    $("dcTitle").textContent = it.title; $("dcKind").textContent = it.kind_he;
+    $("dcSteps").innerHTML = dcData.steps.map((s2, i) => `<li class="${i < dcStep ? "done" : i === dcStep ? "now" : ""}" data-dcs="${i}"><b>${i + 1}</b><span>${s2}</span></li>`).join("");
+    const pick = dcPick ?? it.recommend;
+    let body = "";
+    if (dcStep === 0) body = `<h3>${e(it.question)}</h3><p>${e(it.why)}</p>${it.urgency ? `<span class="chip ${it.urgency === "high" ? "warn" : it.urgency === "medium" ? "mid" : ""}">דחיפות ${{ high: "גבוהה", medium: "בינונית", low: "נמוכה" }[it.urgency] || ""}</span>` : ""}`;
+    if (dcStep === 1) body = `<p class="small muted">בחר אפשרות כדי לראות אותה לאורך השלבים. המומלצת מסומנת.</p><div class="dc-opts">${it.options.map((o, i) =>
+      `<button type="button" class="dc-opt ${i === pick ? "on" : ""}" data-dco="${i}"><b>${e(o.label)}</b>${o.rec ? '<span class="tag-rec">מומלצת</span>' : ""}</button>`).join("")}</div>`;
+    if (dcStep === 2) body = `<table class="qt dc-tbl"><thead><tr><th>אפשרות</th><th>מה זה אומר במספרים</th></tr></thead><tbody>${it.options.map((o, i) =>
+      `<tr class="${i === pick ? "on" : ""}"><td><b>${e(o.label)}</b></td><td>${o.nums.map(n2 => `<div>${e(n2)}</div>`).join("") || "-"}</td></tr>`).join("")}</tbody></table>
+      <p class="small muted">${e(it.note || "המספרים מחושבים בשרת מכלי הניתוח, לא מהדפדפן.")}</p>`;
+    if (dcStep === 3) body = `<ul class="dc-risks">${it.options.map((o, i) => `<li class="${i === pick ? "on" : ""}"><b>${e(o.label)}</b>${(o.risks.length ? o.risks : ["לא תועד סיכון מיוחד"]).map(r => `<span>${e(r)}</span>`).join("")}</li>`).join("")}</ul>
+      ${(it.checks || []).length ? `<h4>בדיקות הסוכן המבקר</h4><ul class="checks">${it.checks.map(c => `<li class="${c.ok ? "" : "no"}">${e(c.name)}</li>`).join("")}</ul>` : ""}`;
+    if (dcStep === 4) { const r = it.options[it.recommend];
+      body = `<div class="dc-rec"><span class="tag-rec">המלצה</span><h3>${e(r.label)}</h3>${r.nums.map(n2 => `<p>${e(n2)}</p>`).join("")}</div>
+      ${it.confidence ? `<p>רמת ביטחון: <b>${e(it.confidence)}</b></p>` : ""}
+      <h4>על מה ההמלצה נשענת</h4><ul class="small">${(it.sources || []).slice(0, 5).map(x => `<li>${e(x)}</li>`).join("")}</ul>
+      <p class="small muted">ההמלצה היא קוד שמשווה את האפשרויות לפי כללים כתובים. היא לא מחליטה.</p>`; }
+    if (dcStep === 5) { const eng = P().me.role === "engineer", op = P().me.role !== "viewer";
+      body = it.act === "choose"
+        ? `<p>האפשרות שבחרת: <b>${e(it.options[pick].label)}</b>${pick === it.recommend ? " (המומלצת)" : " (לא המומלצת: זה בסדר, ההחלטה שלך)"}</p>
+           ${op ? `<button type="button" id="dcDo">אני מחליט על האפשרות הזו</button>` : '<p class="small muted">החלטה: מפעיל או מהנדס</p>'}
+           <p class="small muted">תיקון או ניקוי הופכים להצעת הזמנה שהמבקר בודק ומהנדס מאשר. הכול נרשם ביומן החתום.</p>`
+        : it.proposed_by && it.proposed_by.includes(P().me.name)
+        ? `<div class="nf"><b>אתה הצעת את הבקשה הזו.</b><p class="small">הפרדת תפקידים: מהנדס אחר מאשר או דוחה. אפשר להוסיף הערה במרכז האישורים.</p></div>`
+        : `<textarea id="dcNote" rows="2" maxlength="300" placeholder="הערה (רשות)"></textarea>
+           ${eng ? `<div class="dc-acts"><button type="button" data-dca="approve">אישור</button><button type="button" class="ghost" data-dca="return">החזרה לבדיקה</button><button type="button" class="ghost bad-b" data-dca="reject">דחייה</button></div>` : '<p class="small muted">אישור: מהנדס בלבד</p>'}
+           <p class="small muted">${e(it.note)}</p>`; }
+    $("dcBody").innerHTML = body;
+    $("dcPos").textContent = `שלב ${dcStep + 1} מתוך ${dcData.steps.length}`;
+    $("dcPrev").disabled = dcStep === 0; $("dcNext").disabled = dcStep === dcData.steps.length - 1;
+  }
+  loaders.decisions = async () => {
+    dcData = await P().api("/api/decision-center");
+    const e = P().esc, it = dcData.items, n = P().num;
+    const tile = (ic, l, v, note) => `<div class="kpi kx"><span class="ki">${svg(ic)}</span><div class="kl">${l}</div><div class="kv">${n(String(v))}</div><div class="kn">${note}</div></div>`;
+    $("dcKpis").innerHTML = tile(ICON.decisions, "מחכות להחלטה", it.length, "תפעול, אחזקה, רכש ואוטומציות")
+      + tile(KICON.pending, "דחופות", it.filter(x => x.urgency === "high").length, "דחיפות גבוהה")
+      + tile(ICON.ops, "החלטות תפעול", it.filter(x => x.source === "ops").length, "עם אפשרויות ומספרים")
+      + tile(ICON.approvals, "בקשות לאישור", it.filter(x => x.source === "approvals").length, "מסוכנים ומאנשים");
+    $("dcList").innerHTML = it.map(x => `<li data-dc="${e(x.id)}" tabindex="0"><span class="dc-dot u-${e(x.urgency || "low")}"></span><div><b>${e(x.title)}</b><span class="small muted">${e(x.kind_he)}</span></div></li>`).join("")
+      || '<li class="muted small">אין החלטות פתוחות.</li>';
+    if (!it.find(x => x.id === dcSel)) { dcSel = it[0] ? it[0].id : null; dcStep = 0; dcPick = null; }
+    $("dcDone").innerHTML = (dcData.decided || []).map(d2 => `<li><span class="ok">✓</span><div><b>${e(d2.title)}</b><span class="small muted">${e(d2.option || "")}${d2.recommended === false ? " (לא המומלצת)" : ""} · ${e(d2.by || "")} · ${e((d2.at || "").replace("T", " "))}</span></div></li>`).join("")
+      || '<li class="muted small">עוד לא התקבלו החלטות.</li>';
+    dcRender();
+  };
+  document.addEventListener("click", async ev => {
+    const li = ev.target.closest("#dcList li[data-dc]"); if (li) { dcSel = li.dataset.dc; dcStep = 0; dcPick = null; dcRender(); return; }
+    const st = ev.target.closest("[data-dcs]"); if (st) { dcStep = +st.dataset.dcs; dcRender(); return; }
+    const op = ev.target.closest("[data-dco]"); if (op) { dcPick = +op.dataset.dco; dcRender(); return; }
+    if (ev.target.id === "dcPrev") { dcStep = Math.max(0, dcStep - 1); dcRender(); return; }
+    if (ev.target.id === "dcNext") { dcStep = Math.min(dcData.steps.length - 1, dcStep + 1); dcRender(); return; }
+    const it = dcData && dcData.items.find(x => x.id === dcSel);
+    if (ev.target.id === "dcDo" && it) {
+      ev.target.disabled = true;
+      try { const r = await P().api("/api/decisions/choose", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ decision: it.id, option: dcPick ?? it.recommend }) });
+        dcSel = null; await loaders.decisions(); ntfLoad().catch(() => {});
+        const made = r.order && !r.order.duplicate;
+        outcome("ההחלטה נרשמה. זה מה שקרה", [
+          { l: `נבחר: ${r.chosen || ""}`, note: `על ידי ${P().me.name}, נרשם ביומן החתום`, state: "done" }].concat(r.order
+          ? [{ l: `${made ? "נפתחה" : "כבר קיימת"} הזמנת עבודה #${r.order.id}`, note: "הבחירה הפכה להצעת הזמנה", state: "done" },
+             { l: "הסוכן המבקר בודק אותה", note: "", state: "done" },
+             { l: "ממתינה למהנדס שלא הציע", note: "במרכז האישורים", state: "now" }]
+          : [{ l: "אין פעולה לביצוע", note: r.note || "הבחירה לא דורשת הזמנה", state: "now" }]),
+          "", r.order ? [{ href: "#/approvals", focus: "wo-" + r.order.id, label: "פתח את ההזמנה במרכז האישורים" }] : []);
+      } catch (err) { P().toast("לא נרשם", err.message, "amber"); ev.target.disabled = false; }
+      return;
+    }
+    const ac = ev.target.closest("[data-dca]");
+    if (ac && it) {
+      ac.disabled = true;
+      try { const r = await P().api(`/api/approvals/${it.id}/decide`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ verdict: ac.dataset.dca, note: ($("dcNote") || {}).value || "" }) });
+        if (ac.dataset.dca === "approve") approved(it.id, r).catch(() => {});
+        else P().toast({ reject: "נדחתה", return: "הוחזרה לבדיקה" }[ac.dataset.dca], "נרשם ביומן החתום", "amber");
+        dcSel = null; await loaders.decisions();
+      } catch (err) { P().toast("לא בוצע", err.message, "amber"); ac.disabled = false; }
+    }
+  });
+
+  // ---------- automations and flows: the process map, its bottleneck, and a proposal that goes to a person ----------
+  function agentsFlowSvg() {
+    const box = (x, y, w2, t1, t2, c) => `<rect x="${x}" y="${y}" width="${w2}" height="52" rx="10" style="fill:var(--panel2);stroke:${c || "var(--line)"};stroke-width:${c ? 2 : 1}"/>
+      <text x="${x + w2 / 2}" y="${y + 22}" text-anchor="middle" style="fill:var(--ink);font-size:12.5px;font-weight:600">${t1}</text>
+      <text x="${x + w2 / 2}" y="${y + 40}" text-anchor="middle" style="fill:var(--muted);font-size:10.5px">${t2}</text>`;
+    const ar = (x1, y1, x2, y2) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" style="stroke:var(--cyan);stroke-width:1.6" marker-end="url(#af)"/>`;
+    return `<svg viewBox="0 0 660 250" role="img" aria-label="שעון המתקן מפעיל את סוכן התדריך ב-06:00 ואת סוכן ההזמנות כל 6 שעות, המבקר בודק כל הזמנה חדשה, ואדם מאשר לפני מערכת האחזקה">
+      <defs><marker id="af" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--cyan)"/></marker></defs>
+      ${box(520, 20, 130, "שעון המתקן", "שעה אחרי שעה", "var(--cyan)")}
+      ${box(350, 0, 140, "סוכן תדריך משמרת", "כל יום ב-06:00")}${box(350, 70, 140, "סוכן הזמנות עבודה", "כל 6 שעות")}
+      ${ar(518, 40, 492, 26)}${ar(518, 52, 492, 96)}
+      ${box(180, 0, 140, "תדריך לראש המשמרת", "קריאה בלבד")}${ar(348, 26, 322, 26)}
+      ${box(180, 70, 140, "טיוטת הזמנה", "רק אם החריגה נמשכת")}${ar(348, 96, 322, 96)}
+      ${box(180, 150, 140, "סוכן מבקר", "6 בדיקות, קוד בלבד", "var(--green)")}${ar(250, 124, 250, 148)}
+      ${box(10, 150, 140, "מהנדס מחליט", "לא מי שהציע", "var(--cyan)")}${ar(178, 176, 152, 176)}
+      ${box(10, 70, 140, "מערכת האחזקה", "רק אחרי אישור")}${ar(80, 148, 80, 124)}
+      <rect x="350" y="160" width="300" height="70" rx="10" style="fill:var(--cyan-soft)"/>
+      <text x="500" y="186" text-anchor="middle" style="fill:var(--cyan);font-size:12px">כל צעד נרשם ביומן החתום</text>
+      <text x="500" y="208" text-anchor="middle" style="fill:var(--muted);font-size:11px">"+24 שעות" מריץ יממה, ורואים את זה קורה</text></svg>`;
+  }
+  loaders.auto = async () => {
+    const a = await P().api("/api/automations"), e = P().esc, n = P().num, pr = a.process, b = pr.bottleneck;
+    const tile = (ic, l, v, note) => `<div class="kpi kx"><span class="ki">${svg(ic)}</span><div class="kl">${l}</div><div class="kv">${n(String(v))}</div><div class="kn">${note}</div></div>`;
+    // the button knows what already happened to this step's proposal
+    const propBtn = (s2, cls) => { const p = s2.proposal;
+      if (!s2.fix) return "";
+      if (p && (p.status === "PENDING" || p.status === "RETURNED")) return `<a class="au-state wait" href="#/approvals" data-oc-go="${e(p.item)}">ממתינה לאישור · פתח את הבקשה</a>`;
+      if (p && p.status === "APPROVED") return `<span class="au-state on">פיילוט פעיל ✓</span>`;
+      return `<button type="button" class="${cls}" data-propose="${s2.n}">${p && p.status === "REJECTED" ? "הצע שוב" : "הצע אוטומציה"}</button>`; };
+    $("auKpis").innerHTML = tile(KICON.hours, "זמן מחזור התהליך", pr.total_min + " דק'", "עבודה והמתנה, לפי מפת התהליך")
+      + tile(ICON.auto, "צוואר הבקבוק", b ? b.share_pct + "%" : "-", b ? e(b.name) : "")
+      + tile(ICON.agents, "אוטומציות פעילות", a.catalog.length, "סוכנים, זרימות והגנות")
+      + tile(ICON.approvals, "תור האישורים", a.queue.open, a.queue.oldest_open_min != null ? `הוותיקה ממתינה ${Math.round(a.queue.oldest_open_min)} דק'` : "אין בקשה פתוחה");
+    $("auAlert").innerHTML = b ? `<div class="au-al"><span class="au-al-i">${svg("M12 9v4m0 4h.01M10.3 3.9L2 18h20L13.7 3.9a2 2 0 00-3.4 0z")}</span>
+      <div><b>זוהה צוואר בקבוק: שלב ${b.n}, ${e(b.name)}</b><p>${b.exec_min} דקות עבודה ו-${b.wait_min} דקות המתנה, ${b.share_pct}% מזמן המחזור.${b.friction ? " " + e(b.friction.desc) + "." : ""}</p>
+      ${b.fix ? `<p class="small">הצעה: <b>${e(b.fix.name)}</b> (${e(b.fix.level)}). ${e(b.fix.does)}.</p>` : ""}</div>
+      ${propBtn(b, "au-btn")}</div>` : "";
+    $("auPilots").hidden = !a.pilots.length;
+    $("auPilotsBody").innerHTML = a.pilots.map(p => `<div class="au-pilot ${p.runs ? "au-runs" : ""}"><div class="au-pilot-h"><span class="au-live" aria-hidden="true"></span><b>${e(p.name)}</b>
+        <span class="chip">שלב ${p.step}: ${e(p.step_name)}</span><span class="chip">${e(p.level)}</span><span class="small muted">אושר על ידי ${e(p.approved_by || "")} · ${e((p.approved_at || "").replace("T", " "))}</span></div>
+      <p>${e(p.does)}.</p><p class="small muted">${e(p.human)}.</p>
+      ${p.runs ? `<div class="au-pstats"><div><b>${n(p.watching)}</b><span>בקשות במעקב עכשיו</span></div><div><b>${n(p.escalated_open)}</b><span>מוסלמות ועדיין פתוחות</span></div><div><b>${n(p.escalated_total)}</b><span>הסלמות מאז שהופעל</span></div><div><b>${n(p.after_hours + " שעות")}</b><span>סף ההסלמה, בשעון המתקן</span></div></div>
+        ${p.log.length ? `<ul class="au-plog">${p.log.map(x => `<li><b>${e(x.title)}</b><span class="small muted">חיכתה מ-${e(x.since.replace("T", " "))} · הוסלמה ב-${e(x.at.replace("T", " "))}</span></li>`).join("")}</ul>`
+          : `<p class="small muted">עוד לא הייתה הסלמה. האוטומציה בודקת את התור בכל שעה של שעון המתקן: שלח בקשה כלשהי לאישור ולחץ על +24 שעות, והיא תסומן כאן ובמרכז האישורים.</p>`}`
+        : `<p class="small muted">היכולת כבר קיימת ב-Hub (<a href="#/${e(p.screen)}">פתח את המסך</a>). הפיילוט הוא מדידה של שבועיים על התהליך הזה, לפני ואחרי. ה-Hub לא מפעיל כאן תהליך חדש.</p>`}</div>`).join("");
+    $("auTrigger").textContent = "טריגר: " + pr.trigger;
+    const mx = Math.max(...pr.steps.map(s2 => s2.total_min)) || 1;
+    $("auFlow").innerHTML = pr.steps.map((s2, i) => `${i ? '<span class="au-arr" aria-hidden="true"></span>' : ""}<div class="au-step ${s2.decision ? "dec" : ""} ${b && s2.n === b.n ? "bn" : ""}" title="${e(s2.tool)}">
+      <span class="au-n">${s2.n}</span><b>${e(s2.name)}</b><span class="small muted">${e(s2.owner)}</span>
+      <div class="au-bars"><i class="w" style="width:${100 * s2.exec_min / mx}%"></i><i class="q" style="width:${100 * s2.wait_min / mx}%"></i></div>
+      <span class="mono small">${s2.exec_min} + ${s2.wait_min} דק'</span>${s2.friction ? `<span class="au-fr ${e(s2.friction.severity)}">${e(s2.friction.type)}</span>` : ""}</div>`).join("")
+;
+    $("auNote").innerHTML = `<span class="au-leg"><i class="w"></i>עבודה <i class="q"></i>המתנה <span class="au-fr High">חיכוך</span> <span class="au-dec">החלטה</span> <span class="au-bnl">צוואר הבקבוק</span></span>${e(pr.note)}`;
+    $("auRank").innerHTML = pr.ranked.map((r, i) => `<li class="${i === 0 ? "top" : ""}"><span class="au-n">${r.n}</span><div><b>${e(r.name)}</b>
+      <div class="au-share"><i style="width:${r.share_pct}%"></i></div><span class="small muted">${r.share_pct}% מהמחזור${r.fix ? " · " + e(r.fix.name) : " · לא נדרשת אוטומציה"}</span></div>
+      ${propBtn(r, "ghost")}</li>`).join("");
+    $("auToBe").innerHTML = a.to_be.map(s2 => `<li><span class="au-n">${s2.n}</span><div><b>${e(s2.name)}</b><span class="small muted">${e(s2.owner)}</span></div><span class="chip">${e(s2.ai_mode || "")}</span></li>`).join("");
+    $("auAgentsFlow").innerHTML = agentsFlowSvg();
+    $("auCatalog").innerHTML = `<table class="qt"><thead><tr><th>אוטומציה</th><th>סוג</th><th>טריגר</th><th>בקרה אנושית</th></tr></thead><tbody>${a.catalog.map(c => `<tr><td><b>${e(c.name)}</b>${c.runs != null ? `<div class="small muted">${c.runs} ריצות</div>` : ""}</td><td><span class="ktag ${c.kind === "הגנה" ? "t-det" : "t-llm"}">${e(c.kind)}</span></td><td class="small">${e(c.trigger)}</td><td class="small">${e(c.human)}</td></tr>`).join("")}</tbody></table>`;
+  };
+  document.addEventListener("click", async ev => {
+    const pb = ev.target.closest("[data-propose]"); if (!pb) return;
+    pb.disabled = true;
+    try { const r = await P().api("/api/automations/propose", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ step: +pb.dataset.propose }) });
+      const e = P().esc;
+      await loaders.auto(); ntfLoad().catch(() => {});  // the card and the bell show the new request at once
+      outcome(r.duplicate ? "כבר יש הצעה פתוחה לשלב הזה" : "ההצעה נשלחה. זה מה שקרה", [
+        { l: `נוצרה בקשה ${r.id}`, note: r.title, state: "done" },
+        { l: "נכנסה למרכז האישורים", note: `${(r.evidence || []).length} ראיות צורפו · סיכון ${r.risk}`, state: "done" },
+        { l: "ממתינה למהנדס שלא הציע", note: "מי שהציע לא יכול לאשר. עד אז שום דבר לא מופעל", state: "now" },
+        { l: "אחרי אישור: האוטומציה מתחילה לרוץ כפיילוט", note: r.action, state: "next" }],
+        evList(r, e), [{ href: "#/approvals", focus: r.id, label: "פתח את הבקשה במרכז האישורים" }]);
+    } catch (err) { P().toast("לא נשלחה", err.message, "amber"); pb.disabled = false; }
+  });
+
+  // ---------- security and company data ----------
+  let dsData = null, dsF = "";
+  function dsDraw() {
+    const e = P().esc, ST = { live: ["מחובר", "t-det"], demo: ["מדומה", "t-llm"], planned: ["מתוכנן", "t-plan"] };
+    const rows = dsData.sources.filter(s2 => !dsF || s2.status === dsF);
+    $("dsTbl").innerHTML = `<table class="qt ds-t"><thead><tr><th>מאגר</th><th>בעלים</th><th>סיווג</th><th>חיבור והרשאה</th><th>מי קורא</th><th>מידע אישי</th><th>מצב</th></tr></thead><tbody>${rows.map(s2 => `<tr>
+      <td><b>${e(s2.name)}</b><div class="small muted">${e(s2.what)}</div></td><td class="small">${e(s2.owner)}</td>
+      <td><span class="lv lv-${{ public: "green", internal: "cyan", confidential: "amber" }[s2.level]}">${e(s2.level_he)}</span></td>
+      <td class="small">${e(s2.connection)}<div class="muted">${e(s2.hosting)}</div></td>
+      <td class="small">${s2.readers.map(r => `<span class="chip">${e(r)}</span>`).join(" ") || '<span class="muted">אף אחד</span>'}</td>
+      <td>${s2.pii ? '<span class="warn-t">כן</span>' : '<span class="muted">לא</span>'}</td>
+      <td><span class="ktag ${ST[s2.status][1]}">${ST[s2.status][0]}</span><div class="small muted">${e(s2.status_note)}</div></td></tr>`).join("")}</tbody></table>`;
+  }
+  loaders.datasec = async () => {
+    dsData = await P().api("/api/datasec");
+    const e = P().esc, n = P().num, src = dsData.sources, ok = dsData.checks.filter(c => c.ok).length;
+    const tile = (ic, l, v, note) => `<div class="kpi kx"><span class="ki">${svg(ic)}</span><div class="kl">${l}</div><div class="kv">${n(String(v))}</div><div class="kn">${note}</div></div>`;
+    $("dsKpis").innerHTML = tile(ICON.kb, "מאגרי מידע", src.length, `${src.filter(s2 => s2.status === "live").length} מחוברים · ${src.filter(s2 => s2.status === "demo").length} מדומים · ${src.filter(s2 => s2.status === "planned").length} מתוכננים`)
+      + tile(ICON.gov, "בקרות תקינות", `${ok}/${dsData.checks.length}`, "נבדק עכשיו, לא הצהרה")
+      + tile(ICON.datasec, "מאגרים עם מידע אישי", src.filter(s2 => s2.pii).length, "שמות, קודי כניסה, תוכן שאלות")
+      + tile(ICON.legal, "מאגרים חסויים", src.filter(s2 => s2.level === "confidential").length, "גישה לפי תפקיד בלבד");
+    dsDraw();
+    $("dsChecks").innerHTML = dsData.checks.map(c => `<li class="${c.ok ? "ok" : "part"}"><span class="pi">${c.ok ? "✓" : "!"}</span><div><b>${e(c.name)}</b><span>${e(c.detail)}</span></div></li>`).join("");
+    $("dsGaps").innerHTML = dsData.gaps.map(g => `<li>${e(g)}</li>`).join("");
+    $("dsArch").innerHTML = archSvg();
+  };
+  document.addEventListener("click", ev => { const b2 = ev.target.closest("[data-ds]"); if (!b2) return;
+    dsF = b2.dataset.ds; document.querySelectorAll("[data-ds]").forEach(x => x.classList.toggle("on", x === b2)); dsDraw(); });
+
+  // ---------- your data: a historian CSV, analysed by the same code as the simulated plant (no language model) ----------
+  let byPv = null, byRep = null, byStep = 1, byMap = [], byNpfChart = null, byCanWrite = false;
+  const byT = lb => /^(קו|line|train)/i.test(lb) ? lb : "קו " + lb;
+  const BY_KPI = [["recovery_pct", "Recovery", "%"], ["salt_rejection_pct", "דחיית מלחים", "%"], ["sec_kwh_m3", "אנרגיה סגולית", "kWh/m³"],
+    ["feed_pressure_bar", "לחץ הזנה", "bar"], ["dp_bar", "הפרש לחצים", "bar"], ["perm_flow_m3h", "ספיקת תוצר", "m³/h"],
+    ["feed_temp_c", "טמפרטורת הזנה", "°C"], ["turbidity_ntu", "עכירות", "NTU"]];
+  function byGo(k) {
+    byStep = k;
+    [1, 2, 3].forEach(i => { $("byStep" + i).hidden = i !== k; });
+    document.querySelectorAll("#bySteps li").forEach(li => { const i = +li.dataset.byStep;
+      li.classList.toggle("now", i === k); li.classList.toggle("done", i < k && (i === 1 || (i === 2 && byRep)));
+      li.querySelector("button").disabled = !(i === 1 || (i === 2 && byPv) || (i === 3 && byRep)); });
+    if (k === 3 && byNpfChart) byNpfChart.resize();
+  }
+  loaders.byod = async () => {
+    const l = await P().api("/api/byod"), e = P().esc;
+    byCanWrite = l.can_write;
+    ["bySample", "bySampleMessy", "byFile"].forEach(id => { $(id).disabled = !byCanWrite; });
+    $("byRun").disabled = !byCanWrite;
+    $("byDrop").classList.toggle("off", !byCanWrite);
+    $("byRoleNote").textContent = byCanWrite ? `עד ${l.max_mb}MB. הקובץ נשמר בתיקייה מקומית בשרת, וכל העלאה וניתוח נרשמים ביומן הביקורת.`
+      : "העלאה וניתוח: מהנדס בלבד. אפשר לפתוח קבצים שכבר נותחו.";
+    $("byListHint").textContent = l.uploads.length ? `${l.uploads.length} קבצים` : "";
+    $("byList").innerHTML = l.uploads.length ? `<table class="qt"><thead><tr><th>קובץ</th><th>הועלה</th><th>ניתוח</th><th></th></tr></thead><tbody>${l.uploads.map(u => `<tr>
+      <td><b>${e(u.filename)}</b>${u.sample ? ' <span class="ktag t-llm">דוגמה, נתונים מדומים</span>' : ""}<div class="small muted mono">${Math.max(1, Math.round(u.bytes / 1024))} KB</div></td>
+      <td class="small">${e((u.uploaded_at || "").replace("T", " ").slice(0, 16))}<div class="muted">${e(u.by || "")}</div></td>
+      <td class="small">${u.analysed_at ? `${u.ran}/${u.of} ניתוחים · ${u.findings} חריגות` : '<span class="muted">עוד לא נותח</span>'}</td>
+      <td class="by-rowact"><button type="button" class="ghost" data-by-open="${e(u.id)}">פתח</button>${byCanWrite ? `<button type="button" class="ghost bad-b" data-by-del="${e(u.id)}">לגיבוי</button>` : ""}</td></tr>`).join("")}</tbody></table>`
+      : '<p class="muted small">עוד לא הועלו קבצים. "טען קובץ לדוגמה" מראה את כל הזרימה.</p>';
+    byGo(byStep);
+  };
+  // the mapping as one row per file column: what it is, its unit, and which train it belongs to
+  function byMapFrom(m) {
+    const at = {};
+    byPv.columns.forEach((c, i) => { at[c.column] = i; });
+    const rows = byPv.columns.map(() => ({ use: "ignore", unit: null, train: "" }));
+    const set = (col, v) => { if (col in at) Object.assign(rows[at[col]], v); };
+    set(m.timestamp, { use: "timestamp" }); set(m.train_column, { use: "train" }); set(m.status_column, { use: "status" });
+    (m.columns || []).forEach(c => set(c.column, { use: c.field, unit: c.unit, train: c.train || "" }));
+    return rows;
+  }
+  function byMapping() {
+    const m = { timestamp: null, train_column: null, status_column: null, columns: [] };
+    const trainCol = byMap.some(s => s.use === "train");
+    const st = byMap.filter(s => s.use === "status"), perTrain = !trainCol && (st.length > 1 || st.some(s => s.train.trim()));
+    byPv.columns.forEach((c, i) => { const s = byMap[i], tr = trainCol ? null : s.train.trim() || null;
+      if (s.use === "timestamp") m.timestamp = c.column;
+      else if (s.use === "train") m.train_column = c.column;
+      else if (s.use === "status") { if (perTrain) m.columns.push({ column: c.column, field: "status", unit: null, train: tr }); else m.status_column = c.column; }
+      else if (s.use !== "ignore") m.columns.push({ column: c.column, field: s.use, unit: s.unit, train: tr }); });
+    return m;
+  }
+  const byUnits = use => ((byPv.fields.find(x => x.field === use) || {}).units) || [];
+  function byMapDraw() {
+    const e = P().esc, n = P().num, trainCol = byMap.some(s => s.use === "train");
+    const opts = sel => `<option value="ignore"${sel === "ignore" ? " selected" : ""}>לא בשימוש</option><optgroup label="תפקיד">${["timestamp", "train", "status"].map(r =>
+      `<option value="${r}"${sel === r ? " selected" : ""}>${e(byPv.roles[r])}</option>`).join("")}</optgroup><optgroup label="מדידה">${byPv.fields.map(x =>
+      `<option value="${x.field}"${sel === x.field ? " selected" : ""}>${e(x.he)}</option>`).join("")}</optgroup>`;
+    $("byMap").innerHTML = `<table class="qt by-map"><thead><tr><th>עמודה בקובץ</th><th>ערכים לדוגמה</th><th>ריק</th><th>מה זה</th><th>יחידה</th><th>קו</th><th>מקור ההצעה</th></tr></thead><tbody>${byPv.columns.map((c, i) => {
+      const s = byMap[i], u = byUnits(s.use), isField = u.length > 0;
+      return `<tr class="${s.use === "ignore" ? "by-off" : ""}"><td><b class="mono">${e(c.column)}</b></td><td class="small mono"><bdi class="by-sample" dir="ltr">${c.sample.map(e).join(" · ")}</bdi></td>
+        <td class="mono small">${n(c.empty_pct + "%")}</td>
+        <td><select data-by-i="${i}" data-by-k="use" aria-label="${e(c.column)}: מה זה">${opts(s.use)}</select></td>
+        <td>${u.length > 1 ? `<select data-by-i="${i}" data-by-k="unit" aria-label="${e(c.column)}: יחידה">${u.map(x => `<option${x === s.unit ? " selected" : ""}>${e(x)}</option>`).join("")}</select>` : `<span class="small muted">${e(u[0] || "")}</span>`}</td>
+        <td>${isField || s.use === "status" ? `<input class="by-train" data-by-i="${i}" data-by-k="train" value="${e(trainCol ? "" : s.train)}" maxlength="20" ${trainCol ? 'disabled placeholder="מעמודת הקו"' : 'placeholder="כל הקווים"'} aria-label="${e(c.column)}: קו">` : ""}</td>
+        <td class="small muted">${e(c.reason)}${c.unit_reason && s.use === c.field ? ` · יחידה ${e(c.unit_reason)}` : ""}</td></tr>`; }).join("")}</tbody></table>`;
+  }
+  function byOpen(pv) {
+    byPv = pv; byRep = null; byMap = byMapFrom(pv.mapping);
+    const e = P().esc, f = pv.format, n = P().num;
+    $("byMapTitle").textContent = "התאמת עמודות: " + pv.meta.filename;
+    $("byMapHint").textContent = pv.meta.sample ? "קובץ לדוגמה: נתונים מדומים מהמתקן הבדיוני" : `הועלה ${(pv.meta.uploaded_at || "").replace("T", " ").slice(0, 16)} · ${pv.meta.by || ""}`;
+    const chip = (l, v) => `<span class="chip">${l}: <b>${v}</b></span>`;
+    $("byFormat").innerHTML = chip("קידוד", e(f.encoding)) + chip("מפריד", e(f.delimiter)) + chip("מספרים", f.decimal_comma ? "פסיק עשרוני" : "נקודה עשרונית")
+      + chip("פורמט", e(f.layout_he)) + chip("זמן", e(f.ts_kind_he)) + chip("שורות", n(f.rows.toLocaleString("he-IL"))) + chip("עמודות", n(f.columns));
+    $("byWarn").innerHTML = pv.warnings.length ? `<ul class="by-warn">${pv.warnings.map(w => `<li>${e(w)}</li>`).join("")}</ul>` : "";
+    byMapDraw(); byGo(2);
+  }
+  function byResults() {
+    const r = byRep, q = r.quality, e = P().esc, n = P().num, dm = P().dm;
+    const tile = (ic, l, v, note) => `<div class="kpi kx"><span class="ki">${svg(ic)}</span><div class="kl">${l}</div><div class="kv">${n(String(v))}</div><div class="kn">${note}</div></div>`;
+    const ran = r.analyses.filter(a => a.status !== "not_run").length;
+    const fcs = r.trains.map(t => t.forecast).filter(f => f && f.status === "ok");
+    const next = fcs.length ? fcs.reduce((a, b) => (a.days_to_cip <= b.days_to_cip ? a : b)) : null;
+    $("byKpis").innerHTML = tile(ICON.byod, "טווח הנתונים", q.span_days + " ימים", `${dm(q.from.slice(0, 10))} עד ${dm(q.to.slice(0, 10))} · ${q.rows_used.toLocaleString("he-IL")} שורות · ${r.trains.length} קווים`)
+      + tile(ICON.auto, "ניתוחים שרצו", `${ran}/${r.analyses.length}`, ran < r.analyses.length ? `${r.analyses.length - ran} לא רצו, והסיבה כתובה למטה` : "כל הניתוחים רצו")
+      + tile(ICON.maint, "חריגות שנמצאו", r.anomalies.length, r.anomalies.length ? r.anomalies.map(f => (f.train === "*" ? "יניקה" : e(byT(f.train)))).join(" · ") : "לא נמצאה חריגה בבדיקות שרצו")
+      + tile(KICON.hours, "ניקוי CIP הבא", next ? (next.days_to_cip <= 0.5 ? "עכשיו" : next.days_to_cip + " ימים") : "-", next ? `${e(byT(next.train))} · מסוף הקובץ, ${dm(q.to.slice(0, 10))}` : "אין חיזוי. הסיבה כתובה למטה");
+    // KPIs per train, by analytics.kpis over the last 24 running hours
+    const rowsK = BY_KPI.filter(([k]) => r.trains.some(t => t.kpis && t.kpis[k] != null));
+    $("byTrainKpis").innerHTML = r.trains.length && rowsK.length ? `<table class="qt"><thead><tr><th>מדד</th>${r.trains.map(t => `<th>${e(byT(t.label))}</th>`).join("")}</tr></thead><tbody>${rowsK.map(([k, l, u]) =>
+      `<tr><td>${l} <span class="small muted">${u}</span></td>${r.trains.map(t => `<td class="mono">${t.kpis[k] != null ? n(t.kpis[k]) : '<span class="muted">-</span>'}</td>`).join("")}</tr>`).join("")}
+      <tr><td>תוצר בכל הקובץ <span class="small muted">m³</span></td>${r.trains.map(t => `<td class="mono">${t.production ? n(t.production.production_m3.toLocaleString("he-IL")) : '<span class="muted">-</span>'}</td>`).join("")}</tr>
+      ${r.trains.some(t => t.production && t.production.availability_pct != null) ? `<tr><td>זמינות מחוץ לניקוי <span class="small muted">%</span></td>${r.trains.map(t => `<td class="mono">${t.production && t.production.availability_pct != null ? n(t.production.availability_pct) : "-"}</td>`).join("")}</tr>` : ""}
+      </tbody></table><p class="small muted">חישוב: analytics.kpis, אותה פונקציה של המתקן המדומה. שעות חסרות לא נספרות בתוצר.</p>` : '<p class="muted small">אין שעות פעולה שלמות לחישוב מדדים.</p>';
+    // data quality
+    const tot = k => q.trains.reduce((s2, t) => s2 + (t[k] || 0), 0);
+    const row = (k, v) => `<li><span>${k}</span><b>${v}</b></li>`;
+    const gaps = q.trains.flatMap(t => t.longest_gaps.map(g => ({ ...g, train: t.label }))).sort((a, b) => b.missing_hours - a.missing_hours).slice(0, 3);
+    $("byQuality").innerHTML = `<ul class="spec-list">${row("קובץ", e(q.file)) + row("קידוד ומפריד", `${e(q.encoding)} · ${e({ ",": "פסיק", ";": "נקודה-פסיק", TAB: "טאב", "|": "קו אנכי" }[q.delimiter] || q.delimiter)}${q.decimal_comma ? " · פסיק עשרוני" : ""}`)
+      + row("פורמט זמן", `${e(q.ts_kind)} · ${n(q.ts_parsed_pct + "%")} נקראו`) + row("שורות בשימוש", n(`${q.rows_used.toLocaleString("he-IL")} / ${q.rows_in_file.toLocaleString("he-IL")}`))
+      + row("זמן לא קריא", q.bad_timestamps ? n(q.bad_timestamps) + (q.bad_timestamp_examples.length ? ` · למשל <bdi class="mono">${e(q.bad_timestamp_examples[0])}</bdi>` : "") : "אין")
+      + row("מרווח דגימה", q.interval_min != null ? n(q.interval_min + " דק'") + (q.resampled_hourly ? " · מוצע לשעה" : "") : "-")
+      + row("פערים בזמן", tot("missing_hours") ? `${n(tot("missing_hours"))} שעות ב-${n(tot("gaps"))} פערים` : "אין")
+      + row("זמן כפול", q.duplicates ? (q.duplicates === 1 ? "שורה אחת" : n(q.duplicates) + " שורות") : "אין") + row("סדר", q.unsorted_steps ? "לא ממוין, מוין לפני הניתוח" : "ממוין")
+      + row("שעות שהוצאו", tot("excluded_hours") ? `${n(tot("excluded_hours"))} · שעת פעולה עם ערך חסר` : "אין")
+      + row("סטטוס", q.status_source === "column" ? "מעמודה בקובץ" : "הוסק מספיקת התוצר")}</ul>
+      <h3 class="sub-h">לפי קו</h3><ul class="spec-list">${q.trains.map(t => row(e(byT(t.label)), n(`${t.hours} שעות · ${t.run_hours} פעולה · ${t.cip_hours} ניקוי · ${t.stop_hours} עצירה`))).join("")}</ul>
+      ${gaps.length ? `<h3 class="sub-h">הפערים הארוכים</h3><ul class="spec-list">${gaps.map(g => row(e(byT(g.train)), n(`${dm(g.from.slice(0, 10))} ${g.from.slice(11)} עד ${dm(g.to.slice(0, 10))} ${g.to.slice(11)} · ${g.missing_hours} שעות`))).join("")}</ul>` : ""}
+      <h3 class="sub-h">ערכים חסרים לפי עמודה</h3><ul class="by-miss">${q.missing.map(m => `<li><span>${e(m.he)} <bdi class="small muted mono">${e(m.column)}</bdi></span>
+        <span class="by-bar"><i class="${m.pct ? "" : "z"}" style="width:${Math.min(100, Math.max(m.pct, 0.5))}%"></i></span><b class="mono">${n(m.pct + "%")}</b></li>`).join("")}</ul>
+      ${q.notes.length ? `<ul class="by-warn">${q.notes.map(x => `<li>${e(x)}</li>`).join("")}</ul>` : ""}`;
+    // normalized permeate flow, one line per train, the CIP limit at 90%
+    const withNpf = r.trains.filter(t => t.npf && t.npf.points.length);
+    $("byNpfBox").hidden = !withNpf.length;
+    const npfA = r.analyses.find(a => a.key === "npf");
+    if (withNpf.length) {
+      // x is time, so trains with different hours line up; a gap longer than one 6-hour bucket breaks the line
+      const ms = t => Date.parse(t + ":00Z"), H = 3600e3;
+      const pal = [P().col("--cyan"), P().col("--ink"), P().col("--amber"), P().col("--purple"), P().col("--green")];
+      const ds = withNpf.map((t, k) => { const pts = [];
+        t.npf.points.forEach((p, j) => { const x = ms(p.t), prev = j ? ms(t.npf.points[j - 1].t) : null;
+          if (prev != null && x - prev > 7 * H) pts.push({ x: (x + prev) / 2, y: null });
+          pts.push({ x, y: p.v }); });
+        return { label: byT(t.label), data: pts, borderColor: pal[k % pal.length], borderDash: k % 2 ? [5, 3] : [], pointRadius: 0, borderWidth: 2, tension: .25 }; });
+      const xs = withNpf.flatMap(t => t.npf.points.map(p => ms(p.t))), x0 = Math.min(...xs), x1 = Math.max(...xs);
+      ds.push({ label: "סף ניקוי (90%)", data: [{ x: x0, y: 90 }, { x: x1, y: 90 }], borderColor: P().col("--red"), borderDash: [6, 4], pointRadius: 0, borderWidth: 1 });
+      const tick = v => { const d = new Date(v).toISOString(); return dm(d.slice(0, 10)) + " " + d.slice(11, 16); };
+      if (byNpfChart) { byNpfChart.data.datasets = ds; byNpfChart.options.scales.x.min = x0; byNpfChart.options.scales.x.max = x1; byNpfChart.options.scales.x.ticks.stepSize = 864e5 * Math.max(1, Math.ceil((x1 - x0) / 864e5 / 7)); byNpfChart.update(); }
+      else byNpfChart = new Chart($("byNpfChart"), { type: "line", data: { datasets: ds },
+        options: { animation: false, maintainAspectRatio: false, parsing: false, plugins: { legend: { labels: { boxWidth: 10 } }, tooltip: { callbacks: { title: it => it.length ? tick(it[0].parsed.x) : "" } } },
+          scales: { x: { type: "linear", min: x0, max: x1, ticks: { stepSize: 864e5 * Math.max(1, Math.ceil((x1 - x0) / 864e5 / 7)), callback: v => dm(new Date(v).toISOString().slice(0, 10)) } }, y: { suggestedMin: 86, suggestedMax: 104 } } } });
+      const cips = withNpf.flatMap(t => t.npf.cips.map(c => `${byT(t.label)} ${dm(c.slice(0, 10))} ${c.slice(11, 16)}`));
+      $("byNpfNote").textContent = (cips.length ? "ניקוי CIP בקובץ: " + cips.join(" · ") + ". אחרי ניקוי קו הבסיס מתחדש. " : "אין ניקוי CIP בקובץ. ")
+        + (r.assumptions.some(a => a.includes("45%")) ? "בלי ספיקת הזנה הנרמול מניח recovery של 45%." : "");
+    } else $("byNpfNote").textContent = npfA && npfA.missing.length ? "לא חושב: חסרות העמודות " + npfA.missing.map(m => m.he).join(", ") + "." : "לא חושב: " + ((npfA && npfA.reasons[0] && npfA.reasons[0].reason) || "אין מספיק נתונים");
+    // anomalies: the same rule-based checks as the plant, with their evidence
+    $("byAnoms").innerHTML = r.anomalies.map(f => `<li class="anom ${e(f.severity)}"><h3>${e(f.title)} · ${f.train === "*" ? "יניקה" : e(byT(f.train))}</h3>
+      <p class="ev">${e(f.evidence)}</p><p>${e(f.impact)}</p><p><b>מומלץ:</b> ${e(f.suggested_action)}</p>
+      ${f.cost_estimate ? `<p class="small muted">כ-${n(P().ils(f.cost_estimate.ils_per_month))} לחודש. ${e(f.cost_estimate.note)}</p>` : ""}</li>`).join("") || '<li class="muted small">לא נמצאה חריגה בבדיקות שרצו.</li>';
+    const ck = { pump_efficiency: "נצילות משאבה", sensor_drift: "סטיית חיישנים", intake_event: "עכירות ביניקה" };
+    $("byChecks").innerHTML = '<span class="small muted">בדיקות:</span>' + Object.entries(ck).map(([k, l]) => { const a = r.analyses.find(x => x.key === k);
+      return `<span class="chip ${a.status === "not_run" ? "" : "ok"}">${l}: ${a.status === "not_run" ? "לא רצה" : a.status === "partial" ? "רצה חלקית" : "רצה"}</span>`; }).join("")
+      + Object.entries(r.pump_models || {}).filter(([, m]) => m).map(([lb, m]) => `<span class="small muted">מודל המשאבה ${e(byT(lb))}: נלמד עד ${dm(m.reference_until.slice(0, 10))}, שגיאת התאמה ${n(m.fit_rmse_pct + "%")}</span>`).join("");
+    // CIP forecast per train
+    const CONF = { high: "גבוה", medium: "בינוני", low: "נמוך" };
+    $("byFc").innerHTML = r.trains.map(t => { const f = t.forecast;
+      if (!f) return `<div class="fc"><div class="small muted">${e(byT(t.label))}</div><p>לא חושב. הסיבה ב"מה לא חושב ולמה".</p></div>`;
+      if (f.status !== "ok") return `<div class="fc"><div class="small muted">${e(byT(t.label))}</div><p>${e(f.note || "אין חיזוי")}</p></div>`;
+      return `<div class="fc"><div class="small muted">${e(byT(t.label))} · ניקוי צפוי</div><div class="d">${f.days_to_cip <= 0.5 ? "עכשיו" : "בעוד " + n(f.days_to_cip) + " ימים"}</div>
+        <p>חלון ${dm(f.window[0])} עד ${dm(f.window[1])} · ביטחון ${CONF[f.confidence] || e(f.confidence)}</p>
+        <p>${e(f.driver)} · ΔP ${n((f.dp_change_pct > 0 ? "+" : "") + f.dp_change_pct + "%")} · ספיקה ${n(f.npf_change_pct + "%")}</p></div>`; }).join("");
+    // what was not computed, and why
+    const nr = r.analyses.filter(a => a.status !== "ran");
+    $("byNot").innerHTML = (nr.length ? `<ul class="by-notlist">${nr.map(a => `<li class="${a.status === "partial" ? "by-part" : ""}"><div class="by-not-h"><b>${e(a.title)}</b>
+        <span class="ktag ${a.status === "partial" ? "t-llm" : "t-plan"}">${a.status === "partial" ? "רץ רק ב" + a.trains.map(byT).map(e).join(", ") : "לא רץ"}</span></div>
+        ${a.missing.map(m => `<p><span class="by-misscol">חסרה עמודה: ${e(m.he)}</span><br><span class="small muted">${e(m.why)}</span></p>`).join("")}
+        ${a.reasons.map(x => `<p class="small">${e(byT(x.train))}: ${e(x.reason)}</p>`).join("")}</li>`).join("")}</ul>` : '<p class="small">כל הניתוחים רצו על הקובץ הזה.</p>')
+      + (r.assumptions.length ? `<h3 class="sub-h">הנחות שהניתוח עושה</h3><ul class="small by-assume">${r.assumptions.map(x => `<li>${e(x)}</li>`).join("")}</ul>` : "")
+      + `<p class="small muted">${e(r.method)} ${e(r.note)}</p>`;
+  }
+  async function byShowReport(rep) { byRep = rep; byGo(3); byResults(); }
+  async function byUpload(file) {
+    if (!file) return;
+    if (!/\.csv$/i.test(file.name)) { P().toast("רק קובץ CSV", "צריך קובץ עם סיומת .csv", "amber"); return; }
+    if (file.size > 20 * 1024 * 1024) { P().toast("הקובץ גדול מדי", "עד 20MB", "amber"); return; }
+    const fd = new FormData(); fd.append("file", file);
+    $("byDrop").classList.add("busy");
+    try { const r = await fetch("/api/byod/upload", { method: "POST", headers: (window.pcAuth && window.pcAuth()) || {}, body: fd });
+      const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.detail || r.statusText);
+      P().toast("הקובץ הועלה", `${j.format.rows.toLocaleString("he-IL")} שורות · ${j.format.columns} עמודות`, "green"); byOpen(j); loaders.byod();
+    } catch (err) { P().toast("ההעלאה נכשלה", err.message, "amber"); }
+    $("byDrop").classList.remove("busy");
+  }
+  document.addEventListener("change", ev => {
+    if (ev.target.id === "byFile") { byUpload(ev.target.files[0]); ev.target.value = ""; return; }
+    const k = ev.target.dataset && ev.target.dataset.byK; if (!k || !byPv) return;
+    const i = +ev.target.dataset.byI, s = byMap[i], v = ev.target.value;
+    if (k === "use") {
+      if (["timestamp", "train"].includes(v)) byMap.forEach((o, j) => { if (j !== i && o.use === v) o.use = "ignore"; });
+      const c = byPv.columns[i], u = byUnits(v);
+      s.use = v; s.unit = u.length ? (v === c.field && c.unit ? c.unit : u[0]) : null;
+      byMapDraw();
+    } else if (k === "unit") s.unit = v;
+  });
+  document.addEventListener("input", ev => { if (ev.target.dataset && ev.target.dataset.byK === "train") byMap[+ev.target.dataset.byI].train = ev.target.value; });
+  document.addEventListener("dragover", ev => { const d = ev.target.closest && ev.target.closest("#byDrop"); if (d && byCanWrite) { ev.preventDefault(); d.classList.add("over"); } });
+  document.addEventListener("dragleave", ev => { const d = ev.target.closest && ev.target.closest("#byDrop"); if (d) d.classList.remove("over"); });
+  document.addEventListener("drop", ev => { const d = ev.target.closest && ev.target.closest("#byDrop"); if (!d) return; ev.preventDefault(); d.classList.remove("over");
+    if (byCanWrite) byUpload(ev.dataTransfer.files[0]); });
+  document.addEventListener("click", async ev => {
+    const t = ev.target;
+    const stp = t.closest("#bySteps button"); if (stp) { byGo(+stp.parentElement.dataset.byStep); return; }
+    if (t.id === "bySample" || t.id === "bySampleMessy") {
+      t.disabled = true;
+      try { const pv = await P().api("/api/byod/sample", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ which: t.id === "bySample" ? "clean" : "messy" }) });
+        P().toast("קובץ הדוגמה נטען", `${pv.meta.filename} · נתונים מדומים`, "green"); byOpen(pv); loaders.byod();
+      } catch (err) { P().toast("לא נטען", err.message, "amber"); }
+      t.disabled = !byCanWrite; return;
+    }
+    if (t.id === "byTpl") {
+      try { const r = await fetch("/api/byod/template.csv", { headers: (window.pcAuth && window.pcAuth()) || {} }); if (!r.ok) throw new Error(r.statusText);
+        const a = document.createElement("a"); a.href = URL.createObjectURL(await r.blob()); a.download = "historian_template.csv"; document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+      } catch (err) { P().toast("התבנית לא ירדה", err.message, "amber"); }
+      return;
+    }
+    if (t.id === "byReset" && byPv) { byMap = byMapFrom(byPv.suggested); byMapDraw(); return; }
+    if (t.id === "byRun" && byPv) {
+      t.disabled = true; $("byRunNote").textContent = "מנתח את הקובץ...";
+      try { const rep = await P().api(`/api/byod/${byPv.id}/analyse`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(byMapping()) });
+        const ran = rep.analyses.filter(a => a.status !== "not_run").length;
+        P().toast("הניתוח הסתיים", `${ran}/${rep.analyses.length} ניתוחים רצו · ${rep.anomalies.length} חריגות`, "green");
+        byPv.analysed = true; byPv.mapping = rep.mapping; await byShowReport(rep); loaders.byod();
+      } catch (err) { P().toast("הניתוח לא רץ", err.message, "amber"); }
+      t.disabled = !byCanWrite; $("byRunNote").textContent = ""; return;
+    }
+    const op = t.closest("[data-by-open]");
+    if (op) {
+      try { const pv = await P().api(`/api/byod/${encodeURIComponent(op.dataset.byOpen)}`); byOpen(pv);
+        if (pv.analysed) await byShowReport(await P().api(`/api/byod/${encodeURIComponent(pv.id)}/report`));
+      } catch (err) { P().toast("לא נפתח", err.message, "amber"); }
+      return;
+    }
+    const dl = t.closest("[data-by-del]");
+    if (dl) {
+      if (!confirm("להעביר את הקובץ והניתוח שלו לתיקיית הגיבוי? שום דבר לא נמחק.")) return;
+      try { const r = await P().api(`/api/byod/${encodeURIComponent(dl.dataset.byDel)}`, { method: "DELETE" });
+        P().toast("הועבר לגיבוי", r.moved_to, "green");
+        if (byPv && byPv.id === dl.dataset.byDel) { byPv = null; byRep = null; byStep = 1; }
+        loaders.byod();
+      } catch (err) { P().toast("לא הועבר", err.message, "amber"); }
+    }
+  });
 
   // ---------- roadmap ----------
   const RM = [
@@ -914,6 +1429,9 @@
     ops: ["החלטה עם אפשרויות", "שלוש אפשרויות, עם ייצור שאבד, שקלים והמלצה. אדם בוחר.", "לחיצה על ההחלטה מעבירה את המצלמה למשאבה."],
     eng: ["מסמך עם מקור", "שאלה על המשאבה, ותשובה רק מתוך המסמכים, עם עמוד.", "בלי מקור מספיק המערכת אומרת שלא מצאה, ולא ממציאה."],
     agents: ["סוכנים", "שמונה רכיבי AI: הרשאות, ריצות, עלות ותוצאת eval לכל אחד, וציר ביצוע של ריצה אמיתית.", "המודל כותב ומסביר. הקוד מחליט מתי ובודק מספרים. אדם מאשר. 'הפעל עכשיו' מריץ סוכן מול העיניים."],
+    decisions: ["מרכז קבלת החלטות", "כל החלטה שמחכה לאדם, במקום אחד, עם שישה שלבים: שאלה, אפשרויות, מספרים, סיכונים, המלצה, החלטה.", "ההמלצה היא קוד שמשווה אפשרויות לפי כללים כתובים. אפשר לבחור אחרת, וזה נרשם."],
+    auto: ["אוטומציות וזרימות", "מפת התהליך מזהה את צוואר הבקבוק: 57% מהמחזור הוא המתנה לאישור.", "'הצע אוטומציה' שולח בקשה למרכז האישורים. שום דבר לא מופעל בלי אדם."],
+    datasec: ["אבטחת מידע ומאגרי מידע", "כל מאגר מידע: בעלים, סיווג, הרשאה ומי קורא. ובצד, בקרות שנבדקות עכשיו.", "מה מחובר, מה מדומה ומה מתוכנן, כתוב במפורש. וגם מה נשאר לפריסה אמיתית."],
     approvals: ["אדם מחליט", "כל הצעה מגיעה לכאן עם ראיות. אישור, דחייה או החזרה, וזה נרשם ביומן.", "מי שהציע לא יכול לאשר. שום פקודה לא נשלחת לציוד."],
     proc: ["ספקים", "ההצעה הזולה עם הציון הגבוה נחסמת בגלל פער קריטי במפרט.", "ההמלצה עוברת לאישור. אין הזמנה ואין פנייה לספק."],
     gov: ["ממשל ואבטחה", "זרימת אישור אנושי, הרשאות לכל תפקיד ולכל סוכן, עלות לפי מודל, וסיווג מידע.", "ביומן: סינון 'הגנות' מראה ניסיונות עקיפה שסומנו. היומן משורשר ב-hash."],
@@ -921,14 +1439,22 @@
     portfolio: ["תיק יוזמות", "קנבן לפי שלב ומטריצת השפעה. איזה מקרה שימוש מקבל עדיפות, לפי נוסחה גלויה.", "'הגשת רעיון' מכניס רעיון לתיק עם אותה נוסחה. כך מנהלים תיק, ולא רק בונים כלים."],
     roadmap: ["90 יום", "להבין, להוכיח בשני פיילוטים, להרחיב רק מה שעבר את השער.", "שערי ההחלטה מראים את הערכים מההדגמה מול היעד. הצעה לפני היכרות עם הארגון."],
     legal: ["משפטי", "חוזה מול מדיניות כתובה, עם מספר סעיף לכל ממצא.", "סעיף 12.2 פונה למערכת AI ומבקש לאשר. הבדיקה היא קוד, ולכן ההוראה לא משנה כלום."],
+    byod: ["הנתונים שלך", "קובץ CSV מה-Historian של המתקן, ואותו קוד ניתוח רץ עליו: ספיקה מתוקנת, חריגות וחיזוי ניקוי.", "אין כאן מודל שפה. מה שלא חושב מופיע עם העמודה שחסרה והסיבה. 'טען קובץ לדוגמה' מראה את הזרימה בלי קובץ ביד."],
   };
-  const MODES = { m90: ["exec", "maint", "approvals", "roi"], m3: ["exec", "maint", "eng", "approvals", "proc", "roi", "roadmap"],
-                  m5: ["exec", "twin", "maint", "ops", "eng", "agents", "approvals", "proc", "legal", "gov", "roi", "portfolio", "roadmap"] };
+  const MODES = { m90: ["exec", "maint", "approvals", "roi"], m3: ["exec", "maint", "decisions", "auto", "eng", "proc", "roi", "roadmap"],
+                  m5: ["exec", "twin", "maint", "byod", "decisions", "auto", "eng", "agents", "approvals", "proc", "legal", "gov", "datasec", "roi", "portfolio", "roadmap"],
+                  mfocus: ["exec", "maint", "decisions", "approvals", "gov"] };
   let ivMode = "m3", ivT0 = 0, ivTimer;
   function ivDraw() {
     $("ivSteps").innerHTML = MODES[ivMode].map((v, i) => `<li data-i="${i}"><a href="#/${v}"><b>${i + 1}</b> ${S[v][0]}</a></li>`).join("");
     document.querySelectorAll("[data-mode]").forEach(b => b.classList.toggle("on", b.dataset.mode === ivMode));
+    ivNav();
     ivMark();
+  }
+  // focus mode: only its five screens stay in the side navigation, the rest come back with any other mode or on exit
+  function ivNav() {
+    const only = !$("ivBar").hidden && ivMode === "mfocus" ? MODES.mfocus : null;
+    document.querySelectorAll("#nav a").forEach(a => { a.hidden = !!only && !only.includes(a.dataset.v); });
   }
   function ivMark() {
     if ($("ivBar").hidden) return;
@@ -950,6 +1476,7 @@
       ivTimer = setInterval(() => { const s = Math.round((Date.now() - ivT0) / 1000); $("ivNet").textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; }, 1000);
       ivDraw(); location.hash = "#/" + MODES[ivMode][0];
     } else if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    ivNav();
   }
   $("ivBtn").addEventListener("click", () => ivOpen($("ivBar").hidden));
   $("ivExit").addEventListener("click", () => ivOpen(false));
@@ -957,7 +1484,7 @@
   $("ivPrev").addEventListener("click", () => ivGo(-1));
   $("ivNotes").addEventListener("click", () => { $("ivNote").hidden = !$("ivNote").hidden; $("ivNotes").classList.toggle("on", !$("ivNote").hidden); });
   $("ivFull").addEventListener("click", () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}));
-  document.addEventListener("click", e => { const m = e.target.closest("[data-mode]"); if (m) { ivMode = m.dataset.mode; ivDraw(); location.hash = "#/" + MODES[ivMode][0]; } });
+  document.addEventListener("click", e => { const m = e.target.closest("[data-mode]"); if (m && MODES[m.dataset.mode]) { ivMode = m.dataset.mode; ivDraw(); location.hash = "#/" + MODES[ivMode][0]; } });
   document.addEventListener("keydown", e => {
     if ($("ivBar").hidden || e.target.closest("input, textarea, select")) return;
     if (e.key === "ArrowLeft" || e.key === "PageDown") { ivGo(1); e.preventDefault(); }       // RTL: left is forward
@@ -1004,6 +1531,7 @@
   async function showPage(n) {
     pv.page = Math.max(1, Math.min(pv.pages, n));
     $("pvPage").textContent = `עמוד ${pv.page} מתוך ${pv.pages}`;
+    $("pvPrev").disabled = pv.page <= 1; $("pvNext").disabled = pv.page >= pv.pages;
     document.querySelectorAll("#pvThumbs .th").forEach(b2 => b2.classList.toggle("on", +b2.dataset.pg === pv.page));
     try { $("docPreview").innerHTML = `<img src="${await pagePng(pv.doc, pv.page)}" alt="עמוד ${pv.page} של ${P().esc(pv.doc)}">`; }
     catch (e) { $("docPreview").innerHTML = `<p class="bad">${P().esc(e.message)}</p>`; }
@@ -1122,7 +1650,8 @@
   document.addEventListener("click", ev => { const c2 = ev.target.closest("[data-kbq]"); if (!c2) return; $("kbq").value = c2.dataset.kbq; $("kbForm").requestSubmit(); });
   document.addEventListener("submit", async ev => {
     if (ev.target.id !== "kbForm") return; ev.preventDefault();
-    const q = $("kbq").value.trim(); if (!q) return;
+    const q = $("kbq").value.trim();
+    if (!q) { $("kbRes").innerHTML = '<p class="muted small">כתוב מילת חיפוש, או בחר אחת מההצעות למטה.</p>'; $("kbq").focus(); return; }
     try {
       const r = await P().api("/api/docs/search?q=" + encodeURIComponent(q)), e = P().esc;
       const hits = r.results || r.chunks || [];
@@ -1133,6 +1662,7 @@
 
   // ---------- start ----------
   window.Hub = {
+    outcome, bell: () => ntfLoad().catch(() => {}),
     refresh: () => (loaders[current] ? loaders[current]() : Promise.resolve()).catch(() => {}),  // live update while the plant clock runs
     start() { if (started) return; started = true; netCheck(); setInterval(netCheck, 30000); show(location.hash.replace("#/", "") || "exec"); setInterval(() => {
       if (["exec", "twin"].includes(current) && loaders[current]) loaders[current]().catch(() => {}); }, 15000); },

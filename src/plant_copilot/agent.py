@@ -131,6 +131,8 @@ def ask(question: str, history: list[dict] | None = None, model: str | None = No
                     tool = tools.BY_NAME.get(b.name)
                     if tool and not tool.read_only and not guard.role_ok(role, "operator"):
                         raise PermissionError(f"role {role!r} may not use {b.name}")
+                    from . import docs_rag
+                    docs_rag.CALLER_ROLE.set(role)  # a document search must not return more than the asker may read
                     out = tools.call(b.name, args, caller=f"assistant:{user}:{role}",
                                      actor=f"AI לבקשת {user}" if tool and not tool.read_only else None)
                     text = json.dumps(out, ensure_ascii=False, default=str)

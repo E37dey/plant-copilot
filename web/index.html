@@ -55,7 +55,7 @@
     <div id="offBanner" class="offline" hidden>מצב הדגמה לא מקוון: תשובות AI שהוכנו מראש</div>
     <div id="ivBar" class="ivbar" hidden>
       <div class="iv-top"><span class="iv-modes" role="group" aria-label="אורך ההדגמה">
-          <button type="button" data-mode="m90">90 שניות</button><button type="button" data-mode="m3" class="on">3 דקות</button><button type="button" data-mode="m5">5 דקות</button></span>
+          <button type="button" data-mode="m90">90 שניות</button><button type="button" data-mode="m3" class="on">3 דקות</button><button type="button" data-mode="m5">5 דקות</button><button type="button" data-mode="mfocus">מיקוד: 3 מקרים</button></span>
         <ol id="ivSteps"></ol>
         <span class="iv-act"><span id="ivNet" class="small muted mono"></span>
           <button id="ivPrev" class="ghost" type="button" aria-label="הקודם">הקודם</button><button id="ivNext" type="button">הבא</button>
@@ -79,7 +79,7 @@
         <div class="row exec-row">
           <article class="card"><div class="card-h band"><h2>התפלגות הערך לפי מחלקה</h2><span class="hint">שנתי, מהנחות התיק</span></div>
             <div class="donut-wrap"><div class="exec-donut"><canvas id="deptChart" aria-label="ערך שנתי לפי מחלקה"></canvas><div class="donut-c" id="donutC"></div></div><ul id="deptLegend" class="legend-list"></ul></div></article>
-          <article class="card"><div class="card-h band"><h2>ערך מצטבר צפוי, 12 חודשים</h2><span class="hint">המחשה לפי שלבי היוזמות, לא נתון שנמדד</span></div>
+          <article class="card"><div class="card-h band"><h2>ערך מצטבר צפוי, 12 חודשים <span class="by-est">המחשה</span></h2><span class="hint">המחשה לפי שלבי היוזמות, לא נתון שנמדד</span></div>
             <div class="chart-box tall"><canvas id="fcChart" aria-label="ערך מצטבר צפוי"></canvas></div></article>
           <article class="card"><div class="card-h band"><h2>תובנות אחרונות</h2><span class="hint">מהניתוח ומהסוכנים</span></div>
             <ul id="execInsights" class="ins-list"></ul></article>
@@ -125,6 +125,8 @@
         </section>
         <article class="card en-card"><div class="card-h band"><h2>מחשבון אנרגיה</h2><span class="hint" id="enHint">ערכי ברירת המחדל: 7 הימים האחרונים במתקן המדומה, ותעריף לדוגמה</span></div>
           <div class="en-grid"><div class="en-in" id="enIn"></div><div><div id="enOut" class="kpi-row k3"></div><p class="small muted" id="enNote"></p></div></div></article>
+        <article class="card" id="scCard" hidden><div class="card-h band"><h2>הקשר ענפי</h2><span class="hint">עובדות ציבוריות ממקורות רשמיים, לא נתוני ההדגמה</span></div>
+          <div id="scFacts" class="sc-facts"></div><p class="small muted" id="scNote"></p></article>
       </section>
 
       <!-- maintenance: one pump, five signals, a draft inspection -->
@@ -396,6 +398,102 @@
               <li><b>יומן</b><span>כל חיפוש, שאלה ועמוד שנפתח נרשמים ביומן הביקורת</span></li>
             </ol>
             <a class="ghost-link" href="#/eng">לשאול שאלה על המסמכים</a></article>
+        </section>
+      </section>
+
+      <!-- your data: a historian CSV, analysed by the same code as the simulated plant -->
+      <section class="view" data-view="byod">
+        <div class="by-note" role="note"><span class="by-note-i" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M6 11V8a6 6 0 0112 0v3M5 11h14v10H5zM12 15v2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          <b>הקובץ נשאר בשרת המקומי. הניתוח הוא קוד, בלי מודל שפה.</b><span class="small muted">אותן פונקציות שמנתחות את המתקן המדומה רצות על הקובץ שלך, וכל מה שלא חושב מופיע עם הסיבה.</span></div>
+        <ol class="by-steps" id="bySteps">
+          <li data-by-step="1" class="now"><button type="button"><b>1</b><span>העלאה</span></button></li>
+          <li data-by-step="2"><button type="button" disabled><b>2</b><span>התאמת עמודות</span></button></li>
+          <li data-by-step="3"><button type="button" disabled><b>3</b><span>תוצאות</span></button></li>
+        </ol>
+        <div class="by-pane" id="byStep1">
+          <section class="row by-row">
+            <article class="card"><div class="card-h band"><h2>העלאת קובץ Historian</h2><span class="hint">CSV · מהנדס בלבד</span></div>
+              <label class="by-drop" id="byDrop" for="byFile"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M12 15V3m0 0L8 7m4-4l4 4M4 14v5a2 2 0 002 2h12a2 2 0 002-2v-5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <b>גרור לכאן קובץ CSV, או לחץ לבחירה</b>
+                <span class="small">פסיק, נקודה-פסיק או טאב · UTF-8 או Windows עברית · עמודה לכל תג, או תג, זמן וערך</span>
+                <input type="file" id="byFile" accept=".csv,text/csv" class="sr"></label>
+              <div class="by-acts"><button type="button" id="bySample">טען קובץ לדוגמה</button><button type="button" class="ghost" id="bySampleMessy">דוגמה מבולגנת</button><button type="button" class="ghost" id="byTpl">הורד תבנית CSV</button></div>
+              <p class="small muted" id="byRoleNote"></p></article>
+            <article class="card"><div class="card-h band"><h2>קבצים שהועלו</h2><span class="hint" id="byListHint"></span></div><div id="byList" class="tbl-wrap"></div></article>
+          </section>
+        </div>
+        <div class="by-pane" id="byStep2" hidden>
+          <article class="card"><div class="card-h band"><h2 id="byMapTitle">התאמת עמודות</h2><span class="hint" id="byMapHint"></span></div>
+            <div id="byFormat" class="by-format"></div>
+            <div id="byWarn"></div>
+            <p class="small muted">ההצעה לפי שם העמודה וטווח הערכים. אפשר לתקן כל שורה: מה העמודה, באיזו יחידה, ולאיזה קו היא שייכת.</p>
+            <div id="byMap" class="tbl-wrap"></div>
+            <div class="by-acts"><button type="button" id="byRun">נתח את הקובץ</button><button type="button" class="ghost" id="byReset">חזרה להצעה האוטומטית</button><span class="small muted" id="byRunNote"></span></div></article>
+        </div>
+        <div class="by-pane" id="byStep3" hidden>
+          <div id="byKpis" class="kpi-row k4"></div>
+          <section class="row by-row">
+            <article class="card"><div class="card-h band"><h2>מדדים לפי קו</h2><span class="hint">ממוצע 24 שעות הפעולה האחרונות בקובץ</span></div><div id="byTrainKpis" class="tbl-wrap"></div></article>
+            <article class="card"><div class="card-h band"><h2>איכות הנתונים</h2><span class="hint">מה נקרא, מה חסר, ומה סודר</span></div><div id="byQuality"></div></article>
+          </section>
+          <article class="card"><div class="card-h band"><h2>ספיקה מתוקנת (NPF)</h2><span class="hint">אחוז מקו הבסיס שאחרי הניקוי האחרון, כל 6 שעות</span></div>
+            <div class="chart-box tall" id="byNpfBox"><canvas id="byNpfChart" aria-label="ספיקה מתוקנת לפי קו"></canvas></div><p class="small muted" id="byNpfNote"></p></article>
+          <section class="row by-row">
+            <article class="card"><div class="card-h band"><h2>חריגות</h2><span class="hint">ממצאים מבוססי כללים. כל ממצא דורש אימות</span></div><ul id="byAnoms" class="anom-list"></ul><div id="byChecks" class="by-checks"></div></article>
+            <article class="card"><div class="card-h band"><h2>חיזוי ניקוי CIP</h2><span class="hint">מגמה מאז הניקוי האחרון, מול סיפי הניקוי</span></div><div id="byFc" class="forecasts"></div></article>
+          </section>
+          <article class="card"><div class="card-h band"><h2>מה לא חושב ולמה</h2><span class="hint">כל ניתוח שלא רץ, עם העמודה החסרה או התנאי שלא התקיים</span></div><div id="byNot"></div></article>
+        </div>
+      </section>
+
+      <!-- decision center -->
+      <section class="view" data-view="decisions">
+        <div id="dcKpis" class="kpi-row k4"></div>
+        <section class="row dc-row">
+          <article class="card dc-list-card"><div class="card-h band"><h2>מה מחכה להחלטה</h2><span class="hint">לפי דחיפות</span></div>
+            <ul id="dcList" class="dc-list"></ul>
+            <h3 class="sub-h">הוחלט לאחרונה</h3><ul id="dcDone" class="dc-done"></ul></article>
+          <article class="card dc-main"><div class="card-h band"><h2 id="dcTitle">בחר החלטה</h2><span class="hint" id="dcKind"></span></div>
+            <ol id="dcSteps" class="dc-steps"></ol>
+            <div id="dcBody" class="dc-body"></div>
+            <div class="dc-nav"><button type="button" class="ghost" id="dcPrev">הקודם</button><span id="dcPos" class="small muted"></span><button type="button" id="dcNext">הבא</button></div></article>
+        </section>
+      </section>
+
+      <!-- automations and flows -->
+      <section class="view" data-view="auto">
+        <div id="auKpis" class="kpi-row k4"></div>
+        <article class="card au-alert" id="auAlert"></article>
+        <article class="card" id="auPilots" hidden><div class="card-h band"><h2>פיילוטים פעילים</h2><span class="hint">הצעות שמהנדס אישר, ומה כל אחת עושה עכשיו</span></div>
+          <div id="auPilotsBody" class="au-pilots"></div></article>
+        <article class="card"><div class="card-h band"><h2>מפת התהליך היום</h2><span class="hint" id="auTrigger"></span></div>
+          <div id="auFlow" class="au-flow"></div><p class="small muted" id="auNote"></p></article>
+        <section class="row au-row">
+          <article class="card"><div class="card-h band"><h2>צווארי בקבוק לפי חומרה</h2><span class="hint">זמן עבודה + המתנה, ומשקל החיכוך</span></div>
+            <ul id="auRank" class="au-rank"></ul></article>
+          <article class="card"><div class="card-h band"><h2>התהליך עם ה-Hub</h2><span class="hint">כל שלב עם רמת ה-AI שלו</span></div>
+            <ol id="auToBe" class="au-tobe"></ol></article>
+        </section>
+        <section class="row au-row">
+          <article class="card"><div class="card-h band"><h2>סוכנים לפי שעון המתקן</h2><span class="hint">מה רץ לבד, ומתי</span></div>
+            <figure class="flow-fig"><div id="auAgentsFlow"></div><figcaption class="small muted">הסוכנים רצים לפי שעון המתקן. כל הצעה עוברת דרך המבקר ואז לאדם. אף סוכן לא כותב למתקן.</figcaption></figure></article>
+          <article class="card"><div class="card-h band"><h2>אוטומציות שרצות עכשיו</h2><span class="hint">טריגר, מה הן קוראות ומי שולט</span></div>
+            <div id="auCatalog" class="tbl-wrap"></div></article>
+        </section>
+      </section>
+
+      <!-- security and company data -->
+      <section class="view" data-view="datasec">
+        <div id="dsKpis" class="kpi-row k4"></div>
+        <article class="card"><div class="card-h band"><h2>מאגרי המידע של החברה</h2><span class="hint">מה ה-Hub רואה, באיזו הרשאה, ומי רשאי לקרוא</span></div>
+          <div class="ds-f"><div class="seg" id="dsSeg"><button type="button" class="on" data-ds="">הכול</button><button type="button" data-ds="live">מחובר</button><button type="button" data-ds="demo">מדומה</button><button type="button" data-ds="planned">מתוכנן</button></div></div>
+          <div id="dsTbl" class="tbl-wrap"></div></article>
+        <section class="row ds-row">
+          <article class="card"><div class="card-h band"><h2>בקרות אבטחה</h2><span class="hint">כל בדיקה מחושבת עכשיו מהמערכת הרצה</span></div>
+            <ul id="dsChecks" class="pol-list"></ul></article>
+          <article class="card"><div class="card-h band"><h2>מה נשאר לפריסה אמיתית</h2><span class="hint">כתוב, לא מוסתר</span></div>
+            <ul id="dsGaps" class="ds-gaps"></ul>
+            <figure class="flow-fig"><div id="dsArch"></div></figure></article>
         </section>
       </section>
 

@@ -1,0 +1,191 @@
+{
+  "accessed": "2026-12-01",
+  "sources": {
+    "WA_plants_page": {
+      "title": "מתקני התפלה בישראל, רשות המים",
+      "url": "https://www.gov.il/he/pages/desalination-stractures",
+      "dates_on_page": "תאריך פרסום 16.07.2023, תאריך עדכון 19.03.2026",
+      "note": "Read in a browser (page blocks plain HTTP clients with 403)."
+    },
+    "WA_volumes_by_year": {
+      "title": "כמויות התפלה לפי שנים (chart + table, Mm3/Y), linked from the WA plants page",
+      "url": "https://www.gov.il/BlobFolder/reports/desalination-stractures/he/%D7%9E%D7%AA%D7%A7%D7%A0%D7%99%20%D7%94%D7%AA%D7%A4%D7%9C%D7%94%20%D7%91%D7%99%D7%A9%D7%A8%D7%90%D7%9C.pdf",
+      "note": "PDF created 2024-01-03 per file metadata; covers 2005-2023."
+    },
+    "comptroller_2024_he": {
+      "title": "מבקר המדינה, דוח שנתי 75א חלק שני: אסדרה של מתקני התפלת מי ים ופיקוח עליהם (נובמבר 2024)",
+      "url": "https://library.mevaker.gov.il/sites/DigitalLibrary/Documents/2024/2024.11-75A-PartB/2024.11-75A-PartB-301-Hatpala.pdf",
+      "landing": "https://library.mevaker.gov.il/sites/DigitalLibrary/Pages/Reports/7845-8.aspx"
+    },
+    "comptroller_2024_en": {
+      "title": "State Comptroller of Israel, Regulation and Oversight of Seawater Desalination Facilities, abstract (November 2024)",
+      "url": "https://library.mevaker.gov.il/sites/DigitalLibrary/Documents/2024/2024.11-75A-PartB/EN/2024.11-75A-PartB-301-Hatpala-Taktzir-EN.pdf"
+    },
+    "MoF_sorek_b": {
+      "title": "Desalination Plant - Sorek B, Ministry of Finance, Accountant General",
+      "url": "https://www.gov.il/en/pages/project-desalination-sorek-b",
+      "dates_on_page": "Publish Date 24.08.2020; Status shown: under construction (page not updated after start of operation)"
+    }
+  },
+  "plants": [
+    {
+      "name": "Ashkelon (אשקלון)",
+      "capacity_mcm_per_year": {
+        "WA_plants_page_table": 117.7,
+        "WA_plants_page_text": 115,
+        "comptroller_table2_WA_data_June2023": 117.7,
+        "comptroller_table11_installed": 115
+      },
+      "original_design_mcm_per_year": {"value": 100, "source": "WA_plants_page"},
+      "water_supply_start": {"WA_plants_page": "August 2005", "comptroller": "2005"},
+      "construction_start": {"value": "2003", "source": "WA_plants_page"},
+      "operator_as_published": {"value": "קבוצת VID", "source": "WA_plants_page"},
+      "contract_model": {"value": "BOT", "source": "WA_plants_page; comptroller p.55"},
+      "concession_end_year": {"value": 2027, "source": "comptroller table 11 (May 2027 in the EN abstract)"},
+      "other": "Own private natural-gas power station (WA_plants_page)."
+    },
+    {
+      "name": "Palmachim (פלמחים)",
+      "capacity_mcm_per_year": {"WA_plants_page": 90, "comptroller_table2": 90, "comptroller_table11": 90},
+      "capacity_history": {"value": "May 2007: 30; January 2010: 45; August 2013: 90 (mcm/y)", "source": "WA_plants_page table; comptroller gives 2007/2010/2013"},
+      "construction_start": {"value": "May 2005", "source": "WA_plants_page"},
+      "operator_as_published": {"value": "קבוצת ויה מאריס (דרך הים התפלה בע\"מ)", "source": "WA_plants_page"},
+      "contract_model": {"value": "BOO (remains with the concessionaire at end of concession)", "source": "WA_plants_page; comptroller p.55"},
+      "concession_end_year": {"value": 2029, "source": "comptroller table 11"},
+      "location_note": "Palmachim industrial park, north of Kibbutz Palmachim (WA_plants_page). Near the mouth of the Sorek River together with Sorek A and B (comptroller EN abstract)."
+    },
+    {
+      "name": "Hadera (חדרה)",
+      "capacity_mcm_per_year": {
+        "WA_plants_page_table": 137,
+        "WA_plants_page_text": 127,
+        "comptroller_table2_WA_data_June2023": 137,
+        "comptroller_table11_installed": 127
+      },
+      "original_design_mcm_per_year": {"value": 100, "source": "WA_plants_page (expanded by 27 agreed in 2009)"},
+      "water_supply_start": {"WA_plants_page": "December 2009", "comptroller": "2010"},
+      "construction_start": {"value": "June 2007", "source": "WA_plants_page"},
+      "operator_as_published": {"value": "קבוצת H2ID", "source": "WA_plants_page"},
+      "contract_model": {"value": "BOT", "source": "WA_plants_page; comptroller p.55"},
+      "concession_end_year": {"value": 2032, "source": "comptroller table 11"}
+    },
+    {
+      "name": "Sorek A (שורק / שורק א')",
+      "capacity_mcm_per_year": {
+        "WA_plants_page": 150,
+        "comptroller_table2_WA_data_June2023": 151.7,
+        "comptroller_table11_installed": 150
+      },
+      "water_supply_start": {"WA_plants_page": "November 2013 (text says production began August 2013)", "comptroller": "2013"},
+      "construction_start": {"value": "January 2011", "source": "WA_plants_page"},
+      "operator_as_published": {"value": "SDL - Sorek Desalination Ltd", "source": "WA_plants_page"},
+      "contract_model": {"value": "BOT", "source": "WA_plants_page; comptroller p.55"},
+      "concession_end_year": {"value": 2037, "source": "comptroller table 11"}
+    },
+    {
+      "name": "Ashdod (אשדוד)",
+      "capacity_mcm_per_year": {"WA_plants_page": 100, "comptroller_table2": 100, "comptroller_table11": 100},
+      "water_supply_start": {"WA_plants_page": "October 2015", "comptroller": "2015"},
+      "construction_start": {"value": "end of 2011", "source": "WA_plants_page"},
+      "operator_as_published": {"value": "מקורות יזום ופיתוח בע\"מ (concession by special government decision)", "source": "WA_plants_page"},
+      "contract_model": {"value": "BOT", "source": "WA_plants_page; comptroller p.55"},
+      "concession_end_year": {"value": 2038, "source": "comptroller table 11"}
+    },
+    {
+      "name": "Sorek B / Be'er Miriam (שורק ב' / באר מרים)",
+      "capacity_mcm_per_year": {"value": 200, "source": "MoF_sorek_b ('about 200 million cubic meters per year')"},
+      "concessionaire_as_published": {"value": "S.M.S. IDE Ltd; shareholders IDE Technologies Ltd 100%", "source": "MoF_sorek_b"},
+      "contract_model": {"value": "BOT; includes a private power plant of about 100 MW (planned)", "source": "MoF_sorek_b"},
+      "agreement_period": {"value": "The earlier of 15/3/2048 or 24 years and 11 months from start of facility operation", "source": "MoF_sorek_b"},
+      "full_operation": {
+        "value": "Water Authority announced completion of entry into full operation; plant had started about a year earlier at about 60% of output",
+        "date": "2026-01-25",
+        "source": "news report quoting the Water Authority: https://www.jdn.co.il/?p=2565128 (not verified on gov.il in this session)"
+      },
+      "status_on_WA_plants_page": "Page text says Israel has 6 seawater plants including Sorek B, but the capacity table lists only the 5 older plants."
+    }
+  ],
+  "totals": {
+    "five_older_plants_concession_capacity_mcm": {"value": 596.4, "year": 2023, "source": "comptroller_2024_he p.5 and table 2; EN abstract"},
+    "six_plants_annual_capacity_mcm": {"value": "about 797", "source": "Globes 1 Sep 2026 citing the Water Authority (news, secondary): https://en.globes.co.il/en/article-1001554129"},
+    "brackish_desalination_mcm": {"value": "about 82", "source": "WA_plants_page"},
+    "eilat_plant": {"value": "20 mcm/y desalinated: 3 seawater + 17 brackish", "source": "WA_plants_page"},
+    "planned_2050_capacity_mcm": {"value": "about 1,700", "source": "comptroller_2024 (Water Authority forecast June 2023)"},
+    "state_purchase_2022": {"value": "about NIS 1.5 billion for 540 MCM supplied in 2022", "source": "comptroller_2024_en"}
+  },
+  "national_desalinated_volume_mcm_per_year": {
+    "source": "WA_volumes_by_year (table under the chart). Totals are as printed (rounded in the table, decimals from chart labels).",
+    "by_year": {
+      "2005": {"total": 20,    "ashkelon": 20,  "palmachim": 0,  "hadera": 0,   "sorek": 0,   "ashdod": 0},
+      "2006": {"total": 100,   "ashkelon": 100, "palmachim": 0,  "hadera": 0,   "sorek": 0,   "ashdod": 0},
+      "2007": {"total": 120,   "ashkelon": 105, "palmachim": 15, "hadera": 0,   "sorek": 0,   "ashdod": 0},
+      "2008": {"total": 141.5, "ashkelon": 112, "palmachim": 30, "hadera": 0,   "sorek": 0,   "ashdod": 0},
+      "2009": {"total": 170,   "ashkelon": 113, "palmachim": 37, "hadera": 20,  "sorek": 0,   "ashdod": 0},
+      "2010": {"total": 285,   "ashkelon": 120, "palmachim": 45, "hadera": 120, "sorek": 0,   "ashdod": 0},
+      "2011": {"total": 293,   "ashkelon": 120, "palmachim": 46, "hadera": 127, "sorek": 0,   "ashdod": 0},
+      "2012": {"total": 310.9, "ashkelon": 121, "palmachim": 48, "hadera": 143, "sorek": 0,   "ashdod": 0},
+      "2013": {"total": 351.9, "ashkelon": 117, "palmachim": 69, "hadera": 126, "sorek": 40,  "ashdod": 0},
+      "2014": {"total": 350,   "ashkelon": 80,  "palmachim": 65, "hadera": 85,  "sorek": 120, "ashdod": 0},
+      "2015": {"total": 503.4, "ashkelon": 117, "palmachim": 90, "hadera": 127, "sorek": 150, "ashdod": 19},
+      "2016": {"total": 550,   "ashkelon": 104, "palmachim": 80, "hadera": 127, "sorek": 150, "ashdod": 89},
+      "2017": {"total": 586.0, "ashkelon": 119, "palmachim": 91, "hadera": 135, "sorek": 158, "ashdod": 84},
+      "2018": {"total": 644.5, "ashkelon": 122, "palmachim": 95, "hadera": 155, "sorek": 173, "ashdod": 100},
+      "2019": {"total": 654.0, "ashkelon": 125, "palmachim": 98, "hadera": 159, "sorek": 174, "ashdod": 98},
+      "2020": {"total": 586.0, "ashkelon": 115, "palmachim": 88, "hadera": 137, "sorek": 152, "ashdod": 94},
+      "2021": {"total": 532.4, "ashkelon": 104, "palmachim": 78, "hadera": 132, "sorek": 131, "ashdod": 87},
+      "2022": {"total": 533.5, "ashkelon": 104, "palmachim": 78, "hadera": 133, "sorek": 134, "ashdod": 84},
+      "2023": {"total": 589.1, "ashkelon": 119, "palmachim": 90, "hadera": 139, "sorek": 156, "ashdod": 86}
+    },
+    "comptroller_chart4_totals_2013_2022": {
+      "source": "comptroller_2024_he p.5, chart 4 (Water Authority data)",
+      "values": {"2013": 351, "2014": 350, "2015": 503.4, "2016": 550, "2017": 586, "2018": 644, "2019": 654, "2020": 586, "2021": 533, "2022": 533.5},
+      "note": "2021 differs slightly from WA table (533 vs 532.4)."
+    },
+    "share_of_freshwater_supplied_from_desalination_pct": {
+      "source": "comptroller_2024_he p.6, chart 5 (Water Authority data)",
+      "values": {"2017": 38, "2018": 44, "2019": 41, "2020": 39, "2021": 33, "2022": 33}
+    }
+  },
+  "intake_water_quality_events": {
+    "comptroller_table8_production_halts_2007_2023": {
+      "source": "comptroller_2024_he, table 8, printed pages 27-28 (PDF pages 28-29). Plants are anonymised by the Comptroller as letters.",
+      "summary": "14 seawater contamination incidents caused production halts from 2007 to Dec 2023: 8 microbial, 4 fuel/oil, 2 turbidity during storm and earthquake (EN abstract). Halts lasted from several hours to five days.",
+      "events": [
+        {"plant": "E", "date": "9.8.07", "event": "suspected microbial contamination", "halt": "about 30 hours"},
+        {"plant": "E", "date": "March 2008", "event": "enhanced algal bloom, appearance of micro-jellyfish and TOC load", "halt": "several hours"},
+        {"plant": "E", "date": "16.3.16-17.3.16", "event": "sea pollution from Nahal Sorek, yellow patch at sea", "halt": "about 21 hours"},
+        {"plant": "E", "date": "10.1.17-11.1.17", "event": "fuel and oil leak to sea from a cracked pipe at a fuel unloading site", "halt": "about 26 hours"},
+        {"plant": "E", "date": "31.8.21-3.9.21", "event": "production halt after microbial deviations; restart 2.9.21; MoH halted again until 3.9.21", "halt": "4 days"},
+        {"plant": "D", "date": "2.9.21-3.9.21", "event": "sea contamination and microbial deviations; MoH ordered halt until 3.9.21", "halt": "2 days"},
+        {"plant": "D", "date": "7.2.23", "event": "contamination after effluent and sewage discharge to sea; high SDI (Turkey earthquake and sea storm) and microbial deviations", "halt": "13 hours"},
+        {"plant": "C", "date": "7.9.17-9.9.17", "event": "sanitary sewage flow (from outside Israel) to sea, high SDI", "halt": "3 days"},
+        {"plant": "C", "date": "30.10.20", "event": "crude oil leak near the intake heads", "halt": "6 hours"},
+        {"plant": "C", "date": "6.2.23-7.2.23", "event": "high SDI (Turkey earthquake and sea storm) and microbial deviations from 7.2.23 tests", "halt": "31.5 hours"},
+        {"plant": "A", "date": "9.1.13-13.1.13", "event": "turbidity and high SDI at plant inlet from raw sewage discharge into nearby stream after WWTP flooding in extreme weather", "halt": "4 days"},
+        {"plant": "A", "date": "31.1.16-2.2.16", "event": "filtration capacity impaired by effluent discharge from a WWTP", "halt": "3 days"},
+        {"plant": "B", "date": "9.1.17-13.1.17", "event": "fuel and oil leak to sea from a cracked connecting pipe at a fuel unloading site", "halt": "5 days"},
+        {"plant": "B", "date": "27.1.17-29.1.17", "event": "additional oil leak in the same area (oil trapped between rocks released)", "halt": "3 days"}
+      ]
+    },
+    "aug_sep_2026_microalgae_turbidity_event": {
+      "official": [
+        {"date": "2026-08-31", "source": "Water Authority news: https://www.gov.il/he/pages/update-supply-disruptions-notice",
+         "content": "Severe seawater turbidity 'following the weather' led to temporary stop of some private desalination plants; fresh-water supply to agriculture in the south reduced."},
+        {"date": "2026-09-06", "source": "State Comptroller newsroom: https://www.mevaker.gov.il/newsroom/2026-09-06",
+         "content": "Five of six desalination plants shut down due to unusual seawater turbidity caused by a bloom of tiny algae that drifted north from Egypt."},
+        {"date": "2026-09-14", "source": "Ministry of Energy and Water Authority update: https://www.gov.il/he/pages/updating002",
+         "content": "All desalination plants operating, 2 at full capacity and the rest partially; plants ordered dedicated membrane stock."},
+        {"date": "2026-11-18", "source": "Water Authority news: https://www.gov.il/he/pages/atzot001",
+         "content": "End of August: unusual micro-algae bloom caused turbidity along the coast; five of six large Mediterranean plants shut, returned partially and gradually over several weeks; IOLR preliminary research: source probably the Nile delta, carried by currents; tiny algae passed the intake filters."}
+      ],
+      "news_secondary": [
+        {"source": "Globes, 2026-09-01: https://en.globes.co.il/en/article-1001554129", "content": "Ashkelon, Ashdod, Palmachim, Sorek A, Sorek B shut; Hadera kept operating at least partially; shutdowns began weekend of 29-30 Aug."},
+        {"source": "Ynet (around 2026-08-31): https://www.ynetnews.com/environment/article/bj9zi0zomx", "content": "Ashkelon and Ashdod shut Saturday, Sorek and Palmachim Sunday; Hadera the only major plant operating Monday."},
+        {"source": "Smart Water Magazine, 2026-09-02: https://smartwatermagazine.com/news/smart-water-magazine/five-of-israels-six-mediterranean-desalination-plants-offline-as-seawater-turbidity-halts-filtration-developing", "content": "Same five plants; IOLR attributes turbidity to microalgae from the Nile delta."},
+        {"source": "JNS, 2026-09-09: https://www.jns.org/news/israel-news/two-israeli-desalination-plants-offline-after-microalgae-plume-from-egypt", "content": "Two plants still fully offline; Water Authority official: no bloom like this for 20 or 30 years."}
+      ],
+      "disagreement": "The first official notice (31.08) attributes turbidity to the weather; later official items (Comptroller 06.09, Water Authority 18.11) attribute it to a micro-algae bloom from Egypt / the Nile delta."
+    },
+    "jellyfish_events": "No official or reputable report of a jellyfish event that forced an Israeli desalination plant to cut production was found in this session, apart from the March 2008 'micro-jellyfish' entry in comptroller table 8."
+  }
+}

@@ -224,11 +224,11 @@ def reset_demo() -> dict:
     stamp = time.strftime("%Y%m%d-%H%M%S")
     keep = Path(config.DATA_DIR) / "_reset" / stamp
     keep.mkdir(parents=True, exist_ok=True)
-    for name in ("agent_feed.jsonl", "cmms_outbox.jsonl", "ideas.json", "portfolio_stage.json"):
+    for name in ("agent_feed.jsonl", "cmms_outbox.jsonl", "ideas.json", "portfolio_stage.json", "automation_state.json"):
         p = Path(config.DATA_DIR) / name
         if p.exists():
             shutil.copy2(p, keep / name)
-            p.write_text({"ideas.json": "[]", "portfolio_stage.json": "{}"}.get(name, ""), encoding="utf-8")
+            p.write_text({"ideas.json": "[]", "portfolio_stage.json": "{}", "automation_state.json": "{}"}.get(name, ""), encoding="utf-8")
     con = workorders._db()
     rows = [dict(r) for r in con.execute("SELECT * FROM work_orders")]
     (keep / "work_orders.json").write_text(json.dumps(rows, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -238,7 +238,7 @@ def reset_demo() -> dict:
     con.close()
     from . import approvals
 
-    other = approvals.reset()
+    other = approvals.reset(keep=keep)
     with agents._lock:
         agents.FEED.clear()
         agents.STATE.update(last_brief=None, last_draft_check=None)

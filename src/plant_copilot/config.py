@@ -11,7 +11,8 @@ ROOT = Path(__file__).resolve().parents[2]
 # Real environment variables win. The file is git-ignored.
 # keys-setup.txt is the same template filled in place (also git-ignored). Empty values are skipped,
 # so an empty line in one file never hides a value in the other.
-for _env in (ROOT / ".env", ROOT / "keys-setup.txt"):
+# PLANT_NO_ENV_FILE=1 skips both files (the UI test server runs with no key on purpose).
+for _env in () if os.environ.get("PLANT_NO_ENV_FILE") == "1" else (ROOT / ".env", ROOT / "keys-setup.txt"):
     if not _env.exists():
         continue
     for _line in _env.read_text(encoding="utf-8").splitlines():

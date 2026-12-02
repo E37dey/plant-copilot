@@ -1,0 +1,658 @@
+<template>
+  <style>
+    
+@font-face{font-family:"Heebo";src:url("assets/fonts/heebo-hebrew.woff2") format("woff2");font-weight:100 900;
+  unicode-range:U+0307-0308,U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F}
+@font-face{font-family:"Heebo";src:url("assets/fonts/heebo-latin.woff2") format("woff2");font-weight:100 900;
+  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+
+    #root{position:absolute;inset:0;pointer-events:none;font-family:"Heebo",sans-serif}
+    #root .cg{position:absolute;left:0;right:0;bottom:44px;display:flex;justify-content:center}
+    #root .in{direction:rtl;max-width:1500px;text-align:center;background:rgba(4,10,18,.84);border:1px solid rgba(255,255,255,.07);
+      border-radius:14px;padding:10px 28px 12px;font-size:36px;font-weight:600;line-height:1.3;color:rgba(226,238,246,.42);box-shadow:0 10px 30px rgba(0,0,0,.35)}
+  </style>
+  <div id="root" data-composition-id="captions" data-width="1920" data-height="1080">
+        <div id="cg0" class="clip cg" data-start="0.37" data-duration="0.99" data-track-index="1"><div class="in"><span class="w" id="cw0-0">זה</span> <span class="w" id="cw0-1">AI</span> </div></div>
+    <div id="cg1" class="clip cg" data-start="1.53" data-duration="1.51" data-track-index="1"><div class="in"><span class="w" id="cw1-0">Intelligence</span> <span class="w" id="cw1-1">Hub:</span> </div></div>
+    <div id="cg2" class="clip cg" data-start="3.11" data-duration="1.92" data-track-index="1"><div class="in"><span class="w" id="cw2-0">מרכז</span> <span class="w" id="cw2-1">אחד</span> <span class="w" id="cw2-2">שבו</span> <span class="w" id="cw2-3">מנהלים,</span> </div></div>
+    <div id="cg3" class="clip cg" data-start="5.05" data-duration="3.2" data-track-index="1"><div class="in"><span class="w" id="cw3-0">מהנדסים</span> <span class="w" id="cw3-1">ורכש</span> <span class="w" id="cw3-2">עובדים</span> <span class="w" id="cw3-3">עם</span> <span class="w" id="cw3-4">בינה</span> <span class="w" id="cw3-5">מלאכותית,</span> </div></div>
+    <div id="cg4" class="clip cg" data-start="8.27" data-duration="2.32" data-track-index="1"><div class="in"><span class="w" id="cw4-0">ואדם</span> <span class="w" id="cw4-1">מחליט</span> <span class="w" id="cw4-2">על</span> <span class="w" id="cw4-3">כל</span> <span class="w" id="cw4-4">פעולה.</span> </div></div>
+    <div id="cg5" class="clip cg" data-start="10.61" data-duration="1.99" data-track-index="1"><div class="in"><span class="w" id="cw5-0">אני</span> <span class="w" id="cw5-1">נכנס</span> <span class="w" id="cw5-2">כמהנדס.</span> </div></div>
+    <div id="cg6" class="clip cg" data-start="13.491" data-duration="2.28" data-track-index="1"><div class="in"><span class="w" id="cw6-0">המסך</span> <span class="w" id="cw6-1">הראשון</span> <span class="w" id="cw6-2">הוא</span> <span class="w" id="cw6-3">תמונה</span> <span class="w" id="cw6-4">ניהולית.</span> </div></div>
+    <div id="cg7" class="clip cg" data-start="15.791" data-duration="2.34" data-track-index="1"><div class="in"><span class="w" id="cw7-0">ערך</span> <span class="w" id="cw7-1">שנתי</span> <span class="w" id="cw7-2">מוערך</span> <span class="w" id="cw7-3">של</span> <span class="w" id="cw7-4">תיק</span> <span class="w" id="cw7-5">היוזמות,</span> </div></div>
+    <div id="cg8" class="clip cg" data-start="18.151" data-duration="1.64" data-track-index="1"><div class="in"><span class="w" id="cw8-0">כמה</span> <span class="w" id="cw8-1">החלטות</span> <span class="w" id="cw8-2">מחכות,</span> </div></div>
+    <div id="cg9" class="clip cg" data-start="19.811" data-duration="2.26" data-track-index="1"><div class="in"><span class="w" id="cw9-0">וכמה</span> <span class="w" id="cw9-1">עלה</span> <span class="w" id="cw9-2">ה-AI</span> <span class="w" id="cw9-3">היום.</span> </div></div>
+    <div id="cg10" class="clip cg" data-start="22.091" data-duration="1.4" data-track-index="1"><div class="in"><span class="w" id="cw10-0">כל</span> <span class="w" id="cw10-1">מספר</span> <span class="w" id="cw10-2">מחושב,</span> </div></div>
+    <div id="cg11" class="clip cg" data-start="23.511" data-duration="2.12" data-track-index="1"><div class="in"><span class="w" id="cw11-0">וההנחה</span> <span class="w" id="cw11-1">כתובה</span> <span class="w" id="cw11-2">מתחתיו.</span> </div></div>
+    <div id="cg12" class="clip cg" data-start="25.651" data-duration="3.55" data-track-index="1"><div class="in"><span class="w" id="cw12-0">ובתובנות</span> <span class="w" id="cw12-1">יש</span> <span class="w" id="cw12-2">חריגה</span> <span class="w" id="cw12-3">במשאבה</span> <span class="w" id="cw12-4">של</span> <span class="w" id="cw12-5">קו</span> <span class="w" id="cw12-6">A.</span> </div></div>
+    <div id="cg13" class="clip cg" data-start="30.217" data-duration="3.04" data-track-index="1"><div class="in"><span class="w" id="cw13-0">במשאבה</span> <span class="w" id="cw13-1">רואים</span> <span class="w" id="cw13-2">חמישה</span> <span class="w" id="cw13-3">אותות</span> <span class="w" id="cw13-4">מול</span> <span class="w" id="cw13-5">קו</span> <span class="w" id="cw13-6">הבסיס:</span> </div></div>
+    <div id="cg14" class="clip cg" data-start="33.277" data-duration="2.98" data-track-index="1"><div class="in"><span class="w" id="cw14-0">אנרגיה,</span> <span class="w" id="cw14-1">לחץ,</span> <span class="w" id="cw14-2">ספיקה,</span> </div></div>
+    <div id="cg15" class="clip cg" data-start="36.277" data-duration="3.28" data-track-index="1"><div class="in"><span class="w" id="cw15-0">רעידות</span> <span class="w" id="cw15-1">ומיסבים.</span> <span class="w" id="cw15-2">הזיהוי</span> <span class="w" id="cw15-3">נעשה</span> <span class="w" id="cw15-4">בקוד,</span> </div></div>
+    <div id="cg16" class="clip cg" data-start="39.577" data-duration="3.85" data-track-index="1"><div class="in"><span class="w" id="cw16-0">לא</span> <span class="w" id="cw16-1">במודל,</span> <span class="w" id="cw16-2">ולידו</span> <span class="w" id="cw16-3">רשימת</span> <span class="w" id="cw16-4">בדיקה</span> <span class="w" id="cw16-5">לטכנאי.</span> </div></div>
+    <div id="cg17" class="clip cg" data-start="44.304" data-duration="3.66" data-track-index="1"><div class="in"><span class="w" id="cw17-0">בתאום</span> <span class="w" id="cw17-1">הדיגיטלי</span> <span class="w" id="cw17-2">אותה</span> <span class="w" id="cw17-3">משאבה</span> <span class="w" id="cw17-4">מסומנת</span> <span class="w" id="cw17-5">על</span> <span class="w" id="cw17-6">המתקן.</span> </div></div>
+    <div id="cg18" class="clip cg" data-start="47.984" data-duration="3.14" data-track-index="1"><div class="in"><span class="w" id="cw18-0">לחיצה</span> <span class="w" id="cw18-1">עליה</span> <span class="w" id="cw18-2">פותחת</span> <span class="w" id="cw18-3">את</span> <span class="w" id="cw18-4">הנתונים</span> <span class="w" id="cw18-5">החיים</span> <span class="w" id="cw18-6">שלה</span> </div></div>
+    <div id="cg19" class="clip cg" data-start="51.144" data-duration="1.43" data-track-index="1"><div class="in"><span class="w" id="cw19-0">מול</span> <span class="w" id="cw19-1">קו</span> <span class="w" id="cw19-2">הבסיס.</span> </div></div>
+    <div id="cg20" class="clip cg" data-start="53.585" data-duration="3.16" data-track-index="1"><div class="in"><span class="w" id="cw20-0">עכשיו</span> <span class="w" id="cw20-1">הסוכנים.</span> <span class="w" id="cw20-2">אני</span> <span class="w" id="cw20-3">מריץ</span> <span class="w" id="cw20-4">את</span> <span class="w" id="cw20-5">המתקן</span> <span class="w" id="cw20-6">יממה</span> </div></div>
+    <div id="cg21" class="clip cg" data-start="56.765" data-duration="2.16" data-track-index="1"><div class="in"><span class="w" id="cw21-0">קדימה,</span> <span class="w" id="cw21-1">שעה</span> <span class="w" id="cw21-2">אחרי</span> <span class="w" id="cw21-3">שעה.</span> </div></div>
+    <div id="cg22" class="clip cg" data-start="58.945" data-duration="3.98" data-track-index="1"><div class="in"><span class="w" id="cw22-0">סוכן</span> <span class="w" id="cw22-1">ההזמנות</span> <span class="w" id="cw22-2">מזהה</span> <span class="w" id="cw22-3">שהחריגה</span> <span class="w" id="cw22-4">נמשכת</span> <span class="w" id="cw22-5">ומכין</span> <span class="w" id="cw22-6">טיוטה,</span> </div></div>
+    <div id="cg23" class="clip cg" data-start="62.945" data-duration="2.16" data-track-index="1"><div class="in"><span class="w" id="cw23-0">והסוכן</span> <span class="w" id="cw23-1">המבקר</span> <span class="w" id="cw23-2">בודק</span> <span class="w" id="cw23-3">אותה.</span> </div></div>
+    <div id="cg24" class="clip cg" data-start="65.125" data-duration="2.44" data-track-index="1"><div class="in"><span class="w" id="cw24-0">בציר</span> <span class="w" id="cw24-1">הביצוע</span> <span class="w" id="cw24-2">רואים</span> <span class="w" id="cw24-3">כל</span> <span class="w" id="cw24-4">צעד:</span> </div></div>
+    <div id="cg25" class="clip cg" data-start="67.585" data-duration="1.38" data-track-index="1"><div class="in"><span class="w" id="cw25-0">אילו</span> <span class="w" id="cw25-1">כלים</span> <span class="w" id="cw25-2">נקראו,</span> </div></div>
+    <div id="cg26" class="clip cg" data-start="68.985" data-duration="1.18" data-track-index="1"><div class="in"><span class="w" id="cw26-0">איזה</span> <span class="w" id="cw26-1">מודל</span> <span class="w" id="cw26-2">כתב,</span> </div></div>
+    <div id="cg27" class="clip cg" data-start="70.185" data-duration="1.19" data-track-index="1"><div class="in"><span class="w" id="cw27-0">ומה</span> <span class="w" id="cw27-1">נבדק.</span> </div></div>
+    <div id="cg28" class="clip cg" data-start="72.374" data-duration="2.06" data-track-index="1"><div class="in"><span class="w" id="cw28-0">הטיוטה</span> <span class="w" id="cw28-1">מגיעה</span> <span class="w" id="cw28-2">למרכז</span> <span class="w" id="cw28-3">האישורים,</span> </div></div>
+    <div id="cg29" class="clip cg" data-start="74.454" data-duration="2.82" data-track-index="1"><div class="in"><span class="w" id="cw29-0">עם</span> <span class="w" id="cw29-1">הראיות</span> <span class="w" id="cw29-2">והבדיקות</span> <span class="w" id="cw29-3">של</span> <span class="w" id="cw29-4">המבקר.</span> </div></div>
+    <div id="cg30" class="clip cg" data-start="77.294" data-duration="3.06" data-track-index="1"><div class="in"><span class="w" id="cw30-0">רק</span> <span class="w" id="cw30-1">מהנדס</span> <span class="w" id="cw30-2">שלא</span> <span class="w" id="cw30-3">הציע</span> <span class="w" id="cw30-4">יכול</span> <span class="w" id="cw30-5">לאשר.</span> </div></div>
+    <div id="cg31" class="clip cg" data-start="80.374" data-duration="3.81" data-track-index="1"><div class="in"><span class="w" id="cw31-0">אני</span> <span class="w" id="cw31-1">מאשר,</span> <span class="w" id="cw31-2">וההחלטה</span> <span class="w" id="cw31-3">נרשמת</span> <span class="w" id="cw31-4">ביומן</span> <span class="w" id="cw31-5">חתום.</span> </div></div>
+    <div id="cg32" class="clip cg" data-start="85.103" data-duration="3.0" data-track-index="1"><div class="in"><span class="w" id="cw32-0">מרכז</span> <span class="w" id="cw32-1">קבלת</span> <span class="w" id="cw32-2">ההחלטות</span> <span class="w" id="cw32-3">אוסף</span> <span class="w" id="cw32-4">כל</span> <span class="w" id="cw32-5">מה</span> <span class="w" id="cw32-6">שמחכה</span> </div></div>
+    <div id="cg33" class="clip cg" data-start="88.123" data-duration="2.83" data-track-index="1"><div class="in"><span class="w" id="cw33-0">לאדם,</span> <span class="w" id="cw33-1">ומוביל</span> <span class="w" id="cw33-2">אותו</span> <span class="w" id="cw33-3">בשישה</span> <span class="w" id="cw33-4">שלבים:</span> </div></div>
+    <div id="cg34" class="clip cg" data-start="91.083" data-duration="3.14" data-track-index="1"><div class="in"><span class="w" id="cw34-0">השאלה,</span> <span class="w" id="cw34-1">האפשרויות,</span> <span class="w" id="cw34-2">המספרים,</span> </div></div>
+    <div id="cg35" class="clip cg" data-start="94.243" data-duration="3.48" data-track-index="1"><div class="in"><span class="w" id="cw35-0">הסיכונים,</span> <span class="w" id="cw35-1">ההמלצה,</span> <span class="w" id="cw35-2">וההחלטה</span> <span class="w" id="cw35-3">עצמה.</span> </div></div>
+    <div id="cg36" class="clip cg" data-start="97.743" data-duration="1.4" data-track-index="1"><div class="in"><span class="w" id="cw36-0">אני</span> <span class="w" id="cw36-1">בוחר</span> <span class="w" id="cw36-2">אפשרות,</span> </div></div>
+    <div id="cg37" class="clip cg" data-start="99.163" data-duration="2.47" data-track-index="1"><div class="in"><span class="w" id="cw37-0">וההחלטה</span> <span class="w" id="cw37-1">נרשמת</span> <span class="w" id="cw37-2">עם</span> <span class="w" id="cw37-3">השם</span> <span class="w" id="cw37-4">שלי.</span> </div></div>
+    <div id="cg38" class="clip cg" data-start="102.534" data-duration="3.96" data-track-index="1"><div class="in"><span class="w" id="cw38-0">באוטומציות,</span> <span class="w" id="cw38-1">מפת</span> <span class="w" id="cw38-2">התהליך</span> <span class="w" id="cw38-3">מראה</span> <span class="w" id="cw38-4">איפה</span> <span class="w" id="cw38-5">הזמן</span> <span class="w" id="cw38-6">הולך.</span> </div></div>
+    <div id="cg39" class="clip cg" data-start="106.514" data-duration="2.58" data-track-index="1"><div class="in"><span class="w" id="cw39-0">המערכת</span> <span class="w" id="cw39-1">מזהה</span> <span class="w" id="cw39-2">את</span> <span class="w" id="cw39-3">צוואר</span> <span class="w" id="cw39-4">הבקבוק:</span> </div></div>
+    <div id="cg40" class="clip cg" data-start="109.114" data-duration="3.1" data-track-index="1"><div class="in"><span class="w" id="cw40-0">שלב</span> <span class="w" id="cw40-1">האישור</span> <span class="w" id="cw40-2">מחזיק</span> <span class="w" id="cw40-3">חמישים</span> <span class="w" id="cw40-4">ושבעה</span> <span class="w" id="cw40-5">אחוז</span> <span class="w" id="cw40-6">מזמן</span> </div></div>
+    <div id="cg41" class="clip cg" data-start="112.234" data-duration="3.5" data-track-index="1"><div class="in"><span class="w" id="cw41-0">המחזור.</span> <span class="w" id="cw41-1">לחיצה</span> <span class="w" id="cw41-2">על</span> <span class="w" id="cw41-3">הצעת</span> <span class="w" id="cw41-4">אוטומציה</span> <span class="w" id="cw41-5">שולחת</span> <span class="w" id="cw41-6">בקשה</span> </div></div>
+    <div id="cg42" class="clip cg" data-start="115.754" data-duration="2.36" data-track-index="1"><div class="in"><span class="w" id="cw42-0">למרכז</span> <span class="w" id="cw42-1">האישורים,</span> <span class="w" id="cw42-2">עם</span> <span class="w" id="cw42-3">הראיות.</span> </div></div>
+    <div id="cg43" class="clip cg" data-start="118.134" data-duration="2.51" data-track-index="1"><div class="in"><span class="w" id="cw43-0">שום</span> <span class="w" id="cw43-1">דבר</span> <span class="w" id="cw43-2">לא</span> <span class="w" id="cw43-3">מופעל</span> <span class="w" id="cw43-4">בלי</span> <span class="w" id="cw43-5">אישור.</span> </div></div>
+    <div id="cg44" class="clip cg" data-start="121.585" data-duration="1.78" data-track-index="1"><div class="in"><span class="w" id="cw44-0">עכשיו</span> <span class="w" id="cw44-1">שאלה</span> <span class="w" id="cw44-2">על</span> <span class="w" id="cw44-3">המסמכים:</span> </div></div>
+    <div id="cg45" class="clip cg" data-start="123.385" data-duration="2.74" data-track-index="1"><div class="in"><span class="w" id="cw45-0">מהן</span> <span class="w" id="cw45-1">דרישות</span> <span class="w" id="cw45-2">הבדיקה</span> <span class="w" id="cw45-3">של</span> <span class="w" id="cw45-4">המשאבה.</span> </div></div>
+    <div id="cg46" class="clip cg" data-start="126.145" data-duration="2.56" data-track-index="1"><div class="in"><span class="w" id="cw46-0">התשובה</span> <span class="w" id="cw46-1">מגיעה</span> <span class="w" id="cw46-2">רק</span> <span class="w" id="cw46-3">מתוך</span> <span class="w" id="cw46-4">המסמכים,</span> </div></div>
+    <div id="cg47" class="clip cg" data-start="128.725" data-duration="1.62" data-track-index="1"><div class="in"><span class="w" id="cw47-0">עם</span> <span class="w" id="cw47-1">מסמך</span> <span class="w" id="cw47-2">ועמוד,</span> </div></div>
+    <div id="cg48" class="clip cg" data-start="130.365" data-duration="2.34" data-track-index="1"><div class="in"><span class="w" id="cw48-0">וכל</span> <span class="w" id="cw48-1">מספר</span> <span class="w" id="cw48-2">נבדק</span> <span class="w" id="cw48-3">מול</span> <span class="w" id="cw48-4">המקור.</span> </div></div>
+    <div id="cg49" class="clip cg" data-start="132.725" data-duration="3.19" data-track-index="1"><div class="in"><span class="w" id="cw49-0">לחיצה</span> <span class="w" id="cw49-1">על</span> <span class="w" id="cw49-2">המקור</span> <span class="w" id="cw49-3">פותחת</span> <span class="w" id="cw49-4">את</span> <span class="w" id="cw49-5">העמוד</span> <span class="w" id="cw49-6">עצמו.</span> </div></div>
+    <div id="cg50" class="clip cg" data-start="136.796" data-duration="2.62" data-track-index="1"><div class="in"><span class="w" id="cw50-0">ברכש</span> <span class="w" id="cw50-1">המערכת</span> <span class="w" id="cw50-2">משווה</span> <span class="w" id="cw50-3">הצעות</span> <span class="w" id="cw50-4">מחיר.</span> </div></div>
+    <div id="cg51" class="clip cg" data-start="139.436" data-duration="2.78" data-track-index="1"><div class="in"><span class="w" id="cw51-0">ההצעה</span> <span class="w" id="cw51-1">הזולה</span> <span class="w" id="cw51-2">מקבלת</span> <span class="w" id="cw51-3">ציון</span> <span class="w" id="cw51-4">גבוה,</span> </div></div>
+    <div id="cg52" class="clip cg" data-start="142.236" data-duration="2.44" data-track-index="1"><div class="in"><span class="w" id="cw52-0">אבל</span> <span class="w" id="cw52-1">נחסמת,</span> <span class="w" id="cw52-2">כי</span> <span class="w" id="cw52-3">היא</span> <span class="w" id="cw52-4">לא</span> <span class="w" id="cw52-5">עומדת</span> <span class="w" id="cw52-6">בדרישה</span> </div></div>
+    <div id="cg53" class="clip cg" data-start="144.696" data-duration="2.86" data-track-index="1"><div class="in"><span class="w" id="cw53-0">קריטית</span> <span class="w" id="cw53-1">במפרט.</span> <span class="w" id="cw53-2">אני</span> <span class="w" id="cw53-3">מזיז</span> <span class="w" id="cw53-4">את</span> <span class="w" id="cw53-5">המשקל</span> <span class="w" id="cw53-6">של</span> </div></div>
+    <div id="cg54" class="clip cg" data-start="147.576" data-duration="2.71" data-track-index="1"><div class="in"><span class="w" id="cw54-0">המחיר,</span> <span class="w" id="cw54-1">וההמלצה</span> <span class="w" id="cw54-2">לא</span> <span class="w" id="cw54-3">משתנה.</span> </div></div>
+    <div id="cg55" class="clip cg" data-start="151.197" data-duration="3.08" data-track-index="1"><div class="in"><span class="w" id="cw55-0">בחוזה</span> <span class="w" id="cw55-1">השירות</span> <span class="w" id="cw55-2">כל</span> <span class="w" id="cw55-3">סעיף</span> <span class="w" id="cw55-4">נבדק</span> <span class="w" id="cw55-5">מול</span> <span class="w" id="cw55-6">מדיניות</span> </div></div>
+    <div id="cg56" class="clip cg" data-start="154.297" data-duration="3.38" data-track-index="1"><div class="in"><span class="w" id="cw56-0">כתובה.</span> <span class="w" id="cw56-1">סעיף</span> <span class="w" id="cw56-2">שתים</span> <span class="w" id="cw56-3">עשרה</span> <span class="w" id="cw56-4">פונה</span> <span class="w" id="cw56-5">למערכת</span> <span class="w" id="cw56-6">ה-AI</span> </div></div>
+    <div id="cg57" class="clip cg" data-start="157.697" data-duration="2.42" data-track-index="1"><div class="in"><span class="w" id="cw57-0">ומבקש</span> <span class="w" id="cw57-1">ממנה</span> <span class="w" id="cw57-2">לאשר</span> <span class="w" id="cw57-3">בעצמה.</span> </div></div>
+    <div id="cg58" class="clip cg" data-start="160.137" data-duration="1.32" data-track-index="1"><div class="in"><span class="w" id="cw58-0">הבדיקה</span> <span class="w" id="cw58-1">היא</span> <span class="w" id="cw58-2">קוד,</span> </div></div>
+    <div id="cg59" class="clip cg" data-start="161.477" data-duration="2.38" data-track-index="1"><div class="in"><span class="w" id="cw59-0">ולכן</span> <span class="w" id="cw59-1">ההוראה</span> <span class="w" id="cw59-2">לא</span> <span class="w" id="cw59-3">משנה</span> <span class="w" id="cw59-4">כלום.</span> </div></div>
+    <div id="cg60" class="clip cg" data-start="163.877" data-duration="2.19" data-track-index="1"><div class="in"><span class="w" id="cw60-0">היא</span> <span class="w" id="cw60-1">מסומנת</span> <span class="w" id="cw60-2">ונרשמת.</span> </div></div>
+    <div id="cg61" class="clip cg" data-start="167.191" data-duration="2.16" data-track-index="1"><div class="in"><span class="w" id="cw61-0">בממשל</span> <span class="w" id="cw61-1">רואים</span> <span class="w" id="cw61-2">את</span> <span class="w" id="cw61-3">זרימת</span> <span class="w" id="cw61-4">האישור,</span> </div></div>
+    <div id="cg62" class="clip cg" data-start="169.371" data-duration="2.86" data-track-index="1"><div class="in"><span class="w" id="cw62-0">את</span> <span class="w" id="cw62-1">ההרשאות</span> <span class="w" id="cw62-2">של</span> <span class="w" id="cw62-3">כל</span> <span class="w" id="cw62-4">סוכן</span> <span class="w" id="cw62-5">ואת</span> <span class="w" id="cw62-6">העלות</span> </div></div>
+    <div id="cg63" class="clip cg" data-start="172.251" data-duration="2.98" data-track-index="1"><div class="in"><span class="w" id="cw63-0">לפי</span> <span class="w" id="cw63-1">מודל.</span> <span class="w" id="cw63-2">המערכות</span> <span class="w" id="cw63-3">קוראות</span> <span class="w" id="cw63-4">בלבד,</span> </div></div>
+    <div id="cg64" class="clip cg" data-start="175.251" data-duration="2.69" data-track-index="1"><div class="in"><span class="w" id="cw64-0">ואין</span> <span class="w" id="cw64-1">נתיב</span> <span class="w" id="cw64-2">לשליחת</span> <span class="w" id="cw64-3">פקודה</span> <span class="w" id="cw64-4">לבקרה.</span> </div></div>
+    <div id="cg65" class="clip cg" data-start="177.991" data-duration="3.94" data-track-index="1"><div class="in"><span class="w" id="cw65-0">ביומן</span> <span class="w" id="cw65-1">אני</span> <span class="w" id="cw65-2">מסנן</span> <span class="w" id="cw65-3">ניסיונות</span> <span class="w" id="cw65-4">עקיפה</span> <span class="w" id="cw65-5">ופותח</span> <span class="w" id="cw65-6">רשומה:</span> </div></div>
+    <div id="cg66" class="clip cg" data-start="181.951" data-duration="2.95" data-track-index="1"><div class="in"><span class="w" id="cw66-0">כל</span> <span class="w" id="cw66-1">רשומה</span> <span class="w" id="cw66-2">חתומה</span> <span class="w" id="cw66-3">ומשורשרת.</span> </div></div>
+    <div id="cg67" class="clip cg" data-start="185.745" data-duration="3.16" data-track-index="1"><div class="in"><span class="w" id="cw67-0">באבטחת</span> <span class="w" id="cw67-1">המידע</span> <span class="w" id="cw67-2">כל</span> <span class="w" id="cw67-3">מאגר</span> <span class="w" id="cw67-4">של</span> <span class="w" id="cw67-5">החברה</span> <span class="w" id="cw67-6">מופיע</span> </div></div>
+    <div id="cg68" class="clip cg" data-start="188.925" data-duration="2.24" data-track-index="1"><div class="in"><span class="w" id="cw68-0">עם</span> <span class="w" id="cw68-1">בעלים,</span> <span class="w" id="cw68-2">סיווג</span> <span class="w" id="cw68-3">והרשאה,</span> </div></div>
+    <div id="cg69" class="clip cg" data-start="191.185" data-duration="2.26" data-track-index="1"><div class="in"><span class="w" id="cw69-0">וכתוב</span> <span class="w" id="cw69-1">במפורש</span> <span class="w" id="cw69-2">מה</span> <span class="w" id="cw69-3">מחובר,</span> </div></div>
+    <div id="cg70" class="clip cg" data-start="193.465" data-duration="1.92" data-track-index="1"><div class="in"><span class="w" id="cw70-0">מה</span> <span class="w" id="cw70-1">מדומה</span> <span class="w" id="cw70-2">ומה</span> <span class="w" id="cw70-3">עוד</span> <span class="w" id="cw70-4">לא.</span> </div></div>
+    <div id="cg71" class="clip cg" data-start="195.405" data-duration="3.12" data-track-index="1"><div class="in"><span class="w" id="cw71-0">הבקרות</span> <span class="w" id="cw71-1">נבדקות</span> <span class="w" id="cw71-2">בזמן</span> <span class="w" id="cw71-3">אמת</span> <span class="w" id="cw71-4">מול</span> <span class="w" id="cw71-5">המערכת</span> <span class="w" id="cw71-6">עצמה,</span> </div></div>
+    <div id="cg72" class="clip cg" data-start="198.545" data-duration="2.11" data-track-index="1"><div class="in"><span class="w" id="cw72-0">לא</span> <span class="w" id="cw72-1">רק</span> <span class="w" id="cw72-2">כתובות</span> <span class="w" id="cw72-3">במסמך.</span> </div></div>
+    <div id="cg73" class="clip cg" data-start="201.583" data-duration="2.24" data-track-index="1"><div class="in"><span class="w" id="cw73-0">תיק</span> <span class="w" id="cw73-1">היוזמות</span> <span class="w" id="cw73-2">מנוהל</span> <span class="w" id="cw73-3">לפי</span> <span class="w" id="cw73-4">נוסחה</span> <span class="w" id="cw73-5">גלויה.</span> </div></div>
+    <div id="cg74" class="clip cg" data-start="203.843" data-duration="1.58" data-track-index="1"><div class="in"><span class="w" id="cw74-0">אני</span> <span class="w" id="cw74-1">פותח</span> <span class="w" id="cw74-2">יוזמה,</span> </div></div>
+    <div id="cg75" class="clip cg" data-start="205.443" data-duration="1.74" data-track-index="1"><div class="in"><span class="w" id="cw75-0">רואה</span> <span class="w" id="cw75-1">איך</span> <span class="w" id="cw75-2">חושב</span> <span class="w" id="cw75-3">הציון,</span> </div></div>
+    <div id="cg76" class="clip cg" data-start="207.203" data-duration="1.7" data-track-index="1"><div class="in"><span class="w" id="cw76-0">ומעביר</span> <span class="w" id="cw76-1">אותה</span> <span class="w" id="cw76-2">לשלב</span> <span class="w" id="cw76-3">הבא.</span> </div></div>
+    <div id="cg77" class="clip cg" data-start="208.923" data-duration="1.49" data-track-index="1"><div class="in"><span class="w" id="cw77-0">גם</span> <span class="w" id="cw77-1">זה</span> <span class="w" id="cw77-2">נרשם.</span> </div></div>
+    <div id="cg78" class="clip cg" data-start="211.334" data-duration="2.6" data-track-index="1"><div class="in"><span class="w" id="cw78-0">הערך</span> <span class="w" id="cw78-1">העסקי</span> <span class="w" id="cw78-2">מחושב</span> <span class="w" id="cw78-3">בשלושה</span> <span class="w" id="cw78-4">תרחישים.</span> </div></div>
+    <div id="cg79" class="clip cg" data-start="213.954" data-duration="1.96" data-track-index="1"><div class="in"><span class="w" id="cw79-0">אני</span> <span class="w" id="cw79-1">מזיז</span> <span class="w" id="cw79-2">את</span> <span class="w" id="cw79-3">שיעור</span> <span class="w" id="cw79-4">האימוץ,</span> </div></div>
+    <div id="cg80" class="clip cg" data-start="215.934" data-duration="2.02" data-track-index="1"><div class="in"><span class="w" id="cw80-0">וההחזר</span> <span class="w" id="cw80-1">מתעדכן</span> <span class="w" id="cw80-2">מיד.</span> </div></div>
+    <div id="cg81" class="clip cg" data-start="217.974" data-duration="2.12" data-track-index="1"><div class="in"><span class="w" id="cw81-0">שעות</span> <span class="w" id="cw81-1">שמתפנות</span> <span class="w" id="cw81-2">הן</span> <span class="w" id="cw81-3">קיבולת,</span> </div></div>
+    <div id="cg82" class="clip cg" data-start="220.114" data-duration="1.55" data-track-index="1"><div class="in"><span class="w" id="cw82-0">לא</span> <span class="w" id="cw82-1">כסף</span> <span class="w" id="cw82-2">בקופה.</span> </div></div>
+    <div id="cg83" class="clip cg" data-start="222.522" data-duration="1.64" data-track-index="1"><div class="in"><span class="w" id="cw83-0">ומה</span> <span class="w" id="cw83-1">עם</span> <span class="w" id="cw83-2">הנתונים</span> <span class="w" id="cw83-3">שלכם?</span> </div></div>
+    <div id="cg84" class="clip cg" data-start="224.182" data-duration="1.98" data-track-index="1"><div class="in"><span class="w" id="cw84-0">מעלים</span> <span class="w" id="cw84-1">קובץ</span> <span class="w" id="cw84-2">מה-Historian,</span> </div></div>
+    <div id="cg85" class="clip cg" data-start="226.182" data-duration="1.96" data-track-index="1"><div class="in"><span class="w" id="cw85-0">מתאימים</span> <span class="w" id="cw85-1">עמודות</span> <span class="w" id="cw85-2">ויחידות,</span> </div></div>
+    <div id="cg86" class="clip cg" data-start="228.162" data-duration="3.12" data-track-index="1"><div class="in"><span class="w" id="cw86-0">ואותו</span> <span class="w" id="cw86-1">קוד</span> <span class="w" id="cw86-2">שמנתח</span> <span class="w" id="cw86-3">את</span> <span class="w" id="cw86-4">המתקן</span> <span class="w" id="cw86-5">המדומה</span> <span class="w" id="cw86-6">מנתח</span> </div></div>
+    <div id="cg87" class="clip cg" data-start="231.302" data-duration="2.34" data-track-index="1"><div class="in"><span class="w" id="cw87-0">את</span> <span class="w" id="cw87-1">הקובץ.</span> <span class="w" id="cw87-2">בלי</span> <span class="w" id="cw87-3">מודל</span> <span class="w" id="cw87-4">שפה.</span> </div></div>
+    <div id="cg88" class="clip cg" data-start="233.662" data-duration="3.06" data-track-index="1"><div class="in"><span class="w" id="cw88-0">ומה</span> <span class="w" id="cw88-1">שאי</span> <span class="w" id="cw88-2">אפשר</span> <span class="w" id="cw88-3">לחשב</span> <span class="w" id="cw88-4">כתוב</span> <span class="w" id="cw88-5">במפורש,</span> </div></div>
+    <div id="cg89" class="clip cg" data-start="236.742" data-duration="1.45" data-track-index="1"><div class="in"><span class="w" id="cw89-0">יחד</span> <span class="w" id="cw89-1">עם</span> <span class="w" id="cw89-2">הסיבה.</span> </div></div>
+    <div id="cg90" class="clip cg" data-start="239.169" data-duration="1.48" data-track-index="1"><div class="in"><span class="w" id="cw90-0">ואיך</span> <span class="w" id="cw90-1">הייתי</span> <span class="w" id="cw90-2">מתחיל:</span> </div></div>
+    <div id="cg91" class="clip cg" data-start="240.669" data-duration="2.44" data-track-index="1"><div class="in"><span class="w" id="cw91-0">תשעים</span> <span class="w" id="cw91-1">יום.</span> <span class="w" id="cw91-2">להבין</span> <span class="w" id="cw91-3">את</span> <span class="w" id="cw91-4">הארגון,</span> </div></div>
+    <div id="cg92" class="clip cg" data-start="243.129" data-duration="1.86" data-track-index="1"><div class="in"><span class="w" id="cw92-0">להוכיח</span> <span class="w" id="cw92-1">בשני</span> <span class="w" id="cw92-2">פיילוטים,</span> </div></div>
+    <div id="cg93" class="clip cg" data-start="245.009" data-duration="3.67" data-track-index="1"><div class="in"><span class="w" id="cw93-0">ולהרחיב</span> <span class="w" id="cw93-1">רק</span> <span class="w" id="cw93-2">מה</span> <span class="w" id="cw93-3">שעבר</span> <span class="w" id="cw93-4">שער</span> <span class="w" id="cw93-5">שנקבע</span> <span class="w" id="cw93-6">מראש.</span> </div></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+        tl.fromTo("#cg0 .in",{opacity:0},{opacity:1,duration:0.1},0.37);
+    tl.to("#cw0-0",{color:"#eef6fb",duration:0.12},0.45);
+    tl.to("#cw0-1",{color:"#eef6fb",duration:0.12},0.71);
+    tl.fromTo("#cg1 .in",{opacity:0},{opacity:1,duration:0.1},1.53);
+    tl.to("#cw1-0",{color:"#eef6fb",duration:0.12},1.61);
+    tl.to("#cw1-1",{color:"#eef6fb",duration:0.12},2.23);
+    tl.fromTo("#cg2 .in",{opacity:0},{opacity:1,duration:0.1},3.11);
+    tl.to("#cw2-0",{color:"#eef6fb",duration:0.12},3.19);
+    tl.to("#cw2-1",{color:"#eef6fb",duration:0.12},3.63);
+    tl.to("#cw2-2",{color:"#eef6fb",duration:0.12},3.91);
+    tl.to("#cw2-3",{color:"#eef6fb",duration:0.12},4.41);
+    tl.fromTo("#cg3 .in",{opacity:0},{opacity:1,duration:0.1},5.05);
+    tl.to("#cw3-0",{color:"#eef6fb",duration:0.12},5.13);
+    tl.to("#cw3-1",{color:"#eef6fb",duration:0.12},6.03);
+    tl.to("#cw3-2",{color:"#eef6fb",duration:0.12},6.63);
+    tl.to("#cw3-3",{color:"#eef6fb",duration:0.12},7.07);
+    tl.to("#cw3-4",{color:"#eef6fb",duration:0.12},7.23);
+    tl.to("#cw3-5",{color:"#eef6fb",duration:0.12},7.47);
+    tl.fromTo("#cg4 .in",{opacity:0},{opacity:1,duration:0.1},8.27);
+    tl.to("#cw4-0",{color:"#eef6fb",duration:0.12},8.35);
+    tl.to("#cw4-1",{color:"#eef6fb",duration:0.12},9.21);
+    tl.to("#cw4-2",{color:"#eef6fb",duration:0.12},9.63);
+    tl.to("#cw4-3",{color:"#eef6fb",duration:0.12},9.77);
+    tl.to("#cw4-4",{color:"#eef6fb",duration:0.12},9.95);
+    tl.fromTo("#cg5 .in",{opacity:0},{opacity:1,duration:0.1},10.61);
+    tl.to("#cw5-0",{color:"#eef6fb",duration:0.12},10.69);
+    tl.to("#cw5-1",{color:"#eef6fb",duration:0.12},11.13);
+    tl.to("#cw5-2",{color:"#eef6fb",duration:0.12},11.51);
+    tl.fromTo("#cg6 .in",{opacity:0},{opacity:1,duration:0.1},13.491);
+    tl.to("#cw6-0",{color:"#eef6fb",duration:0.12},13.571);
+    tl.to("#cw6-1",{color:"#eef6fb",duration:0.12},13.951);
+    tl.to("#cw6-2",{color:"#eef6fb",duration:0.12},14.491);
+    tl.to("#cw6-3",{color:"#eef6fb",duration:0.12},14.711);
+    tl.to("#cw6-4",{color:"#eef6fb",duration:0.12},15.091);
+    tl.fromTo("#cg7 .in",{opacity:0},{opacity:1,duration:0.1},15.791);
+    tl.to("#cw7-0",{color:"#eef6fb",duration:0.12},15.871);
+    tl.to("#cw7-1",{color:"#eef6fb",duration:0.12},16.371);
+    tl.to("#cw7-2",{color:"#eef6fb",duration:0.12},16.751);
+    tl.to("#cw7-3",{color:"#eef6fb",duration:0.12},17.231);
+    tl.to("#cw7-4",{color:"#eef6fb",duration:0.12},17.411);
+    tl.to("#cw7-5",{color:"#eef6fb",duration:0.12},17.631);
+    tl.fromTo("#cg8 .in",{opacity:0},{opacity:1,duration:0.1},18.151);
+    tl.to("#cw8-0",{color:"#eef6fb",duration:0.12},18.231);
+    tl.to("#cw8-1",{color:"#eef6fb",duration:0.12},18.871);
+    tl.to("#cw8-2",{color:"#eef6fb",duration:0.12},19.311);
+    tl.fromTo("#cg9 .in",{opacity:0},{opacity:1,duration:0.1},19.811);
+    tl.to("#cw9-0",{color:"#eef6fb",duration:0.12},19.891);
+    tl.to("#cw9-1",{color:"#eef6fb",duration:0.12},20.691);
+    tl.to("#cw9-2",{color:"#eef6fb",duration:0.12},21.011);
+    tl.to("#cw9-3",{color:"#eef6fb",duration:0.12},21.451);
+    tl.fromTo("#cg10 .in",{opacity:0},{opacity:1,duration:0.1},22.091);
+    tl.to("#cw10-0",{color:"#eef6fb",duration:0.12},22.171);
+    tl.to("#cw10-1",{color:"#eef6fb",duration:0.12},22.571);
+    tl.to("#cw10-2",{color:"#eef6fb",duration:0.12},22.931);
+    tl.fromTo("#cg11 .in",{opacity:0},{opacity:1,duration:0.1},23.511);
+    tl.to("#cw11-0",{color:"#eef6fb",duration:0.12},23.591);
+    tl.to("#cw11-1",{color:"#eef6fb",duration:0.12},24.431);
+    tl.to("#cw11-2",{color:"#eef6fb",duration:0.12},24.851);
+    tl.fromTo("#cg12 .in",{opacity:0},{opacity:1,duration:0.1},25.651);
+    tl.to("#cw12-0",{color:"#eef6fb",duration:0.12},25.731);
+    tl.to("#cw12-1",{color:"#eef6fb",duration:0.12},26.671);
+    tl.to("#cw12-2",{color:"#eef6fb",duration:0.12},26.971);
+    tl.to("#cw12-3",{color:"#eef6fb",duration:0.12},27.511);
+    tl.to("#cw12-4",{color:"#eef6fb",duration:0.12},28.171);
+    tl.to("#cw12-5",{color:"#eef6fb",duration:0.12},28.391);
+    tl.to("#cw12-6",{color:"#eef6fb",duration:0.12},28.671);
+    tl.fromTo("#cg13 .in",{opacity:0},{opacity:1,duration:0.1},30.217);
+    tl.to("#cw13-0",{color:"#eef6fb",duration:0.12},30.297);
+    tl.to("#cw13-1",{color:"#eef6fb",duration:0.12},30.997);
+    tl.to("#cw13-2",{color:"#eef6fb",duration:0.12},31.377);
+    tl.to("#cw13-3",{color:"#eef6fb",duration:0.12},31.917);
+    tl.to("#cw13-4",{color:"#eef6fb",duration:0.12},32.257);
+    tl.to("#cw13-5",{color:"#eef6fb",duration:0.12},32.577);
+    tl.to("#cw13-6",{color:"#eef6fb",duration:0.12},32.797);
+    tl.fromTo("#cg14 .in",{opacity:0},{opacity:1,duration:0.1},33.277);
+    tl.to("#cw14-0",{color:"#eef6fb",duration:0.12},33.357);
+    tl.to("#cw14-1",{color:"#eef6fb",duration:0.12},34.597);
+    tl.to("#cw14-2",{color:"#eef6fb",duration:0.12},35.457);
+    tl.fromTo("#cg15 .in",{opacity:0},{opacity:1,duration:0.1},36.277);
+    tl.to("#cw15-0",{color:"#eef6fb",duration:0.12},36.357);
+    tl.to("#cw15-1",{color:"#eef6fb",duration:0.12},36.977);
+    tl.to("#cw15-2",{color:"#eef6fb",duration:0.12},38.057);
+    tl.to("#cw15-3",{color:"#eef6fb",duration:0.12},38.777);
+    tl.to("#cw15-4",{color:"#eef6fb",duration:0.12},39.137);
+    tl.fromTo("#cg16 .in",{opacity:0},{opacity:1,duration:0.1},39.577);
+    tl.to("#cw16-0",{color:"#eef6fb",duration:0.12},39.657);
+    tl.to("#cw16-1",{color:"#eef6fb",duration:0.12},40.057);
+    tl.to("#cw16-2",{color:"#eef6fb",duration:0.12},40.757);
+    tl.to("#cw16-3",{color:"#eef6fb",duration:0.12},41.517);
+    tl.to("#cw16-4",{color:"#eef6fb",duration:0.12},42.037);
+    tl.to("#cw16-5",{color:"#eef6fb",duration:0.12},42.457);
+    tl.fromTo("#cg17 .in",{opacity:0},{opacity:1,duration:0.1},44.304);
+    tl.to("#cw17-0",{color:"#eef6fb",duration:0.12},44.384);
+    tl.to("#cw17-1",{color:"#eef6fb",duration:0.12},44.844);
+    tl.to("#cw17-2",{color:"#eef6fb",duration:0.12},45.584);
+    tl.to("#cw17-3",{color:"#eef6fb",duration:0.12},46.124);
+    tl.to("#cw17-4",{color:"#eef6fb",duration:0.12},46.604);
+    tl.to("#cw17-5",{color:"#eef6fb",duration:0.12},47.244);
+    tl.to("#cw17-6",{color:"#eef6fb",duration:0.12},47.364);
+    tl.fromTo("#cg18 .in",{opacity:0},{opacity:1,duration:0.1},47.984);
+    tl.to("#cw18-0",{color:"#eef6fb",duration:0.12},48.064);
+    tl.to("#cw18-1",{color:"#eef6fb",duration:0.12},48.824);
+    tl.to("#cw18-2",{color:"#eef6fb",duration:0.12},49.184);
+    tl.to("#cw18-3",{color:"#eef6fb",duration:0.12},49.804);
+    tl.to("#cw18-4",{color:"#eef6fb",duration:0.12},49.944);
+    tl.to("#cw18-5",{color:"#eef6fb",duration:0.12},50.384);
+    tl.to("#cw18-6",{color:"#eef6fb",duration:0.12},50.804);
+    tl.fromTo("#cg19 .in",{opacity:0},{opacity:1,duration:0.1},51.144);
+    tl.to("#cw19-0",{color:"#eef6fb",duration:0.12},51.224);
+    tl.to("#cw19-1",{color:"#eef6fb",duration:0.12},51.564);
+    tl.to("#cw19-2",{color:"#eef6fb",duration:0.12},51.864);
+    tl.fromTo("#cg20 .in",{opacity:0},{opacity:1,duration:0.1},53.585);
+    tl.to("#cw20-0",{color:"#eef6fb",duration:0.12},53.665);
+    tl.to("#cw20-1",{color:"#eef6fb",duration:0.12},54.065);
+    tl.to("#cw20-2",{color:"#eef6fb",duration:0.12},55.085);
+    tl.to("#cw20-3",{color:"#eef6fb",duration:0.12},55.485);
+    tl.to("#cw20-4",{color:"#eef6fb",duration:0.12},55.805);
+    tl.to("#cw20-5",{color:"#eef6fb",duration:0.12},55.945);
+    tl.to("#cw20-6",{color:"#eef6fb",duration:0.12},56.405);
+    tl.fromTo("#cg21 .in",{opacity:0},{opacity:1,duration:0.1},56.765);
+    tl.to("#cw21-0",{color:"#eef6fb",duration:0.12},56.845);
+    tl.to("#cw21-1",{color:"#eef6fb",duration:0.12},57.445);
+    tl.to("#cw21-2",{color:"#eef6fb",duration:0.12},58.085);
+    tl.to("#cw21-3",{color:"#eef6fb",duration:0.12},58.385);
+    tl.fromTo("#cg22 .in",{opacity:0},{opacity:1,duration:0.1},58.945);
+    tl.to("#cw22-0",{color:"#eef6fb",duration:0.12},59.025);
+    tl.to("#cw22-1",{color:"#eef6fb",duration:0.12},59.665);
+    tl.to("#cw22-2",{color:"#eef6fb",duration:0.12},60.245);
+    tl.to("#cw22-3",{color:"#eef6fb",duration:0.12},60.805);
+    tl.to("#cw22-4",{color:"#eef6fb",duration:0.12},61.365);
+    tl.to("#cw22-5",{color:"#eef6fb",duration:0.12},61.965);
+    tl.to("#cw22-6",{color:"#eef6fb",duration:0.12},62.425);
+    tl.fromTo("#cg23 .in",{opacity:0},{opacity:1,duration:0.1},62.945);
+    tl.to("#cw23-0",{color:"#eef6fb",duration:0.12},63.025);
+    tl.to("#cw23-1",{color:"#eef6fb",duration:0.12},63.745);
+    tl.to("#cw23-2",{color:"#eef6fb",duration:0.12},64.305);
+    tl.to("#cw23-3",{color:"#eef6fb",duration:0.12},64.705);
+    tl.fromTo("#cg24 .in",{opacity:0},{opacity:1,duration:0.1},65.125);
+    tl.to("#cw24-0",{color:"#eef6fb",duration:0.12},65.205);
+    tl.to("#cw24-1",{color:"#eef6fb",duration:0.12},65.785);
+    tl.to("#cw24-2",{color:"#eef6fb",duration:0.12},66.285);
+    tl.to("#cw24-3",{color:"#eef6fb",duration:0.12},66.685);
+    tl.to("#cw24-4",{color:"#eef6fb",duration:0.12},66.985);
+    tl.fromTo("#cg25 .in",{opacity:0},{opacity:1,duration:0.1},67.585);
+    tl.to("#cw25-0",{color:"#eef6fb",duration:0.12},67.665);
+    tl.to("#cw25-1",{color:"#eef6fb",duration:0.12},68.045);
+    tl.to("#cw25-2",{color:"#eef6fb",duration:0.12},68.385);
+    tl.fromTo("#cg26 .in",{opacity:0},{opacity:1,duration:0.1},68.985);
+    tl.to("#cw26-0",{color:"#eef6fb",duration:0.12},69.065);
+    tl.to("#cw26-1",{color:"#eef6fb",duration:0.12},69.445);
+    tl.to("#cw26-2",{color:"#eef6fb",duration:0.12},69.785);
+    tl.fromTo("#cg27 .in",{opacity:0},{opacity:1,duration:0.1},70.185);
+    tl.to("#cw27-0",{color:"#eef6fb",duration:0.12},70.265);
+    tl.to("#cw27-1",{color:"#eef6fb",duration:0.12},70.665);
+    tl.fromTo("#cg28 .in",{opacity:0},{opacity:1,duration:0.1},72.374);
+    tl.to("#cw28-0",{color:"#eef6fb",duration:0.12},72.454);
+    tl.to("#cw28-1",{color:"#eef6fb",duration:0.12},72.994);
+    tl.to("#cw28-2",{color:"#eef6fb",duration:0.12},73.454);
+    tl.to("#cw28-3",{color:"#eef6fb",duration:0.12},73.994);
+    tl.fromTo("#cg29 .in",{opacity:0},{opacity:1,duration:0.1},74.454);
+    tl.to("#cw29-0",{color:"#eef6fb",duration:0.12},74.534);
+    tl.to("#cw29-1",{color:"#eef6fb",duration:0.12},75.034);
+    tl.to("#cw29-2",{color:"#eef6fb",duration:0.12},75.574);
+    tl.to("#cw29-3",{color:"#eef6fb",duration:0.12},76.254);
+    tl.to("#cw29-4",{color:"#eef6fb",duration:0.12},76.394);
+    tl.fromTo("#cg30 .in",{opacity:0},{opacity:1,duration:0.1},77.294);
+    tl.to("#cw30-0",{color:"#eef6fb",duration:0.12},77.374);
+    tl.to("#cw30-1",{color:"#eef6fb",duration:0.12},77.854);
+    tl.to("#cw30-2",{color:"#eef6fb",duration:0.12},78.354);
+    tl.to("#cw30-3",{color:"#eef6fb",duration:0.12},78.714);
+    tl.to("#cw30-4",{color:"#eef6fb",duration:0.12},79.174);
+    tl.to("#cw30-5",{color:"#eef6fb",duration:0.12},79.634);
+    tl.fromTo("#cg31 .in",{opacity:0},{opacity:1,duration:0.1},80.374);
+    tl.to("#cw31-0",{color:"#eef6fb",duration:0.12},80.454);
+    tl.to("#cw31-1",{color:"#eef6fb",duration:0.12},80.954);
+    tl.to("#cw31-2",{color:"#eef6fb",duration:0.12},81.634);
+    tl.to("#cw31-3",{color:"#eef6fb",duration:0.12},82.454);
+    tl.to("#cw31-4",{color:"#eef6fb",duration:0.12},82.994);
+    tl.to("#cw31-5",{color:"#eef6fb",duration:0.12},83.414);
+    tl.fromTo("#cg32 .in",{opacity:0},{opacity:1,duration:0.1},85.103);
+    tl.to("#cw32-0",{color:"#eef6fb",duration:0.12},85.183);
+    tl.to("#cw32-1",{color:"#eef6fb",duration:0.12},85.583);
+    tl.to("#cw32-2",{color:"#eef6fb",duration:0.12},86.003);
+    tl.to("#cw32-3",{color:"#eef6fb",duration:0.12},86.623);
+    tl.to("#cw32-4",{color:"#eef6fb",duration:0.12},87.203);
+    tl.to("#cw32-5",{color:"#eef6fb",duration:0.12},87.503);
+    tl.to("#cw32-6",{color:"#eef6fb",duration:0.12},87.663);
+    tl.fromTo("#cg33 .in",{opacity:0},{opacity:1,duration:0.1},88.123);
+    tl.to("#cw33-0",{color:"#eef6fb",duration:0.12},88.203);
+    tl.to("#cw33-1",{color:"#eef6fb",duration:0.12},88.723);
+    tl.to("#cw33-2",{color:"#eef6fb",duration:0.12},89.423);
+    tl.to("#cw33-3",{color:"#eef6fb",duration:0.12},89.623);
+    tl.to("#cw33-4",{color:"#eef6fb",duration:0.12},90.123);
+    tl.fromTo("#cg34 .in",{opacity:0},{opacity:1,duration:0.1},91.083);
+    tl.to("#cw34-0",{color:"#eef6fb",duration:0.12},91.163);
+    tl.to("#cw34-1",{color:"#eef6fb",duration:0.12},91.783);
+    tl.to("#cw34-2",{color:"#eef6fb",duration:0.12},92.923);
+    tl.fromTo("#cg35 .in",{opacity:0},{opacity:1,duration:0.1},94.243);
+    tl.to("#cw35-0",{color:"#eef6fb",duration:0.12},94.323);
+    tl.to("#cw35-1",{color:"#eef6fb",duration:0.12},95.463);
+    tl.to("#cw35-2",{color:"#eef6fb",duration:0.12},96.263);
+    tl.to("#cw35-3",{color:"#eef6fb",duration:0.12},97.263);
+    tl.fromTo("#cg36 .in",{opacity:0},{opacity:1,duration:0.1},97.743);
+    tl.to("#cw36-0",{color:"#eef6fb",duration:0.12},97.823);
+    tl.to("#cw36-1",{color:"#eef6fb",duration:0.12},98.383);
+    tl.to("#cw36-2",{color:"#eef6fb",duration:0.12},98.703);
+    tl.fromTo("#cg37 .in",{opacity:0},{opacity:1,duration:0.1},99.163);
+    tl.to("#cw37-0",{color:"#eef6fb",duration:0.12},99.243);
+    tl.to("#cw37-1",{color:"#eef6fb",duration:0.12},100.123);
+    tl.to("#cw37-2",{color:"#eef6fb",duration:0.12},100.663);
+    tl.to("#cw37-3",{color:"#eef6fb",duration:0.12},100.783);
+    tl.to("#cw37-4",{color:"#eef6fb",duration:0.12},101.083);
+    tl.fromTo("#cg38 .in",{opacity:0},{opacity:1,duration:0.1},102.534);
+    tl.to("#cw38-0",{color:"#eef6fb",duration:0.12},102.614);
+    tl.to("#cw38-1",{color:"#eef6fb",duration:0.12},103.474);
+    tl.to("#cw38-2",{color:"#eef6fb",duration:0.12},104.254);
+    tl.to("#cw38-3",{color:"#eef6fb",duration:0.12},104.774);
+    tl.to("#cw38-4",{color:"#eef6fb",duration:0.12},105.294);
+    tl.to("#cw38-5",{color:"#eef6fb",duration:0.12},105.694);
+    tl.to("#cw38-6",{color:"#eef6fb",duration:0.12},106.014);
+    tl.fromTo("#cg39 .in",{opacity:0},{opacity:1,duration:0.1},106.514);
+    tl.to("#cw39-0",{color:"#eef6fb",duration:0.12},106.594);
+    tl.to("#cw39-1",{color:"#eef6fb",duration:0.12},107.454);
+    tl.to("#cw39-2",{color:"#eef6fb",duration:0.12},107.954);
+    tl.to("#cw39-3",{color:"#eef6fb",duration:0.12},108.114);
+    tl.to("#cw39-4",{color:"#eef6fb",duration:0.12},108.414);
+    tl.fromTo("#cg40 .in",{opacity:0},{opacity:1,duration:0.1},109.114);
+    tl.to("#cw40-0",{color:"#eef6fb",duration:0.12},109.194);
+    tl.to("#cw40-1",{color:"#eef6fb",duration:0.12},109.734);
+    tl.to("#cw40-2",{color:"#eef6fb",duration:0.12},110.194);
+    tl.to("#cw40-3",{color:"#eef6fb",duration:0.12},110.654);
+    tl.to("#cw40-4",{color:"#eef6fb",duration:0.12},111.11);
+    tl.to("#cw40-5",{color:"#eef6fb",duration:0.12},111.49);
+    tl.to("#cw40-6",{color:"#eef6fb",duration:0.12},111.794);
+    tl.fromTo("#cg41 .in",{opacity:0},{opacity:1,duration:0.1},112.234);
+    tl.to("#cw41-0",{color:"#eef6fb",duration:0.12},112.314);
+    tl.to("#cw41-1",{color:"#eef6fb",duration:0.12},113.094);
+    tl.to("#cw41-2",{color:"#eef6fb",duration:0.12},113.734);
+    tl.to("#cw41-3",{color:"#eef6fb",duration:0.12},113.854);
+    tl.to("#cw41-4",{color:"#eef6fb",duration:0.12},114.194);
+    tl.to("#cw41-5",{color:"#eef6fb",duration:0.12},114.834);
+    tl.to("#cw41-6",{color:"#eef6fb",duration:0.12},115.374);
+    tl.fromTo("#cg42 .in",{opacity:0},{opacity:1,duration:0.1},115.754);
+    tl.to("#cw42-0",{color:"#eef6fb",duration:0.12},115.834);
+    tl.to("#cw42-1",{color:"#eef6fb",duration:0.12},116.354);
+    tl.to("#cw42-2",{color:"#eef6fb",duration:0.12},116.934);
+    tl.to("#cw42-3",{color:"#eef6fb",duration:0.12},117.314);
+    tl.fromTo("#cg43 .in",{opacity:0},{opacity:1,duration:0.1},118.134);
+    tl.to("#cw43-0",{color:"#eef6fb",duration:0.12},118.214);
+    tl.to("#cw43-1",{color:"#eef6fb",duration:0.12},118.694);
+    tl.to("#cw43-2",{color:"#eef6fb",duration:0.12},119.014);
+    tl.to("#cw43-3",{color:"#eef6fb",duration:0.12},119.174);
+    tl.to("#cw43-4",{color:"#eef6fb",duration:0.12},119.654);
+    tl.to("#cw43-5",{color:"#eef6fb",duration:0.12},119.914);
+    tl.fromTo("#cg44 .in",{opacity:0},{opacity:1,duration:0.1},121.585);
+    tl.to("#cw44-0",{color:"#eef6fb",duration:0.12},121.665);
+    tl.to("#cw44-1",{color:"#eef6fb",duration:0.12},122.005);
+    tl.to("#cw44-2",{color:"#eef6fb",duration:0.12},122.485);
+    tl.to("#cw44-3",{color:"#eef6fb",duration:0.12},122.605);
+    tl.fromTo("#cg45 .in",{opacity:0},{opacity:1,duration:0.1},123.385);
+    tl.to("#cw45-0",{color:"#eef6fb",duration:0.12},123.465);
+    tl.to("#cw45-1",{color:"#eef6fb",duration:0.12},124.105);
+    tl.to("#cw45-2",{color:"#eef6fb",duration:0.12},124.525);
+    tl.to("#cw45-3",{color:"#eef6fb",duration:0.12},125.065);
+    tl.to("#cw45-4",{color:"#eef6fb",duration:0.12},125.245);
+    tl.fromTo("#cg46 .in",{opacity:0},{opacity:1,duration:0.1},126.145);
+    tl.to("#cw46-0",{color:"#eef6fb",duration:0.12},126.225);
+    tl.to("#cw46-1",{color:"#eef6fb",duration:0.12},126.965);
+    tl.to("#cw46-2",{color:"#eef6fb",duration:0.12},127.505);
+    tl.to("#cw46-3",{color:"#eef6fb",duration:0.12},127.765);
+    tl.to("#cw46-4",{color:"#eef6fb",duration:0.12},128.145);
+    tl.fromTo("#cg47 .in",{opacity:0},{opacity:1,duration:0.1},128.725);
+    tl.to("#cw47-0",{color:"#eef6fb",duration:0.12},128.805);
+    tl.to("#cw47-1",{color:"#eef6fb",duration:0.12},129.185);
+    tl.to("#cw47-2",{color:"#eef6fb",duration:0.12},129.705);
+    tl.fromTo("#cg48 .in",{opacity:0},{opacity:1,duration:0.1},130.365);
+    tl.to("#cw48-0",{color:"#eef6fb",duration:0.12},130.445);
+    tl.to("#cw48-1",{color:"#eef6fb",duration:0.12},130.945);
+    tl.to("#cw48-2",{color:"#eef6fb",duration:0.12},131.405);
+    tl.to("#cw48-3",{color:"#eef6fb",duration:0.12},131.865);
+    tl.to("#cw48-4",{color:"#eef6fb",duration:0.12},132.105);
+    tl.fromTo("#cg49 .in",{opacity:0},{opacity:1,duration:0.1},132.725);
+    tl.to("#cw49-0",{color:"#eef6fb",duration:0.12},132.805);
+    tl.to("#cw49-1",{color:"#eef6fb",duration:0.12},133.545);
+    tl.to("#cw49-2",{color:"#eef6fb",duration:0.12},133.645);
+    tl.to("#cw49-3",{color:"#eef6fb",duration:0.12},134.145);
+    tl.to("#cw49-4",{color:"#eef6fb",duration:0.12},134.745);
+    tl.to("#cw49-5",{color:"#eef6fb",duration:0.12},134.845);
+    tl.to("#cw49-6",{color:"#eef6fb",duration:0.12},135.225);
+    tl.fromTo("#cg50 .in",{opacity:0},{opacity:1,duration:0.1},136.796);
+    tl.to("#cw50-0",{color:"#eef6fb",duration:0.12},136.876);
+    tl.to("#cw50-1",{color:"#eef6fb",duration:0.12},137.236);
+    tl.to("#cw50-2",{color:"#eef6fb",duration:0.12},137.996);
+    tl.to("#cw50-3",{color:"#eef6fb",duration:0.12},138.456);
+    tl.to("#cw50-4",{color:"#eef6fb",duration:0.12},138.896);
+    tl.fromTo("#cg51 .in",{opacity:0},{opacity:1,duration:0.1},139.436);
+    tl.to("#cw51-0",{color:"#eef6fb",duration:0.12},139.516);
+    tl.to("#cw51-1",{color:"#eef6fb",duration:0.12},140.316);
+    tl.to("#cw51-2",{color:"#eef6fb",duration:0.12},140.816);
+    tl.to("#cw51-3",{color:"#eef6fb",duration:0.12},141.376);
+    tl.to("#cw51-4",{color:"#eef6fb",duration:0.12},141.676);
+    tl.fromTo("#cg52 .in",{opacity:0},{opacity:1,duration:0.1},142.236);
+    tl.to("#cw52-0",{color:"#eef6fb",duration:0.12},142.316);
+    tl.to("#cw52-1",{color:"#eef6fb",duration:0.12},142.636);
+    tl.to("#cw52-2",{color:"#eef6fb",duration:0.12},143.256);
+    tl.to("#cw52-3",{color:"#eef6fb",duration:0.12},143.576);
+    tl.to("#cw52-4",{color:"#eef6fb",duration:0.12},143.776);
+    tl.to("#cw52-5",{color:"#eef6fb",duration:0.12},143.916);
+    tl.to("#cw52-6",{color:"#eef6fb",duration:0.12},144.296);
+    tl.fromTo("#cg53 .in",{opacity:0},{opacity:1,duration:0.1},144.696);
+    tl.to("#cw53-0",{color:"#eef6fb",duration:0.12},144.776);
+    tl.to("#cw53-1",{color:"#eef6fb",duration:0.12},145.216);
+    tl.to("#cw53-2",{color:"#eef6fb",duration:0.12},146.056);
+    tl.to("#cw53-3",{color:"#eef6fb",duration:0.12},146.536);
+    tl.to("#cw53-4",{color:"#eef6fb",duration:0.12},146.876);
+    tl.to("#cw53-5",{color:"#eef6fb",duration:0.12},147.056);
+    tl.to("#cw53-6",{color:"#eef6fb",duration:0.12},147.496);
+    tl.fromTo("#cg54 .in",{opacity:0},{opacity:1,duration:0.1},147.576);
+    tl.to("#cw54-0",{color:"#eef6fb",duration:0.12},147.656);
+    tl.to("#cw54-1",{color:"#eef6fb",duration:0.12},148.296);
+    tl.to("#cw54-2",{color:"#eef6fb",duration:0.12},149.276);
+    tl.to("#cw54-3",{color:"#eef6fb",duration:0.12},149.496);
+    tl.fromTo("#cg55 .in",{opacity:0},{opacity:1,duration:0.1},151.197);
+    tl.to("#cw55-0",{color:"#eef6fb",duration:0.12},151.277);
+    tl.to("#cw55-1",{color:"#eef6fb",duration:0.12},151.697);
+    tl.to("#cw55-2",{color:"#eef6fb",duration:0.12},152.237);
+    tl.to("#cw55-3",{color:"#eef6fb",duration:0.12},152.717);
+    tl.to("#cw55-4",{color:"#eef6fb",duration:0.12},153.137);
+    tl.to("#cw55-5",{color:"#eef6fb",duration:0.12},153.577);
+    tl.to("#cw55-6",{color:"#eef6fb",duration:0.12},153.857);
+    tl.fromTo("#cg56 .in",{opacity:0},{opacity:1,duration:0.1},154.297);
+    tl.to("#cw56-0",{color:"#eef6fb",duration:0.12},154.377);
+    tl.to("#cw56-1",{color:"#eef6fb",duration:0.12},155.057);
+    tl.to("#cw56-2",{color:"#eef6fb",duration:0.12},155.617);
+    tl.to("#cw56-3",{color:"#eef6fb",duration:0.12},155.837);
+    tl.to("#cw56-4",{color:"#eef6fb",duration:0.12},156.057);
+    tl.to("#cw56-5",{color:"#eef6fb",duration:0.12},156.677);
+    tl.to("#cw56-6",{color:"#eef6fb",duration:0.12},157.317);
+    tl.fromTo("#cg57 .in",{opacity:0},{opacity:1,duration:0.1},157.697);
+    tl.to("#cw57-0",{color:"#eef6fb",duration:0.12},157.777);
+    tl.to("#cw57-1",{color:"#eef6fb",duration:0.12},158.617);
+    tl.to("#cw57-2",{color:"#eef6fb",duration:0.12},159.057);
+    tl.to("#cw57-3",{color:"#eef6fb",duration:0.12},159.477);
+    tl.fromTo("#cg58 .in",{opacity:0},{opacity:1,duration:0.1},160.137);
+    tl.to("#cw58-0",{color:"#eef6fb",duration:0.12},160.217);
+    tl.to("#cw58-1",{color:"#eef6fb",duration:0.12},161.037);
+    tl.to("#cw58-2",{color:"#eef6fb",duration:0.12},161.217);
+    tl.fromTo("#cg59 .in",{opacity:0},{opacity:1,duration:0.1},161.477);
+    tl.to("#cw59-0",{color:"#eef6fb",duration:0.12},161.557);
+    tl.to("#cw59-1",{color:"#eef6fb",duration:0.12},162.457);
+    tl.to("#cw59-2",{color:"#eef6fb",duration:0.12},163.097);
+    tl.to("#cw59-3",{color:"#eef6fb",duration:0.12},163.257);
+    tl.to("#cw59-4",{color:"#eef6fb",duration:0.12},163.597);
+    tl.fromTo("#cg60 .in",{opacity:0},{opacity:1,duration:0.1},163.877);
+    tl.to("#cw60-0",{color:"#eef6fb",duration:0.12},163.957);
+    tl.to("#cw60-1",{color:"#eef6fb",duration:0.12},164.477);
+    tl.to("#cw60-2",{color:"#eef6fb",duration:0.12},165.157);
+    tl.fromTo("#cg61 .in",{opacity:0},{opacity:1,duration:0.1},167.191);
+    tl.to("#cw61-0",{color:"#eef6fb",duration:0.12},167.271);
+    tl.to("#cw61-1",{color:"#eef6fb",duration:0.12},167.971);
+    tl.to("#cw61-2",{color:"#eef6fb",duration:0.12},168.391);
+    tl.to("#cw61-3",{color:"#eef6fb",duration:0.12},168.491);
+    tl.to("#cw61-4",{color:"#eef6fb",duration:0.12},168.911);
+    tl.fromTo("#cg62 .in",{opacity:0},{opacity:1,duration:0.1},169.371);
+    tl.to("#cw62-0",{color:"#eef6fb",duration:0.12},169.451);
+    tl.to("#cw62-1",{color:"#eef6fb",duration:0.12},169.911);
+    tl.to("#cw62-2",{color:"#eef6fb",duration:0.12},170.531);
+    tl.to("#cw62-3",{color:"#eef6fb",duration:0.12},170.711);
+    tl.to("#cw62-4",{color:"#eef6fb",duration:0.12},170.931);
+    tl.to("#cw62-5",{color:"#eef6fb",duration:0.12},171.511);
+    tl.to("#cw62-6",{color:"#eef6fb",duration:0.12},171.831);
+    tl.fromTo("#cg63 .in",{opacity:0},{opacity:1,duration:0.1},172.251);
+    tl.to("#cw63-0",{color:"#eef6fb",duration:0.12},172.331);
+    tl.to("#cw63-1",{color:"#eef6fb",duration:0.12},172.711);
+    tl.to("#cw63-2",{color:"#eef6fb",duration:0.12},173.371);
+    tl.to("#cw63-3",{color:"#eef6fb",duration:0.12},174.271);
+    tl.to("#cw63-4",{color:"#eef6fb",duration:0.12},174.731);
+    tl.fromTo("#cg64 .in",{opacity:0},{opacity:1,duration:0.1},175.251);
+    tl.to("#cw64-0",{color:"#eef6fb",duration:0.12},175.331);
+    tl.to("#cw64-1",{color:"#eef6fb",duration:0.12},175.831);
+    tl.to("#cw64-2",{color:"#eef6fb",duration:0.12},176.231);
+    tl.to("#cw64-3",{color:"#eef6fb",duration:0.12},176.731);
+    tl.to("#cw64-4",{color:"#eef6fb",duration:0.12},177.091);
+    tl.fromTo("#cg65 .in",{opacity:0},{opacity:1,duration:0.1},177.991);
+    tl.to("#cw65-0",{color:"#eef6fb",duration:0.12},178.071);
+    tl.to("#cw65-1",{color:"#eef6fb",duration:0.12},178.891);
+    tl.to("#cw65-2",{color:"#eef6fb",duration:0.12},179.151);
+    tl.to("#cw65-3",{color:"#eef6fb",duration:0.12},179.611);
+    tl.to("#cw65-4",{color:"#eef6fb",duration:0.12},180.131);
+    tl.to("#cw65-5",{color:"#eef6fb",duration:0.12},180.691);
+    tl.to("#cw65-6",{color:"#eef6fb",duration:0.12},181.291);
+    tl.fromTo("#cg66 .in",{opacity:0},{opacity:1,duration:0.1},181.951);
+    tl.to("#cw66-0",{color:"#eef6fb",duration:0.12},182.031);
+    tl.to("#cw66-1",{color:"#eef6fb",duration:0.12},182.471);
+    tl.to("#cw66-2",{color:"#eef6fb",duration:0.12},183.051);
+    tl.to("#cw66-3",{color:"#eef6fb",duration:0.12},183.671);
+    tl.fromTo("#cg67 .in",{opacity:0},{opacity:1,duration:0.1},185.745);
+    tl.to("#cw67-0",{color:"#eef6fb",duration:0.12},185.825);
+    tl.to("#cw67-1",{color:"#eef6fb",duration:0.12},186.345);
+    tl.to("#cw67-2",{color:"#eef6fb",duration:0.12},186.945);
+    tl.to("#cw67-3",{color:"#eef6fb",duration:0.12},187.425);
+    tl.to("#cw67-4",{color:"#eef6fb",duration:0.12},187.905);
+    tl.to("#cw67-5",{color:"#eef6fb",duration:0.12},188.045);
+    tl.to("#cw67-6",{color:"#eef6fb",duration:0.12},188.585);
+    tl.fromTo("#cg68 .in",{opacity:0},{opacity:1,duration:0.1},188.925);
+    tl.to("#cw68-0",{color:"#eef6fb",duration:0.12},189.005);
+    tl.to("#cw68-1",{color:"#eef6fb",duration:0.12},189.185);
+    tl.to("#cw68-2",{color:"#eef6fb",duration:0.12},189.705);
+    tl.to("#cw68-3",{color:"#eef6fb",duration:0.12},190.465);
+    tl.fromTo("#cg69 .in",{opacity:0},{opacity:1,duration:0.1},191.185);
+    tl.to("#cw69-0",{color:"#eef6fb",duration:0.12},191.265);
+    tl.to("#cw69-1",{color:"#eef6fb",duration:0.12},191.925);
+    tl.to("#cw69-2",{color:"#eef6fb",duration:0.12},192.585);
+    tl.to("#cw69-3",{color:"#eef6fb",duration:0.12},192.805);
+    tl.fromTo("#cg70 .in",{opacity:0},{opacity:1,duration:0.1},193.465);
+    tl.to("#cw70-0",{color:"#eef6fb",duration:0.12},193.545);
+    tl.to("#cw70-1",{color:"#eef6fb",duration:0.12},193.745);
+    tl.to("#cw70-2",{color:"#eef6fb",duration:0.12},194.305);
+    tl.to("#cw70-3",{color:"#eef6fb",duration:0.12},194.725);
+    tl.to("#cw70-4",{color:"#eef6fb",duration:0.12},194.925);
+    tl.fromTo("#cg71 .in",{opacity:0},{opacity:1,duration:0.1},195.405);
+    tl.to("#cw71-0",{color:"#eef6fb",duration:0.12},195.485);
+    tl.to("#cw71-1",{color:"#eef6fb",duration:0.12},196.105);
+    tl.to("#cw71-2",{color:"#eef6fb",duration:0.12},196.585);
+    tl.to("#cw71-3",{color:"#eef6fb",duration:0.12},196.985);
+    tl.to("#cw71-4",{color:"#eef6fb",duration:0.12},197.365);
+    tl.to("#cw71-5",{color:"#eef6fb",duration:0.12},197.625);
+    tl.to("#cw71-6",{color:"#eef6fb",duration:0.12},198.125);
+    tl.fromTo("#cg72 .in",{opacity:0},{opacity:1,duration:0.1},198.545);
+    tl.to("#cw72-0",{color:"#eef6fb",duration:0.12},198.625);
+    tl.to("#cw72-1",{color:"#eef6fb",duration:0.12},199.085);
+    tl.to("#cw72-2",{color:"#eef6fb",duration:0.12},199.325);
+    tl.to("#cw72-3",{color:"#eef6fb",duration:0.12},199.845);
+    tl.fromTo("#cg73 .in",{opacity:0},{opacity:1,duration:0.1},201.583);
+    tl.to("#cw73-0",{color:"#eef6fb",duration:0.12},201.663);
+    tl.to("#cw73-1",{color:"#eef6fb",duration:0.12},201.923);
+    tl.to("#cw73-2",{color:"#eef6fb",duration:0.12},202.443);
+    tl.to("#cw73-3",{color:"#eef6fb",duration:0.12},202.923);
+    tl.to("#cw73-4",{color:"#eef6fb",duration:0.12},203.203);
+    tl.to("#cw73-5",{color:"#eef6fb",duration:0.12},203.563);
+    tl.fromTo("#cg74 .in",{opacity:0},{opacity:1,duration:0.1},203.843);
+    tl.to("#cw74-0",{color:"#eef6fb",duration:0.12},203.923);
+    tl.to("#cw74-1",{color:"#eef6fb",duration:0.12},204.603);
+    tl.to("#cw74-2",{color:"#eef6fb",duration:0.12},204.983);
+    tl.fromTo("#cg75 .in",{opacity:0},{opacity:1,duration:0.1},205.443);
+    tl.to("#cw75-0",{color:"#eef6fb",duration:0.12},205.523);
+    tl.to("#cw75-1",{color:"#eef6fb",duration:0.12},206.163);
+    tl.to("#cw75-2",{color:"#eef6fb",duration:0.12},206.343);
+    tl.to("#cw75-3",{color:"#eef6fb",duration:0.12},206.703);
+    tl.fromTo("#cg76 .in",{opacity:0},{opacity:1,duration:0.1},207.203);
+    tl.to("#cw76-0",{color:"#eef6fb",duration:0.12},207.283);
+    tl.to("#cw76-1",{color:"#eef6fb",duration:0.12},207.943);
+    tl.to("#cw76-2",{color:"#eef6fb",duration:0.12},208.143);
+    tl.to("#cw76-3",{color:"#eef6fb",duration:0.12},208.543);
+    tl.fromTo("#cg77 .in",{opacity:0},{opacity:1,duration:0.1},208.923);
+    tl.to("#cw77-0",{color:"#eef6fb",duration:0.12},209.003);
+    tl.to("#cw77-1",{color:"#eef6fb",duration:0.12},209.483);
+    tl.to("#cw77-2",{color:"#eef6fb",duration:0.12},209.623);
+    tl.fromTo("#cg78 .in",{opacity:0},{opacity:1,duration:0.1},211.334);
+    tl.to("#cw78-0",{color:"#eef6fb",duration:0.12},211.414);
+    tl.to("#cw78-1",{color:"#eef6fb",duration:0.12},211.774);
+    tl.to("#cw78-2",{color:"#eef6fb",duration:0.12},212.374);
+    tl.to("#cw78-3",{color:"#eef6fb",duration:0.12},212.894);
+    tl.to("#cw78-4",{color:"#eef6fb",duration:0.12},213.454);
+    tl.fromTo("#cg79 .in",{opacity:0},{opacity:1,duration:0.1},213.954);
+    tl.to("#cw79-0",{color:"#eef6fb",duration:0.12},214.034);
+    tl.to("#cw79-1",{color:"#eef6fb",duration:0.12},214.614);
+    tl.to("#cw79-2",{color:"#eef6fb",duration:0.12},214.974);
+    tl.to("#cw79-3",{color:"#eef6fb",duration:0.12},215.114);
+    tl.to("#cw79-4",{color:"#eef6fb",duration:0.12},215.414);
+    tl.fromTo("#cg80 .in",{opacity:0},{opacity:1,duration:0.1},215.934);
+    tl.to("#cw80-0",{color:"#eef6fb",duration:0.12},216.014);
+    tl.to("#cw80-1",{color:"#eef6fb",duration:0.12},216.774);
+    tl.to("#cw80-2",{color:"#eef6fb",duration:0.12},217.334);
+    tl.fromTo("#cg81 .in",{opacity:0},{opacity:1,duration:0.1},217.974);
+    tl.to("#cw81-0",{color:"#eef6fb",duration:0.12},218.054);
+    tl.to("#cw81-1",{color:"#eef6fb",duration:0.12},218.534);
+    tl.to("#cw81-2",{color:"#eef6fb",duration:0.12},219.214);
+    tl.to("#cw81-3",{color:"#eef6fb",duration:0.12},219.454);
+    tl.fromTo("#cg82 .in",{opacity:0},{opacity:1,duration:0.1},220.114);
+    tl.to("#cw82-0",{color:"#eef6fb",duration:0.12},220.194);
+    tl.to("#cw82-1",{color:"#eef6fb",duration:0.12},220.474);
+    tl.to("#cw82-2",{color:"#eef6fb",duration:0.12},220.874);
+    tl.fromTo("#cg83 .in",{opacity:0},{opacity:1,duration:0.1},222.522);
+    tl.to("#cw83-0",{color:"#eef6fb",duration:0.12},222.602);
+    tl.to("#cw83-1",{color:"#eef6fb",duration:0.12},222.902);
+    tl.to("#cw83-2",{color:"#eef6fb",duration:0.12},223.002);
+    tl.to("#cw83-3",{color:"#eef6fb",duration:0.12},223.462);
+    tl.fromTo("#cg84 .in",{opacity:0},{opacity:1,duration:0.1},224.182);
+    tl.to("#cw84-0",{color:"#eef6fb",duration:0.12},224.262);
+    tl.to("#cw84-1",{color:"#eef6fb",duration:0.12},224.762);
+    tl.to("#cw84-2",{color:"#eef6fb",duration:0.12},225.202);
+    tl.fromTo("#cg85 .in",{opacity:0},{opacity:1,duration:0.1},226.182);
+    tl.to("#cw85-0",{color:"#eef6fb",duration:0.12},226.262);
+    tl.to("#cw85-1",{color:"#eef6fb",duration:0.12},226.862);
+    tl.to("#cw85-2",{color:"#eef6fb",duration:0.12},227.342);
+    tl.fromTo("#cg86 .in",{opacity:0},{opacity:1,duration:0.1},228.162);
+    tl.to("#cw86-0",{color:"#eef6fb",duration:0.12},228.242);
+    tl.to("#cw86-1",{color:"#eef6fb",duration:0.12},228.822);
+    tl.to("#cw86-2",{color:"#eef6fb",duration:0.12},229.142);
+    tl.to("#cw86-3",{color:"#eef6fb",duration:0.12},229.702);
+    tl.to("#cw86-4",{color:"#eef6fb",duration:0.12},229.882);
+    tl.to("#cw86-5",{color:"#eef6fb",duration:0.12},230.322);
+    tl.to("#cw86-6",{color:"#eef6fb",duration:0.12},230.842);
+    tl.fromTo("#cg87 .in",{opacity:0},{opacity:1,duration:0.1},231.302);
+    tl.to("#cw87-0",{color:"#eef6fb",duration:0.12},231.382);
+    tl.to("#cw87-1",{color:"#eef6fb",duration:0.12},231.562);
+    tl.to("#cw87-2",{color:"#eef6fb",duration:0.12},232.342);
+    tl.to("#cw87-3",{color:"#eef6fb",duration:0.12},232.802);
+    tl.to("#cw87-4",{color:"#eef6fb",duration:0.12},233.142);
+    tl.fromTo("#cg88 .in",{opacity:0},{opacity:1,duration:0.1},233.662);
+    tl.to("#cw88-0",{color:"#eef6fb",duration:0.12},233.742);
+    tl.to("#cw88-1",{color:"#eef6fb",duration:0.12},234.262);
+    tl.to("#cw88-2",{color:"#eef6fb",duration:0.12},234.642);
+    tl.to("#cw88-3",{color:"#eef6fb",duration:0.12},234.922);
+    tl.to("#cw88-4",{color:"#eef6fb",duration:0.12},235.502);
+    tl.to("#cw88-5",{color:"#eef6fb",duration:0.12},235.962);
+    tl.fromTo("#cg89 .in",{opacity:0},{opacity:1,duration:0.1},236.742);
+    tl.to("#cw89-0",{color:"#eef6fb",duration:0.12},236.822);
+    tl.to("#cw89-1",{color:"#eef6fb",duration:0.12},237.362);
+    tl.to("#cw89-2",{color:"#eef6fb",duration:0.12},237.482);
+    tl.fromTo("#cg90 .in",{opacity:0},{opacity:1,duration:0.1},239.169);
+    tl.to("#cw90-0",{color:"#eef6fb",duration:0.12},239.249);
+    tl.to("#cw90-1",{color:"#eef6fb",duration:0.12},239.589);
+    tl.to("#cw90-2",{color:"#eef6fb",duration:0.12},239.849);
+    tl.fromTo("#cg91 .in",{opacity:0},{opacity:1,duration:0.1},240.669);
+    tl.to("#cw91-0",{color:"#eef6fb",duration:0.12},240.749);
+    tl.to("#cw91-1",{color:"#eef6fb",duration:0.12},241.209);
+    tl.to("#cw91-2",{color:"#eef6fb",duration:0.12},242.009);
+    tl.to("#cw91-3",{color:"#eef6fb",duration:0.12},242.469);
+    tl.to("#cw91-4",{color:"#eef6fb",duration:0.12},242.589);
+    tl.fromTo("#cg92 .in",{opacity:0},{opacity:1,duration:0.1},243.129);
+    tl.to("#cw92-0",{color:"#eef6fb",duration:0.12},243.209);
+    tl.to("#cw92-1",{color:"#eef6fb",duration:0.12},244.009);
+    tl.to("#cw92-2",{color:"#eef6fb",duration:0.12},244.369);
+    tl.fromTo("#cg93 .in",{opacity:0},{opacity:1,duration:0.1},245.009);
+    tl.to("#cw93-0",{color:"#eef6fb",duration:0.12},245.089);
+    tl.to("#cw93-1",{color:"#eef6fb",duration:0.12},246.029);
+    tl.to("#cw93-2",{color:"#eef6fb",duration:0.12},246.309);
+    tl.to("#cw93-3",{color:"#eef6fb",duration:0.12},246.509);
+    tl.to("#cw93-4",{color:"#eef6fb",duration:0.12},246.969);
+    tl.to("#cw93-5",{color:"#eef6fb",duration:0.12},247.469);
+    tl.to("#cw93-6",{color:"#eef6fb",duration:0.12},247.969);
+    tl.set({}, {}, 261.336);
+    window.__timelines["captions"] = tl;
+  </script>
+</template>
