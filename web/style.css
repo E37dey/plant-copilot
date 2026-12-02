@@ -901,3 +901,18 @@ pre.json{direction:ltr;text-align:left;background:var(--panel2);border-radius:8p
 .au-pstats span{font-size:.78rem;color:var(--muted)}
 .au-plog{list-style:none;margin:4px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
 .au-plog li{display:flex;flex-direction:column;border-inline-start:2px solid var(--amber,#f5a524);padding-inline-start:10px}
+
+/* phone width: nothing may be wider than the screen. Grids drop to one or two columns, and a wide
+   table, chart or board scrolls inside its own card instead of stretching the whole page. */
+@media (max-width:700px){
+  .kpi-row.k6,.kpi-row.k4,.kpi-row.k3,#roiOut .kpi-row{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .kpi-row>*,.row>*,.exec-row>*,.exec-row2>*,.view>*,.en-grid>*{min-width:0}
+  .kb{grid-template-columns:1fr}
+  .pf-form{grid-template-columns:1fr}
+  .card{min-width:0;overflow-x:auto}
+  .en-grid{grid-template-columns:minmax(0,1fr)}
+  .en-in input{min-width:0;width:100%}
+  .view table{max-width:100%}
+  .oc-acts .oc-btn,.oc-acts button{flex:1 1 100%;text-align:center}
+  .kpi .kv{font-size:1.45rem;overflow-wrap:anywhere}
+}
