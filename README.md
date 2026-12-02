@@ -26,6 +26,8 @@ Real public data, each figure with its source (`docs/REAL_DATA.md`): the officia
 
 Walkthrough films, silent with Hebrew captions: [`docs/video/hub_90s_silent.mp4`](docs/video/hub_90s_silent.mp4) (90 s) and [`docs/video/hub_walkthrough_silent.mp4`](docs/video/hub_walkthrough_silent.mp4) (4:21), built from stills with HyperFrames (`docs/video/capture_hub.py`, `docs/video/hf/build.py`).
 
+Run it: `start_demo.cmd` on Windows, or open the repository in GitHub Codespaces (Code -> Codespaces): the server starts by itself on port 8600 (`.devcontainer/`).
+
 Interview mode (90 s / 3 min / 5 min / focus on 3 use cases) and offline mode with prerecorded answers. Demo script: [`docs/DEMO_SCRIPT_HE.md`](docs/DEMO_SCRIPT_HE.md). Why FastAPI and plain JS rather than Next.js: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 What was done against the usual weaknesses of a demo, with open-source tools where they exist:

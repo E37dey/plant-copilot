@@ -43,3 +43,4 @@ data/byod/
 data/revoked_tokens.json
 data/audit.jsonl.head
 data/automation_state.json
+data/server.log

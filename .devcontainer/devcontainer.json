@@ -1,0 +1,21 @@
+{
+  // GitHub Codespaces: a free cloud machine that runs the demo server from this repository.
+  // Open the repository on github.com -> Code -> Codespaces -> Create codespace. After a minute or two
+  // the Hub opens on port 8600. The forwarded port is private by default: only the signed-in owner sees it.
+  // The assistant needs ANTHROPIC_API_KEY as a Codespaces secret (Settings -> Codespaces -> Secrets);
+  // everything else works without it.
+  "name": "Plant Copilot demo",
+  "image": "mcr.microsoft.com/devcontainers/python:3.12",
+  "postCreateCommand": "pip install -e '.[dev]'",
+  "postStartCommand": "nohup bash .devcontainer/start.sh > /tmp/plant-server.log 2>&1 &",
+  "forwardPorts": [8600],
+  "portsAttributes": {
+    "8600": { "label": "AI Intelligence Hub", "onAutoForward": "openPreview" }
+  },
+  "containerEnv": {
+    "PLANT_TICKER": "0",
+    "PLANT_DEMO_CONTROLS": "1",
+    "PLANT_CMMS": "demo",
+    "PYTHONPATH": "src"
+  }
+}
