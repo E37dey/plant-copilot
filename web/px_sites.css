@@ -1,0 +1,57 @@
+/* plug-in screen: sites. Every class starts with px-sit- */
+.px-sit-banner{margin:0;display:flex;gap:8px;align-items:center;flex-wrap:wrap;color:var(--muted)}
+.px-sit-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.px-sit-card{border:1px solid var(--line);border-radius:var(--r);padding:14px;background:var(--panel2);display:flex;flex-direction:column;gap:6px;min-width:0}
+.px-sit-card h3{margin:2px 0 0;font-size:1rem;line-height:1.35}
+.px-sit-card p{margin:0}
+.px-sit-off{border-style:dashed}
+.px-sit-ch{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.px-sit-id{font:600 .8rem var(--mono);color:var(--cyan);letter-spacing:.04em}
+.px-sit-mini{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:6px 0}
+.px-sit-mini>div{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-width:0}
+.px-sit-mini span{display:block;font-size:.74rem;color:var(--muted)}
+.px-sit-mini b{display:block;font:600 1.05rem var(--mono);overflow-wrap:anywhere}
+.px-sit-mini b .chip{font:500 .7rem var(--sans,inherit);vertical-align:middle}
+.px-sit-mini i{display:block;font-style:normal;font-size:.7rem;color:var(--muted);line-height:1.3;margin-top:2px}
+.px-sit-warn{color:var(--amber)}
+.px-sit-n{white-space:nowrap}
+.px-sit-next{color:var(--ink)}
+.px-sit-none{color:var(--muted);font-size:.86rem}
+.px-sit-needs{margin:4px 0;padding-inline-start:20px;display:flex;flex-direction:column;gap:6px}
+.px-sit-needs li b{display:block;font-size:.86rem}
+.px-sit-needs li span{display:block}
+.px-sit-links{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;padding-top:6px}
+.px-sit-lk{font-size:.8rem;padding:4px 10px;border:1px solid var(--line);border-radius:99px;color:var(--cyan);text-decoration:none;background:none}
+a.px-sit-lk:hover,button.px-sit-lk:hover{border-color:var(--cyan)}
+.px-sit-cmp td,.px-sit-inf td{vertical-align:top}
+.px-sit-chart{position:relative;height:300px;margin-top:12px}
+.px-sit-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}
+.px-sit-f{border-bottom:1px solid var(--line);padding:10px 0}
+.px-sit-f:last-child{border-bottom:0}
+.px-sit-f p{margin:4px 0}
+.px-sit-fh{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center}
+.px-sit-rg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:8px}
+.px-sit-rg>div{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--panel2);display:flex;flex-direction:column;gap:3px;min-width:0}
+.px-sit-rg b{font-size:.95rem;overflow-wrap:anywhere}
+.px-sit-eq{margin:4px 0 8px;padding-inline-start:20px;font-size:.84rem;display:flex;flex-direction:column;gap:3px}
+.px-sit-act{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0 6px}
+.px-sit-state{display:inline-block;padding:6px 14px;border-radius:6px;border:1px solid var(--amber);color:var(--amber);background:var(--amber-soft);text-decoration:none;font-weight:600;font-size:.9rem}
+.px-sit-state.px-sit-done{border-color:var(--green);color:var(--green);background:none}
+.px-sit-safe{margin:0;color:var(--green)}
+.px-sit-chart2{height:220px}
+.px-sit-flash{animation:px-sit-fl 1.6s ease-out}
+@keyframes px-sit-fl{0%{box-shadow:0 0 0 3px var(--cyan)}100%{box-shadow:var(--shadow)}}
+@media (prefers-reduced-motion:reduce){.px-sit-flash{animation:none}}
+@media (max-width:1100px){.px-sit-cards{grid-template-columns:minmax(0,1fr)}.px-sit-row{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:700px){
+  .px-sit-rg{grid-template-columns:minmax(0,1fr)}
+  .px-sit-chart{height:260px}
+  .px-sit-chart2{height:200px}
+  /* tables become one block per row: a label, then the value */
+  .px-sit-stack thead{display:none}
+  .px-sit-stack,.px-sit-stack tbody,.px-sit-stack tr{display:block;width:100%}
+  .px-sit-stack tr{border-bottom:1px solid var(--line);padding:8px 0}
+  .px-sit-stack td{display:flex;gap:10px;align-items:flex-start;border:0;padding:3px 0;text-align:start}
+  .px-sit-stack td:first-child{font-weight:600;padding-bottom:4px}
+  .px-sit-stack td[data-l]::before{content:attr(data-l);flex:0 0 30%;color:var(--muted);font-size:.75rem;font-weight:400}
+}

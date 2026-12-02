@@ -40,6 +40,7 @@ docs/video/hf/node_modules/
 docs/video/hf90/
 data/ask_log.jsonl.lock
 data/byod/
+data/engbom/
 data/revoked_tokens.json
 data/audit.jsonl.head
 data/automation_state.json

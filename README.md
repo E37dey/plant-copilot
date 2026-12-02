@@ -2,7 +2,7 @@
 
 **AI operations copilot for a simulated seawater desalination plant.** Real sea data (Open-Meteo), a simulated SWRO plant, a read-only MCP server with 15 tools (14 read, 1 proposes), OPC UA live tags and HistoryRead, a CIP (cleaning) forecast, anomaly detection, procurement and contract checks, decision cards with options and their numbers, three agents that act on plant time, and a Hebrew dashboard. Every number comes from deterministic code; the model only picks tools and explains. The AI proposes work orders; a signed-in engineer who did not propose them approves them.
 
-**AI Intelligence Hub (December 2026).** The dashboard is now a 19-screen RTL hub for an AI lead at a water-infrastructure company, on the same server and the same audited tools:
+**AI Intelligence Hub (December 2026).** The dashboard is now a 23-screen RTL hub for an AI lead at a water-infrastructure company, on the same server and the same audited tools:
 
 | Screen | What it shows |
 |---|---|
@@ -18,11 +18,15 @@
 | Automations & flows | the as-is process map with work and wait minutes, a bottleneck detector ranked by share of cycle time, and a "propose automation" button that sends the fix to the approvals center; the to-be flow by AI level |
 | Data security | the company's data repositories with owner, classification, connection, readers and personal data, marked live / simulated / planned; security controls computed from the running system |
 | Your data | upload a historian CSV export (comma, semicolon or tab, cp1255 or UTF-8, wide or long layout), confirm the column and unit mapping, and the same analytics that run on the simulated plant run on the file, with no language model; every analysis that cannot run names the missing column and why |
+| Sites: desalination and wastewater | three sites in one view: the simulated desalination plant, a teaching model of a wastewater plant (aeration, ammonia, recurring rain events) and a site that is not connected, with what it takes to connect it; night over-aeration is found by code, the saving and the ammonia risk come from re-running the model with the proposed setpoint, and the proposal goes to the approvals center |
+| Chemicals, lab and membranes | synthetic lab samples against the plant's sensors (the lab decides which of two disagreeing sensors drifted), chemical use and cost per m³, a dosing proposal from a written rule, and membranes from cleaning to replacement, with "not enough history" when that is the case |
+| Finance: budget against actual | energy cost computed from the historian, every running hour at the official tariff of that hour; variance split into volume, efficiency and price; the pump finding linked to the efficiency effect; year-end forecast; a monthly report draft that needs approval. Budget and the other ledger lines are synthetic and labelled |
+| Drawing to BOM to quote | a DXF drawing (P&ID or skid) read by code (ezdxf, no language model): bill of materials from blocks, attributes and pipe layers, checks (duplicate tag, missing attribute, no catalogue price, change against the previous revision), example tender compliance, and a draft quote that an engineer other than the sender approves. Hostile and oversized files are refused in well under a second |
 | AI governance | human-approval flow, permissions by role and by agent, cost by model, data classification, filterable signed audit log |
 | ROI · Innovation · 90-day plan | three scenarios; kanban, impact matrix and idea submission scored by one written formula; weekly gantt and decision gates |
 | Settings | model routing rules, daily budget, users and roles, demo reset |
 
-Real public data, each figure with its source (`docs/REAL_DATA.md`): the official time-of-use electricity tariff (Electricity Authority, table 5.2-1) feeds the energy calculator as a flat-load average, and national desalination facts (State Comptroller, Water Authority) give the context for intake early warning. Pilot deployment layer, off by default (`docs/DEPLOYMENT.md`): SSO through a reverse proxy, `/healthz` and `/readyz`, security headers, audit copy to a SIEM over syslog, retention, Docker and Caddy. Security review with fixes and regression tests (`docs/SECURITY_REVIEW.md`). Tests: 124 backend (`pytest -q`) and 58 browser tests (`pytest -m ui tests/ui`).
+Real public data, each figure with its source (`docs/REAL_DATA.md`): the official time-of-use electricity tariff (Electricity Authority, table 5.2-1) feeds the energy calculator as a flat-load average and the finance screen hour by hour, and national desalination facts (State Comptroller, Water Authority) give the context for intake early warning. Pilot deployment layer, off by default (`docs/DEPLOYMENT.md`): SSO through a reverse proxy, `/healthz` and `/readyz`, security headers, audit copy to a SIEM over syslog, retention, Docker and Caddy. Security review with fixes and regression tests (`docs/SECURITY_REVIEW.md`). The four newest screens are plug-ins: each lives in its own files and registers itself (`docs/PLUGIN_SCREENS.md`), and each was reviewed by an independent pass before it was accepted. Tests: 266 backend (`pytest -q`) and 66 browser tests (`pytest -m ui tests/ui`).
 
 Walkthrough films, silent with Hebrew captions: [`docs/video/hub_90s_silent.mp4`](docs/video/hub_90s_silent.mp4) (90 s) and [`docs/video/hub_walkthrough_silent.mp4`](docs/video/hub_walkthrough_silent.mp4) (4:21), built from stills with HyperFrames (`docs/video/capture_hub.py`, `docs/video/hf/build.py`).
 
@@ -123,7 +127,7 @@ python -m venv .venv
 .\.venv\Scripts\python -m pytest -q
 ```
 
-124 בדיקות שרת ו-58 בדיקות דפדפן. ביניהן: לולאת העוזר מול לקוח מדומה, בדיקת ארגומנטים לכל כלי, חודש של ריצה חיה, ההיסטוריה לקריאה בלבד ברמת מסד הנתונים, שלוש התקלות מזוהות, הנוהל מסרב כשאין לו מקור, שמות העובדים מוסתרים, כל קריאה נרשמת ביומן, והזמנת עבודה לא עוברת בלי אישור של אדם.
+266 בדיקות שרת ו-66 בדיקות דפדפן. ביניהן: לולאת העוזר מול לקוח מדומה, בדיקת ארגומנטים לכל כלי, חודש של ריצה חיה, ההיסטוריה לקריאה בלבד ברמת מסד הנתונים, שלוש התקלות מזוהות, הנוהל מסרב כשאין לו מקור, שמות העובדים מוסתרים, כל קריאה נרשמת ביומן, והזמנת עבודה לא עוברת בלי אישור של אדם.
 
 ## מגבלות
 

@@ -51,7 +51,28 @@
   const loaders = {};
 
   // ---------- navigation ----------
-  $("nav").innerHTML = VIEWS.map(([id, t]) => `<a href="#/${id}" data-v="${id}">${svg(ICON[id])}<span>${t}</span></a>`).join("");
+  function drawNav() {
+    $("nav").innerHTML = VIEWS.map(([id, t]) => `<a href="#/${id}" data-v="${id}">${svg(ICON[id])}<span>${t}</span></a>`).join("");
+    document.querySelectorAll("#nav a").forEach(a => a.classList.toggle("on", a.dataset.v === current));
+  }
+  drawNav();
+  // A screen that lives in its own file (web/px_<name>.js) adds itself here. def: {id, title, sub, icon (an
+  // SVG path), after (the id of the screen it follows), html (the section's markup), load (async, draws it),
+  // tour ([short name, what to say, presenter note]), modes (interview modes that include it, e.g. ["m5"])}
+  function registerView(def) {
+    if (!def || !def.id || VIEWS.some(v => v[0] === def.id)) return;
+    const at = VIEWS.findIndex(v => v[0] === def.after);
+    VIEWS.splice(at < 0 ? VIEWS.length - 1 : at + 1, 0, [def.id, def.title, def.sub || ""]);
+    ICON[def.id] = def.icon || ICON.kb;
+    const sec = document.createElement("section");
+    sec.className = "view"; sec.dataset.view = def.id; sec.hidden = true; sec.innerHTML = def.html || "";
+    $("views").appendChild(sec);
+    if (def.load) loaders[def.id] = def.load;
+    if (def.tour) S[def.id] = def.tour;
+    (def.modes || []).forEach(m => { if (MODES[m] && !MODES[m].includes(def.id)) { const k = MODES[m].indexOf(def.after); MODES[m].splice(k < 0 ? MODES[m].length : k + 1, 0, def.id); } });
+    drawNav(); ivNav();
+    if (location.hash === "#/" + def.id) show(def.id);
+  }
   function show(id) {
     if (!VIEWS.some(v => v[0] === id)) id = "exec";
     current = id;
@@ -1661,8 +1682,23 @@
   });
 
   // ---------- start ----------
+  // A tile value is a number with its unit, so it reads left to right. When it also carries Hebrew words
+  // ("₪2,275 לחודש") only the number-and-unit runs are isolated: wrapping the whole value would put the
+  // Hebrew words in reverse order for a right-to-left reader. A value that is already markup is left alone.
+  const HEB = /[֐-׿]/;
+  function tileVal(s) {
+    if (s.includes("<")) return s;
+    if (!HEB.test(s)) return P().num(s);
+    return s.split(/([֐-׿][֐-׿"'׳״-]*)/).map(part =>
+      HEB.test(part) || !part.trim() ? part : part.replace(/^(\s*)(.*?)(\s*)$/, (_, a, mid, b) => a + P().num(mid) + b)).join("");
+  }
   window.Hub = {
     outcome, bell: () => ntfLoad().catch(() => {}),
+    registerView,
+    // what a plug-in screen may use: the same helpers the built-in screens use
+    ui: { svg, modal, closeModal, outcome, icons: ICON,
+          tile: (ic, l, v, note, tone = "") => `<div class="kpi kx ${tone}"><span class="ki">${svg(ic)}</span><div class="kl">${l}</div><div class="kv">${tileVal(String(v))}</div><div class="kn">${note}</div></div>`,
+          openApproval: id => { apFocus = id; if (location.hash === "#/approvals") loaders.approvals(); else location.hash = "#/approvals"; } },
     refresh: () => (loaders[current] ? loaders[current]() : Promise.resolve()).catch(() => {}),  // live update while the plant clock runs
     start() { if (started) return; started = true; netCheck(); setInterval(netCheck, 30000); show(location.hash.replace("#/", "") || "exec"); setInterval(() => {
       if (["exec", "twin"].includes(current) && loaders[current]) loaders[current]().catch(() => {}); }, 15000); },

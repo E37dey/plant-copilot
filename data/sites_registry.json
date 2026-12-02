@@ -1,0 +1,45 @@
+{
+  "_note": "Synthetic. The sites, the wastewater permit values and the data-infrastructure table are examples written for this demo, not taken from any real company or plant. Site A is the Hub's simulated desalination plant; site B is the teaching model in src/plant_copilot/wwtp.py; site C has no data on purpose. The permit values are example figures of the order a municipal plant meets, not a quoted regulation.",
+  "sites": [
+    {"id": "A", "kind": "desal", "type_he": "התפלת מי ים (SWRO), שני קווים", "data": "demo",
+     "data_he": "מדומה: הסימולציה של ה-Hub",
+     "links": [{"href": "#/ops", "label": "תפעול ואנרגיה"}, {"href": "#/maint", "label": "ניטור ואחזקה"}, {"href": "#/twin", "label": "תאום דיגיטלי"}]},
+    {"id": "B", "kind": "wwtp", "type_he": "טיהור שפכים עירוני, בוצה משופעלת", "data": "demo",
+     "data_he": "מדומה: מודל הדרכה בקוד, לא מכויל למתקן אמיתי",
+     "links": [{"href": "#/sites", "label": "פירוט למטה", "scroll": "stB"}]},
+    {"id": "C", "kind": "unknown", "name": "אתר C", "type_he": "אתר נוסף בקבוצה, ממתין לחיבור", "data": "planned",
+     "data_he": "לא מחובר: אין נתונים, ולכן אין מספרים",
+     "needs": [
+       {"what": "גישת קריאה בלבד ל-Historian", "how": "OPC UA או עותק משוכפל ברשת הביניים. בלי שום כתיבה למערכת הבקרה"},
+       {"what": "רשימת תגיות", "how": "שם, יחידה, טווח ותדירות לכל תגית, ומיפוי לתבנית הרשומה המשותפת"},
+       {"what": "תוצאות מעבדה", "how": "ייצוא מ-LIMS או מגיליון, עם זמן הדגימה ונקודת הדגימה"},
+       {"what": "מערכת האחזקה", "how": "קריאה של הציוד ושל הזמנות העבודה מה-CMMS"},
+       {"what": "ערכי ההיתר והתעריף של האתר", "how": "מהמסמך עצמו, עם תאריך, כדי שהבדיקה מול ההיתר תהיה אמיתית"},
+       {"what": "בעלים באתר", "how": "מהנדס תהליך שמאשר את המיפוי ובודק את הממצאים הראשונים"}
+     ]}
+  ],
+  "wwtp_permit": {"id": "היתר לדוגמה לאתר B", "nh4_n_mgl_max": 10.0, "tss_mgl_max": 10.0,
+                  "note": "ערכים לדוגמה. בפריסה: הערכים מההיתר של האתר עצמו"},
+  "record_schema": ["אתר", "תגית", "זמן", "ערך", "יחידה", "מקור", "איכות"],
+  "infrastructure": [
+    {"site": "A", "stream": "Historian (SCADA)", "what": "לחצים, ספיקות, מוליכות, הספק ורעידות, שעה אחרי שעה",
+     "how": "קריאה בלבד: OPC UA HistoryRead ועותק SQLite במצב ro", "status": "demo",
+     "status_note": "מתקן מדומה, אותו מבנה תגיות כמו במתקן אמיתי"},
+    {"site": "A", "stream": "מעבדה", "what": "SDI, בורון ובדיקות מיקרוביולוגיות",
+     "how": "בפריסה: ייצוא יומי מ-LIMS", "status": "planned", "status_note": "אין מעבדה בסימולציה"},
+    {"site": "A", "stream": "אחזקה (CMMS)", "what": "הזמנות עבודה וסטטוס ביצוע",
+     "how": "הצעה בלבד. כתיבה רק אחרי אישור אדם", "status": "demo", "status_note": "קובץ מקומי. מתאם ל-SAP PM כתוב, לא נבדק"},
+    {"site": "B", "stream": "Historian (SCADA)", "what": "ספיקה, DO, אוויר, הספק מפוחים, MLSS, NH4 ו-TSS ביציאה",
+     "how": "מודל הדרכה בקוד, שעה אחרי שעה, באותה תבנית רשומה", "status": "demo", "status_note": "מודל מדומה, לא מכויל"},
+    {"site": "B", "stream": "מעבדה", "what": "COD, BOD, TSS ו-NH4 בדגימה מורכבת יומית",
+     "how": "בפריסה: ייצוא LIMS או גיליון המעבדה", "status": "planned", "status_note": "המודל לא מייצר דגימות מעבדה"},
+    {"site": "B", "stream": "אחזקה (CMMS)", "what": "מפוחים, מפזרי אוויר ומשאבות",
+     "how": "בפריסה: קריאה מה-CMMS", "status": "planned", "status_note": "אין אחזקה במודל"},
+    {"site": "C", "stream": "Historian (SCADA)", "what": "לא ידוע עד שתגיע רשימת התגיות",
+     "how": "OPC UA או עותק משוכפל, קריאה בלבד", "status": "planned", "status_note": "ממתין לגישה ולרשימת תגיות"},
+    {"site": "C", "stream": "מעבדה", "what": "לא ידוע", "how": "ייצוא LIMS", "status": "planned", "status_note": "ממתין לפורמט הייצוא"},
+    {"site": "C", "stream": "אחזקה (CMMS)", "what": "לא ידוע", "how": "קריאה מה-CMMS", "status": "planned", "status_note": "ממתין לגישת קריאה"},
+    {"site": "*", "stream": "תעריף חשמל רשמי (תעו\"ז)", "what": "מחיר לקוט\"ש לפי עונה ושעות פסגה",
+     "how": "עותק מקומי של לוח 5.2-1 מספר התעריפים של רשות החשמל", "status": "live", "status_note": "נתון אמיתי, משותף לכל האתרים"}
+  ]
+}

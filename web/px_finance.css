@@ -1,0 +1,60 @@
+/* plug-in screen: finance. Every class starts with px-fin- */
+.px-fin-row{grid-template-columns:1fr 1fr;align-items:start}
+.px-fin-srcc{padding-top:12px;padding-bottom:12px}
+.px-fin-src-h{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;margin-bottom:8px}
+.px-fin-src p{margin:6px 0 0}
+.px-fin-legend{list-style:none;margin:0 0 8px;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:8px 14px}
+.px-fin-legend li{display:flex;gap:8px;align-items:flex-start;font-size:.82rem;line-height:1.45}
+.px-fin-legend .ktag{flex:none}
+.px-fin-mix{background:var(--amber-soft);color:var(--amber)}
+.px-fin-neu{color:var(--muted)}
+.px-fin-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:10px}
+.px-fin-seg{flex-wrap:wrap}
+.px-fin-csv{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.px-fin-t td,.px-fin-t th{vertical-align:top}
+.px-fin-t td:first-child .ktag{margin-inline-start:4px;white-space:nowrap}
+.px-fin-t .px-fin-n{white-space:nowrap;font-variant-numeric:tabular-nums}
+.px-fin-t tfoot td{border-top:2px solid var(--line)}
+.px-fin-t td.ok{color:var(--green)}
+.px-fin-t td:last-child{min-width:240px}
+.px-fin-why{margin:6px 0 0;padding-inline-start:16px;color:var(--amber)}
+.px-fin-drv{list-style:none;margin:10px 0 6px;padding:0;display:grid;gap:10px}
+.px-fin-drv>li{display:grid;grid-template-columns:70px auto 1fr;gap:4px 10px;align-items:baseline;border-bottom:1px solid var(--line);padding-bottom:8px}
+.px-fin-drv>li>*{min-width:0}
+.px-fin-dl{font-weight:600}
+.px-fin-amt{white-space:nowrap}
+.px-fin-pump{grid-column:1/-1;display:flex;gap:10px;align-items:flex-start;background:var(--amber-soft);border:1px solid var(--amber);border-radius:10px;padding:10px 12px;margin-top:4px;min-width:0}
+.px-fin-pump>div{display:flex;flex-direction:column;gap:4px;min-width:0;overflow-wrap:anywhere}
+.px-fin-pi{color:var(--amber);flex:none;margin-top:2px}
+.px-fin-link{color:var(--cyan);font-weight:600;font-size:.85rem}
+.px-fin-fc{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.px-fin-fc>div{display:flex;flex-direction:column;gap:2px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.px-fin-fc b{font-size:1.25rem}
+.px-fin-h4{margin:12px 0 4px;font-size:.9rem}
+.px-fin-assume{margin:0;padding-inline-start:18px;font-size:.82rem;color:var(--muted);line-height:1.55}
+.px-fin-report{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px 14px;line-height:1.6;font-size:.9rem}
+.px-fin-report p{margin:0 0 6px}
+.px-fin-rt{margin:0 0 8px;font-size:1rem}
+.px-fin-acts{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+.px-fin-acts>span{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center}
+.px-fin-sent{background:var(--panel2);border-radius:8px;padding:8px 12px;font-size:.85rem;max-height:220px;overflow:auto}
+.px-fin-sent p{margin:0 0 4px}
+.px-fin-miss{border-color:var(--amber)}
+@media (max-width:1100px){.px-fin-row{grid-template-columns:1fr}.px-fin-legend{grid-template-columns:1fr}}
+@media (max-width:700px){
+  .px-fin-fc{grid-template-columns:1fr}
+  .px-fin-drv>li{grid-template-columns:auto 1fr}
+  .px-fin-drv>li>.small{grid-column:1/-1}
+  .px-fin-bar{flex-direction:column;align-items:stretch}
+  /* the variance table becomes one card a line: name and source on top, four numbers, then the basis */
+  .px-fin-t thead{display:none}
+  .px-fin-t,.px-fin-t tbody,.px-fin-t tfoot{display:block}
+  .px-fin-t tr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px 8px;padding:10px 0;border-bottom:1px solid var(--line)}
+  .px-fin-t td{display:block;border:0;padding:0;min-width:0}
+  .px-fin-t td:first-child,.px-fin-t td:last-child{grid-column:1/-1;min-width:0}
+  .px-fin-t tfoot td{border-top:0}
+  .px-fin-t tfoot tr{border-top:2px solid var(--line);border-bottom:0}
+  .px-fin-t .px-fin-n{font-size:.85rem}
+  .px-fin-t .px-fin-n::before{content:attr(data-l);display:block;font-size:.7rem;color:var(--muted);font-weight:400}
+  .px-fin-what{display:none}
+}

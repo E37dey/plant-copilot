@@ -27,6 +27,10 @@ NOT_CLICKED = ",".join([
     "#killBtn", "#unkillBtn", "#setReset", "#ivReset", "#logoutBtn", "#pauseBtn",
     "[data-ok]", "[data-no]", "[data-wo]", "#pumpWo", "#procReq", "[data-propose]", "[data-dca]", "#dcDo",
     "[data-stage]", "#pfForm", "#docUp", ".up-btn", "[data-choose]", "[data-pick]",
+    # plug-in screens: buttons that create a request in the approvals center
+    "[data-ch-prop]", "#stPropose", "#fnSend", "#ebSend",
+    # plug-in screens: moves a stored drawing to backups
+    "[data-eb-del]",
     # opens the browser print dialog
     "#procPrint",
 ])

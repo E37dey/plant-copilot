@@ -33,13 +33,49 @@ VIEWPORT = {"width": 1440, "height": 900}
 
 
 # ---------------------------------------------------------------- read the app's own lists
+def read_plugins() -> list[dict]:
+    """Plug-in screens (web/px_*.js), in the order index.html loads them: id, the view each follows, and
+    the interview modes it joins. They register at run time, so the lists in hub.js do not show them."""
+    index = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
+    out = []
+    for name in re.findall(r'<script src="/static/(px_[A-Za-z0-9_]+\.js)"', index):
+        f = ROOT / "web" / name
+        src = f.read_text(encoding="utf-8") if f.exists() else ""
+        call = re.search(r"registerView\(\s*\{(.*)", src, re.S)
+        if not call:
+            continue
+        body = call.group(1)
+        vid = re.search(r'\bid\s*:\s*"([A-Za-z0-9_-]+)"', body)
+        after = re.search(r'\bafter\s*:\s*"([A-Za-z0-9_-]+)"', body)
+        modes = re.search(r"\bmodes\s*:\s*\[([^\]]*)\]", body)
+        if vid:
+            out.append({"id": vid.group(1), "after": after.group(1) if after else None,
+                        "modes": re.findall(r'"([^"]+)"', modes.group(1)) if modes else []})
+    return out
+
+
+def _insert_after(seq: list[str], item: str, after: str | None, fallback_end: bool) -> None:
+    if item in seq:
+        return
+    if after in seq:
+        seq.insert(seq.index(after) + 1, item)
+    elif fallback_end:
+        seq.append(item)
+    else:
+        seq.insert(max(0, len(seq) - 1), item)  # hub.js puts it before the last view (settings)
+
+
 def read_views(path: Path = HUB_JS) -> list[str]:
-    """The view ids in the order of the VIEWS list in hub.js, so a new view is tested without editing tests."""
+    """The view ids in navigation order: the VIEWS list in hub.js plus the plug-in screens, so a new view is
+    tested without editing tests."""
     src = path.read_text(encoding="utf-8")
     m = re.search(r"const\s+VIEWS\s*=\s*\[(.*?)\n\s*\];", src, re.S)
     if not m:
         return []
-    return re.findall(r'^\s*\[\s*"([A-Za-z0-9_-]+)"\s*,', m.group(1), re.M)
+    views = re.findall(r'^\s*\[\s*"([A-Za-z0-9_-]+)"\s*,', m.group(1), re.M)
+    for pl in read_plugins():
+        _insert_after(views, pl["id"], pl["after"], fallback_end=False)
+    return views
 
 
 def read_modes(path: Path = HUB_JS) -> dict[str, list[str]]:
@@ -48,7 +84,12 @@ def read_modes(path: Path = HUB_JS) -> dict[str, list[str]]:
     m = re.search(r"const\s+MODES\s*=\s*\{(.*?)\};", src, re.S)
     if not m:
         return {}
-    return {k: re.findall(r'"([^"]+)"', v) for k, v in re.findall(r"(\w+)\s*:\s*\[([^\]]*)\]", m.group(1))}
+    modes = {k: re.findall(r'"([^"]+)"', v) for k, v in re.findall(r"(\w+)\s*:\s*\[([^\]]*)\]", m.group(1))}
+    for pl in read_plugins():
+        for mode in pl["modes"]:
+            if mode in modes:
+                _insert_after(modes[mode], pl["id"], pl["after"], fallback_end=True)
+    return modes
 
 
 def data_source_counts() -> dict[str, int]:

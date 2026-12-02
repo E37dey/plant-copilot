@@ -216,6 +216,9 @@ def quality() -> dict:
     return out
 
 
+RESET_HOOKS: list = []  # callables(keep: Path), run at the end of a demo reset
+
+
 def reset_demo() -> dict:
     """Back to a clean demo: work orders, the agents' feed and the demo CMMS outbox. The audit log
     is never reset: it is append-only on purpose, and the reset itself is written to it."""
@@ -242,6 +245,8 @@ def reset_demo() -> dict:
     with agents._lock:
         agents.FEED.clear()
         agents.STATE.update(last_brief=None, last_draft_check=None)
+    for hook in RESET_HOOKS:  # plug-in screens clear their own demo state (they get the backup folder)
+        hook(keep)
     return {"orders_removed": len(rows), "approvals_removed": other, "kept_in": str(keep)}
 
 

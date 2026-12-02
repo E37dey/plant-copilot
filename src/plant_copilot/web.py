@@ -117,7 +117,8 @@ async def lifespan(app: FastAPI):
 # No /docs, /redoc or /openapi.json: they listed every route to a visitor who had not signed in.
 app = FastAPI(title="Plant Copilot", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 # Uploads: who may send one and how large, checked before the body is read (see require_login)
-UPLOADS = {"/api/byod/upload": 21 * 1024 * 1024, "/api/docs/upload": 16 * 1024 * 1024}
+UPLOADS = {"/api/byod/upload": 21 * 1024 * 1024, "/api/docs/upload": 16 * 1024 * 1024,
+           "/api/engbom/upload": 6 * 1024 * 1024}
 MAX_JSON_BODY = 256 * 1024
 OPEN_API = {"/api/login", "/api/users"}  # everything else needs a signed-in user, viewer at least
 
@@ -127,6 +128,16 @@ app.include_router(rag_api.router)
 from . import byod_api  # noqa: E402  (a site's own historian export, analysed by the same code)
 
 app.include_router(byod_api.router)
+# Plug-in screens: each has its own module with an APIRouter (prefix /api/<name>). A module that is not
+# there yet is skipped, so a screen can be added or removed without touching this file.
+import importlib  # noqa: E402
+
+for _px in ("finance_api", "engbom_api", "sites_api", "chem_api"):
+    try:
+        app.include_router(importlib.import_module(f"{__package__}.{_px}").router)
+    except ModuleNotFoundError as _e:
+        if _px not in str(_e):
+            raise
 
 
 def demo_controls() -> bool:

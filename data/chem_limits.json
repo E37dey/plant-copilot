@@ -1,0 +1,21 @@
+{
+ "_note": "Example lab limits for the synthetic lab samples of the simulated plant. Not the limits of a real plant and not quoted from a regulation or a membrane warranty: a real site takes them from its permit, its water-supply contract and the membrane maker's feed-water guidelines.",
+ "grab_hour": 9,
+ "parameters": {
+  "perm_cond_lab": {"name": "מוליכות תוצר, מעבר ראשון (מעבדה)", "unit": "µS/cm", "max": 450, "decimals": 0,
+                    "why": "איכות התוצר של המעבר הראשון"},
+  "sdi15": {"name": "SDI15 במי ההזנה", "unit": "", "max": 3.0, "decimals": 1,
+            "why": "מעל 3 הממברנות מתלכלכות מהר יותר. יצרני ממברנות ממליצים בדרך כלל על פחות מ-3, ו-5 כגבול עליון"},
+  "feed_turb_lab": {"name": "עכירות מי ההזנה (מעבדה)", "unit": "NTU", "max": 0.2, "decimals": 2,
+                    "why": "עכירות אחרי המסננים היא סימן לפריצה של מסנני המדיה"},
+  "boron_perm": {"name": "בורון בתוצר, מעבר ראשון", "unit": "mg/L", "max": 1.0, "decimals": 2,
+                 "why": "בורון עובר בממברנה יותר ממלחים, ועולה עם הטמפרטורה"},
+  "cl2_sbs_point": {"name": "כלור חופשי בנקודת הזרקת SBS", "unit": "mg/L", "max": null, "decimals": 2,
+                    "why": "הכלור ש-SBS צריך לנטרל. אין לו גבול: הוא הקלט לכלל המינון"},
+  "cl2_membrane": {"name": "כלור חופשי לפני הממברנות", "unit": "mg/L", "max": 0.05, "decimals": 2,
+                   "detection_limit": 0.02,
+                   "why": "כלור חופשי מחמצן ממברנות פוליאמיד. אמור להיות מתחת לסף הגילוי"}
+ },
+ "sensor_vs_lab": {"gap_pct_limit": 4.0, "samples": 3,
+                   "_note": "4% is the same threshold the anomaly detector uses for the two online sensors (analytics.anomalies)"}
+}

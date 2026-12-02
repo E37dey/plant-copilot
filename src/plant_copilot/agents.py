@@ -356,6 +356,9 @@ def review_order(order_id: int, sim_time: str | None = None) -> dict:
 
 
 # ---------------------------------------------------------------- scheduler hook
+TICK_HOOKS: list = []  # callables(clock: datetime), run after every simulated hour
+
+
 def _escalations(sim: str) -> None:
     """The approved automation for the waiting step: requests that wait too long are escalated (automations.tick)."""
     from . import approvals, automations, governance
@@ -385,6 +388,8 @@ def on_tick(clock: datetime) -> None:
             if not o.get("review"):
                 review_order(o["id"], sim)
         _escalations(sim)
+        for hook in TICK_HOOKS:  # plug-in screens that live on plant time (they register at import)
+            hook(clock)
     except Exception as e:  # an agent failure is shown, never stops the plant view
         _event("system", "שגיאת סוכן", f"{type(e).__name__}: {str(e)[:200]}", status="error", sim=sim)
 

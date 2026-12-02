@@ -24,7 +24,8 @@ CREATE TABLE IF NOT EXISTS approvals (
   reviewer TEXT, decided_at TEXT, ref TEXT);
 CREATE TABLE IF NOT EXISTS comments (item TEXT, who TEXT, text TEXT, at TEXT);
 """
-KIND_HE = {"work_order": "הזמנת עבודה", "procurement": "המלצת ספק", "doc_update": "עדכון מסמך", "automation": "הצעת אוטומציה"}
+KIND_HE = {"work_order": "הזמנת עבודה", "procurement": "המלצת ספק", "doc_update": "עדכון מסמך", "automation": "הצעת אוטומציה",
+           "finance_report": "דוח כספי", "quote": "הצעת מחיר", "dosing": "שינוי מינון", "setpoint": "שינוי נקודת עבודה"}
 STATUS_HE = {"PENDING": "ממתינה", "APPROVED": "אושרה", "REJECTED": "נדחתה", "RETURNED": "הוחזרה לבדיקה"}
 
 

@@ -1,0 +1,29 @@
+{
+ "_note": "דרישות מכרז לדוגמה, סינתטיות. נכתבו להדגמה בסגנון נספח טכני של מכרז למתקן התפלה, לא הועתקו ממכרז אמיתי. הבדיקה היא קוד מול תכונות השרטוט, וכל מה שהשרטוט לא אומר מסומן \"לא ניתן לקבוע\".",
+ "title": "נספח טכני לדוגמה: ציוד ומערכות צנרת למתקן התפלה",
+ "requirements": [
+  {"id": "T-1", "title": "חומר מתאים לשירות",
+   "text": "מי ים בלחץ גבוה ותרכיז: Super duplex או 6Mo (PREN 40 ומעלה, לדוגמה). FRP בשירותים האלה רק לכלי לחץ ולצנרת, לא למגופים ולמכשירים. כימיקלים: PVC-U, PE או PVDF. פרמיאט: PVC-U, PE, SS316L או FRP.",
+   "rule": "material_by_service",
+   "allowed": {"HP": ["SDSS", "6MO", "FRP"], "CONC": ["SDSS", "6MO", "FRP"],
+               "LP": ["SDSS", "DSS", "6MO", "FRP", "PE100", "PVC-U"], "PERM": ["PVC-U", "PE100", "SS316L", "FRP"],
+               "CHEM": ["PVC-U", "PE100", "PVDF"]},
+   "only_for_types": {"FRP": {"services": ["HP", "CONC"], "types": ["ro_vessel", "pipe"], "he": "כלי לחץ ולצנרת"}}},
+  {"id": "T-2", "title": "דירוג לחץ מינימלי",
+   "text": "לחץ גבוה ותרכיז: לפחות PN80 נומינלי (CL600 = PN110 עובר). שאר השירותים: לפחות PN10. מיכלים אטמוספריים לא נבדקים כאן.",
+   "rule": "min_rating_by_service", "min_bar": {"HP": 80, "CONC": 80, "LP": 10, "PERM": 10, "CHEM": 10},
+   "exclude_types": ["tank"]},
+  {"id": "T-3", "title": "משאבות duty/standby",
+   "text": "כל שירות שאיבה כולל שתי משאבות לפחות: אחת בעבודה (DUTY) ואחת ברזרבה (STANDBY).",
+   "rule": "duty_standby"},
+  {"id": "T-4", "title": "מכשיר לחץ ביציאה של כל משאבה",
+   "text": "משדר לחץ או מד לחץ על קו היציאה של כל משאבה. נבדק לפי התכונה LOC של המכשיר.",
+   "rule": "instrument_on_pump_discharge", "types": ["pressure_transmitter", "pressure_gauge"]},
+  {"id": "T-5", "title": "תיעוד השרטוט",
+   "text": "טבלת שרטוט מלאה: מספר שרטוט, גרסה, כותרת, קנה מידה, תאריך, משרטט ובודק.",
+   "rule": "title_block_fields", "fields": ["DWG_NO", "REV", "TITLE", "SCALE", "DATE", "DRAWN", "CHECKED"]},
+  {"id": "T-6", "title": "תעודות חומר EN 10204 3.1",
+   "text": "תעודת חומר 3.1 לכל חלק לחץ במגע עם מי ים.",
+   "rule": "not_in_drawing", "why": "תעודות חומר לא מופיעות בשרטוט. בודקים אותן במסמכי הספק."}
+ ]
+}

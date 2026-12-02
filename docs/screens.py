@@ -17,7 +17,8 @@ VIEWS = [("exec", "01_executive_dashboard"), ("twin", "02_digital_twin"), ("agen
          ("portfolio", "10_innovation"), ("approvals", "11_approvals"), ("gov", "12_governance"),
          ("kb", "13_knowledge_base"), ("roadmap", "14_roadmap"), ("settings", "15_settings"),
          ("decisions", "16_decision_center"), ("auto", "17_automations"), ("datasec", "18_data_security"),
-         ("byod", "19_your_data")]
+         ("byod", "19_your_data"), ("sites", "20_sites"), ("chem", "21_chemicals_lab"),
+         ("finance", "22_finance_budget"), ("engbom", "23_drawing_to_quote")]
 
 
 def main() -> None:
@@ -39,6 +40,9 @@ def main() -> None:
             if view == "byod":  # the results of the clean sample, which is what a reader needs to see
                 pg.click("#bySample"); pg.wait_for_selector("#byStep2:not([hidden]) #byMap table", timeout=60000)
                 pg.click("#byRun"); pg.wait_for_selector("#byStep3:not([hidden]) #byKpis .kpi", timeout=120000)
+                pg.evaluate("document.getElementById('toasts').innerHTML = ''"); pg.wait_for_timeout(2500)
+            if view == "engbom":  # the dosing-skid sample: drawing, bill of materials and draft quote
+                pg.click('[data-eb-sample="dosing"]'); pg.wait_for_selector("#ebKpis .kpi", timeout=60000)
                 pg.evaluate("document.getElementById('toasts').innerHTML = ''"); pg.wait_for_timeout(2500)
             if view == "eng":  # show a real grounded answer with its citation and the cited page
                 pg.fill("#dq", "מהן דרישות הבדיקה של משאבה P-101?"); pg.click("#docBtn")

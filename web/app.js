@@ -178,7 +178,8 @@
   }
 
   async function refreshOps() {
-    const [wo, au] = await Promise.all([api("/api/workorders"), api("/api/audit?n=30").catch(() => null)]);
+    // the audit log is for operators and engineers: a viewer does not ask for it (the server would answer 403)
+    const [wo, au] = await Promise.all([api("/api/workorders"), me.role === "viewer" ? null : api("/api/audit?n=30").catch(() => null)]);
     const SRC = { ai: "העוזר", agent: "סוכן הזמנות", human: "מפעיל" };
     const KIND = { pump_inspection: "בדיקת משאבה", sensor_calibration: "כיול חיישן", pretreatment_check: "בדיקת טיפול מקדים", cip: "ניקוי", other: "אחר" };
     const PRI = { high: "גבוהה", medium: "בינונית", low: "נמוכה" };

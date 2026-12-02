@@ -1,0 +1,43 @@
+{
+ "_note": "Example dosing setpoints, dose rules, prices and membrane figures for the SIMULATED plant. Not a real plant's figures and not supplier quotes. A real plant takes its coagulant curve from its own jar tests, its antiscalant dose from the antiscalant maker's projection for its own water, and its prices from its contracts. Doses are mg/L of the stated product on the RO feed flow (the pretreatment flow is taken as equal to the RO feed flow: a simplification). The CIP quantities add up to 5,980 ILS per clean, about the example 6,000 ILS per clean in data/permit.json.",
+ "chemicals": {
+  "antiscalant": {
+   "name": "Antiscalant", "basis": "מוצר", "setpoint_mg_l": 1.05, "price_ils_kg": 14.0,
+   "rule": {"kind": "recovery", "ref_dose_mg_l": 1.0, "ref_recovery": 0.45, "min_mg_l": 0.6},
+   "rule_he": "המינון גדל עם מקדם הריכוז (אחד חלקי אחד פחות ה-recovery). הבסיס: ⁦1.0 mg/L⁩ כשה-recovery הוא 45%, לפי תחזית יצרן לדוגמה",
+   "under_risk": "מינון חסר: שקיעת מלחים (scaling) על הממברנות בשלב האחרון, במיוחד ב-recovery גבוה. נזק שקשה לנקות.",
+   "over_risk": "מינון יתר: עלות, ומעט יותר חומר אורגני על הממברנה."
+  },
+  "coagulant": {
+   "name": "Coagulant (FeCl3)", "basis": "FeCl3", "setpoint_mg_l": 1.5, "price_ils_kg": 2.5,
+   "rule": {"kind": "curve", "input": "turbidity_ntu",
+            "curve": [[0.5, 0.8], [1.0, 1.1], [2.0, 1.8], [5.0, 3.5], [8.0, 4.5]]},
+   "rule_he": "עקומת מינון מול עכירות היניקה (אינטרפולציה לינארית). עקומה לדוגמה: מתקן אמיתי גוזר אותה מבדיקות ה-jar test שלו",
+   "under_risk": "מינון חסר: הקרישה חלשה, ה-SDI עולה והממברנות מתלכלכות מהר יותר.",
+   "over_risk": "מינון יתר: ברזל שעובר למסנני הקרטריג' ולממברנות, ועלות."
+  },
+  "sbs": {
+   "name": "SBS (Sodium bisulfite)", "basis": "NaHSO3", "setpoint_mg_l": 3.0, "price_ils_kg": 3.0,
+   "rule": {"kind": "chlorine", "stoich_mg_per_mg_cl2": 1.47, "safety_factor": 2.0, "min_mg_l": 1.0},
+   "rule_he": "⁦1.47 mg/L⁩ של SBS לכל ⁦1 mg/L⁩ כלור חופשי (סטויכיומטרי), כפול מקדם ביטחון 2, ולא פחות מ-⁦1.0 mg/L⁩. הכלור מדגימות המעבדה",
+   "under_risk": "מינון חסר: כלור חופשי מגיע לממברנות ומחמצן אותן. הנזק בלתי הפיך ומעלה את מעבר המלחים לצמיתות.",
+   "over_risk": "מינון יתר: עלות, וצריכת חמצן שעלולה לעודד bio-fouling."
+  }
+ },
+ "cip": {
+  "_note": "Example quantities for one two-stage clean (alkaline, then acid) of one train.",
+  "per_clean_per_train": [
+   {"id": "naoh", "name": "NaOH (סודה קאוסטית)", "kg": 120, "price_ils_kg": 2.5},
+   {"id": "edta", "name": "Na4EDTA", "kg": 200, "price_ils_kg": 6.0},
+   {"id": "citric", "name": "חומצת לימון", "kg": 640, "price_ils_kg": 7.0}
+  ]
+ },
+ "membranes": {
+  "_note": "Example: 45 pressure vessels x 7 elements per train, example element price and service life. The life is an assumption, not a forecast from the data.",
+  "elements_per_train": 315,
+  "price_ils_per_element": 2300,
+  "assumed_life_years": 5,
+  "replace_below_nsr_pct": 99.40,
+  "replace_rule_he": "החלפה כשדחיית המלחים המתוקנת יורדת מתחת ל-99.40% (סף לדוגמה; במתקן אמיתי לפי איכות התוצר הנדרשת ואחריות היצרן)"
+ }
+}
