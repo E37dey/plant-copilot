@@ -47,11 +47,13 @@ def test_interview_mode(engineer_tab):
             assert pg.locator(f'#ivBar [data-mode="{mode}"]').get_attribute("class").split().count("on") == 1
             assert pg.locator("#ivBar [data-mode].on").count() == 1
             assert pg.locator("#ivSteps li").count() == len(views)
-            assert pg.locator("#ivSteps li.on").get_attribute("data-i") == "0"
+            # the marker moves in the hashchange handler, a moment after the hash itself: wait for it, do not race it
+            on_step = "i => { const li = document.querySelector('#ivSteps li.on'); return li && li.dataset.i === String(i); }"
+            pg.wait_for_function(on_step, arg=0, timeout=10000)
             for i in range(1, len(views)):  # next, through the whole list
                 pg.click("#ivNext")
                 pg.wait_for_function("v => location.hash === '#/' + v", arg=views[i])
-                assert pg.locator("#ivSteps li.on").get_attribute("data-i") == str(i)
+                pg.wait_for_function(on_step, arg=i, timeout=10000)
                 assert pg.inner_text("#ivHint").strip(), f"no presenter hint on #{views[i]}"
             pg.click("#ivNext")  # stays on the last step
             assert hp.hash() == f"#/{views[-1]}"
